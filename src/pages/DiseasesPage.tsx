@@ -1,6 +1,8 @@
+import { Sprout, AlertTriangle, ShieldAlert } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { IconTile } from '@/components/ui/IconTile';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
 
@@ -19,12 +21,29 @@ export function DiseasesPage() {
               : guide.severity === 'danger'
                 ? 'danger'
                 : 'warning';
+          const tileTone =
+            guide.severity === 'healthy'
+              ? 'emerald'
+              : guide.severity === 'danger'
+                ? 'coral'
+                : 'amber';
+          const Icon =
+            guide.severity === 'healthy'
+              ? Sprout
+              : guide.severity === 'danger'
+                ? ShieldAlert
+                : AlertTriangle;
 
           return (
             <Card key={cls} className="flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <Badge tone={tone}>{cls}</Badge>
+                  <div className="flex items-center gap-2">
+                    <IconTile tone={tileTone} size="xs">
+                      <Icon className="h-3.5 w-3.5" />
+                    </IconTile>
+                    <Badge tone={tone}>{cls}</Badge>
+                  </div>
                   <span className="text-xs italic text-[#718078]">
                     {guide.scientificName}
                   </span>

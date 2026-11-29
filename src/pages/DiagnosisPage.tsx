@@ -21,6 +21,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
+import { IconTile } from '@/components/ui/IconTile';
 import { useAuth } from '@/hooks/useAuth';
 import {
   loadOnnxModel,
@@ -302,9 +303,9 @@ export function DiagnosisPage() {
                   : 'border-[#D7DDD2] bg-[#F6F7F4]'
               }`}
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#174C38] shadow-xs">
+              <IconTile tone="emerald" size="lg">
                 <Upload className="h-5 w-5" />
-              </div>
+              </IconTile>
               <p className="mt-4 text-sm font-semibold text-[#18231D]">
                 Tarik & lepas foto daun di sini
               </p>
@@ -398,7 +399,9 @@ export function DiagnosisPage() {
 
           {!result ? (
             <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F6F7F4] px-6 py-16 text-center">
-              <Cpu className="h-8 w-8 text-[#9AA49D]" />
+              <IconTile tone="indigo" size="lg">
+                <Cpu className="h-5 w-5" />
+              </IconTile>
               <p className="mt-3 text-sm font-medium text-[#18231D]">
                 Belum Ada Hasil Analisis
               </p>

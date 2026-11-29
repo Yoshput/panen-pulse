@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { IconTile } from '@/components/ui/IconTile';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -188,9 +189,9 @@ export function FarmsPage() {
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F6F7F4] text-[#174C38]">
+                      <IconTile tone="emerald" size="md">
                         <Sprout className="h-5 w-5" />
-                      </div>
+                      </IconTile>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"

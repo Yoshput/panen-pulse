@@ -11,11 +11,14 @@ import {
   ArrowUpRight,
   CheckCircle2,
   MapPin,
+  ShieldAlert,
+  FileCheck2,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { IconTile } from '@/components/ui/IconTile';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -126,12 +129,18 @@ export function DashboardPage() {
     year: 'numeric',
   }).format(new Date());
 
-  // Semi-circular arc stroke calculation (radius 70 => arc length pi*70 ≈ 220)
   const arcLength = 220;
   const arcOffset =
     stats.total > 0
       ? arcLength - (arcLength * stats.healthyPct) / 100
       : arcLength;
+
+  const riskTone =
+    risk?.level === 'tinggi'
+      ? 'coral'
+      : risk?.level === 'sedang'
+        ? 'amber'
+        : 'emerald';
 
   return (
     <AppShell
@@ -141,7 +150,7 @@ export function DashboardPage() {
         <>
           {farms.length > 0 ? (
             <div className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D]">
-              <MapPin className="h-3.5 w-3.5 text-[#174C38]" />
+              <MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />
               <select
                 aria-label="Pilih Kebun"
                 value={selectedFarmId}
@@ -161,7 +170,7 @@ export function DashboardPage() {
               to="/farms"
               className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E6E8E3] bg-white px-4 text-xs font-medium text-[#18231D] hover:bg-[#F6F7F4] transition-colors"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#174C38]" />
+              <MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />
               <span>{weather?.locationName ?? 'Lembang, Jawa Barat'}</span>
             </Link>
           )}
@@ -170,7 +179,7 @@ export function DashboardPage() {
             <Button
               size="sm"
               className="h-10 rounded-full px-4"
-              leftIcon={<ScanLine className="h-3.5 w-3.5" />}
+              leftIcon={<ScanLine className="h-3.5 w-3.5 text-[#B8E986]" />}
             >
               Mulai Diagnosis
             </Button>
@@ -179,9 +188,7 @@ export function DashboardPage() {
       }
     >
       <div ref={containerRef}>
-        {/* Top Bento Row */}
         <div className="grid gap-4 lg:grid-cols-12">
-          {/* Left Weather + KPI Strip */}
           <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
             <Card data-bento className="p-5 sm:p-6">
               {weatherLoading ? (
@@ -192,11 +199,13 @@ export function DashboardPage() {
               ) : weather ? (
                 <div className="grid gap-5 sm:grid-cols-12 sm:items-center">
                   <div className="sm:col-span-5 flex flex-col justify-between">
-                    <div className="flex items-center justify-between sm:justify-start sm:gap-2">
+                    <div className="flex items-center justify-between sm:justify-start sm:gap-2.5">
                       <span className="text-sm font-medium text-[#18231D]">
                         {weather.current.conditionLabel}
                       </span>
-                      <CloudSun className="h-5 w-5 text-[#D99A35]" />
+                      <IconTile tone="amber" size="sm">
+                        <CloudSun className="h-4 w-4" />
+                      </IconTile>
                     </div>
 
                     <div className="mt-4">
@@ -214,9 +223,11 @@ export function DashboardPage() {
                   </div>
 
                   <div className="sm:col-span-7 space-y-2.5">
-                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-4 py-2.5">
-                      <span className="inline-flex items-center gap-2 text-xs text-[#718078]">
-                        <Thermometer className="h-3.5 w-3.5 text-[#174C38]" />
+                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3.5 py-2">
+                      <span className="inline-flex items-center gap-2.5 text-xs text-[#718078]">
+                        <IconTile tone="amber" size="xs">
+                          <Thermometer className="h-3.5 w-3.5" />
+                        </IconTile>
                         Suhu Udara
                       </span>
                       <span className="text-sm font-semibold text-[#18231D] tabular-nums">
@@ -224,9 +235,11 @@ export function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-4 py-2.5">
-                      <span className="inline-flex items-center gap-2 text-xs text-[#718078]">
-                        <Wind className="h-3.5 w-3.5 text-[#718078]" />
+                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3.5 py-2">
+                      <span className="inline-flex items-center gap-2.5 text-xs text-[#718078]">
+                        <IconTile tone="teal" size="xs">
+                          <Wind className="h-3.5 w-3.5" />
+                        </IconTile>
                         Kecepatan Angin
                       </span>
                       <span className="text-sm font-semibold text-[#18231D] tabular-nums">
@@ -234,9 +247,11 @@ export function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-4 py-2.5">
-                      <span className="inline-flex items-center gap-2 text-xs text-[#718078]">
-                        <Droplets className="h-3.5 w-3.5 text-[#5588C8]" />
+                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3.5 py-2">
+                      <span className="inline-flex items-center gap-2.5 text-xs text-[#718078]">
+                        <IconTile tone="sky" size="xs">
+                          <Droplets className="h-3.5 w-3.5" />
+                        </IconTile>
                         Kelembapan
                       </span>
                       <span className="text-sm font-semibold text-[#18231D] tabular-nums">
@@ -252,17 +267,22 @@ export function DashboardPage() {
               )}
             </Card>
 
-            {/* Mobile: Horizontal iOS Snap Strip; Desktop: 4-Col Bento Grid */}
-            <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 sm:overflow-visible">
+            {/* Mobile: Horizontal Snap Strip; Desktop: 4-Col Bento Grid */}
+            <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Card
                 data-bento
                 tone="green"
                 className="min-w-[205px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-white/90">
-                    Kondisi Sehat
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <IconTile tone="glass" size="xs">
+                      <Sprout className="h-3.5 w-3.5" />
+                    </IconTile>
+                    <span className="text-xs font-medium text-white/95">
+                      Kondisi Sehat
+                    </span>
+                  </div>
                   <Link
                     to="/diagnosis"
                     aria-label="Mulai AI Diagnosis"
@@ -288,9 +308,14 @@ export function DashboardPage() {
                 className="min-w-[185px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#718078]">
-                    Total Diagnosis
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <IconTile tone="indigo" size="xs">
+                      <FileCheck2 className="h-3.5 w-3.5" />
+                    </IconTile>
+                    <span className="text-xs font-medium text-[#718078]">
+                      Total Diagnosis
+                    </span>
+                  </div>
                   <Link
                     to="/history"
                     aria-label="Lihat Riwayat"
@@ -316,10 +341,14 @@ export function DashboardPage() {
                 className="min-w-[185px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#718078]">
-                    Dugaan Gejala
-                  </span>
-                  <Activity className="h-4 w-4 text-[#D99A35]" />
+                  <div className="flex items-center gap-2">
+                    <IconTile tone="amber" size="xs">
+                      <Activity className="h-3.5 w-3.5" />
+                    </IconTile>
+                    <span className="text-xs font-medium text-[#718078]">
+                      Dugaan Gejala
+                    </span>
+                  </div>
                 </div>
                 <div className="mt-4">
                   <p className="font-display text-3xl font-semibold text-[#18231D] tabular-nums">
@@ -336,9 +365,14 @@ export function DashboardPage() {
                 className="min-w-[185px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#718078]">
-                    Risiko Cuaca
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <IconTile tone={riskTone} size="xs">
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                    </IconTile>
+                    <span className="text-xs font-medium text-[#718078]">
+                      Risiko Cuaca
+                    </span>
+                  </div>
                   <Link
                     to="/weather"
                     aria-label="Detail Cuaca"
@@ -361,7 +395,7 @@ export function DashboardPage() {
             </div>
           </div>
 
-          {/* Right Column: Tomato Greenhouse Visual + Field Steps */}
+          {/* Right Column */}
           <div className="lg:col-span-5 flex flex-col gap-4">
             <Card data-bento padded={false} className="overflow-hidden p-2">
               <div className="relative h-52 sm:h-64 overflow-hidden rounded-[16px]">
@@ -415,9 +449,9 @@ export function DashboardPage() {
                       Unggah foto daun dengan cahaya merata
                     </p>
                   </div>
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1D9A5C] text-white">
-                    <ScanLine className="h-3.5 w-3.5" />
-                  </div>
+                  <IconTile tone="emerald" size="sm">
+                    <ScanLine className="h-4 w-4" />
+                  </IconTile>
                 </Link>
 
                 <Link
@@ -432,9 +466,9 @@ export function DashboardPage() {
                       Waspadai spora saat kelembapan &gt; 80%
                     </p>
                   </div>
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1D9A5C] text-white">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  </div>
+                  <IconTile tone="sky" size="sm">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </IconTile>
                 </Link>
 
                 <Link
@@ -453,9 +487,9 @@ export function DashboardPage() {
                           : 'Masuk untuk mengaktifkan riwayat pribadi'}
                     </p>
                   </div>
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E6E8E3] text-[#18231D]">
-                    <Sprout className="h-3.5 w-3.5" />
-                  </div>
+                  <IconTile tone="teal" size="sm">
+                    <Sprout className="h-4 w-4" />
+                  </IconTile>
                 </Link>
               </div>
             </Card>
@@ -474,7 +508,7 @@ export function DashboardPage() {
                   Data prakiraan Open-Meteo (bukan sensor fisik)
                 </p>
               </div>
-              <span className="text-xs font-semibold text-[#174C38]">
+              <span className="text-xs font-semibold text-[#2563EB]">
                 {weather ? `${weather.current.relativeHumidity}% Saat Ini` : '—'}
               </span>
             </div>

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { IconTile } from '@/components/ui/IconTile';
 import {
   assessEnvironmentalDiseaseRisk,
   DEFAULT_BMKG_ADM4,
@@ -160,7 +161,7 @@ export function WeatherPage() {
             size="sm"
             className="h-9 rounded-full bg-white px-4"
             onClick={handleUseGps}
-            leftIcon={<MapPin className="h-3.5 w-3.5 text-[#174C38]" />}
+            leftIcon={<MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />}
           >
             GPS
           </Button>
@@ -172,7 +173,7 @@ export function WeatherPage() {
             onClick={() =>
               provider === 'bmkg' ? loadBmkg(adm4Input) : loadOpenMeteo()
             }
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+            leftIcon={<RefreshCw className="h-3.5 w-3.5 text-[#2563EB]" />}
           >
             Segarkan
           </Button>
@@ -237,9 +238,11 @@ export function WeatherPage() {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card tone="green">
-                <div className="flex items-center justify-between text-white/90">
+                <div className="flex items-center justify-between text-white/95">
                   <span className="text-xs font-medium">Suhu Udara</span>
-                  <Thermometer className="h-4 w-4" />
+                  <IconTile tone="glass" size="xs">
+                    <Thermometer className="h-3.5 w-3.5" />
+                  </IconTile>
                 </div>
                 <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
                   {weather.current.temperatureC}°C
@@ -252,7 +255,9 @@ export function WeatherPage() {
               <Card>
                 <div className="flex items-center justify-between text-[#718078]">
                   <span className="text-xs font-medium">Kelembapan Relatif</span>
-                  <Droplets className="h-4 w-4 text-[#5588C8]" />
+                  <IconTile tone="sky" size="xs">
+                    <Droplets className="h-3.5 w-3.5" />
+                  </IconTile>
                 </div>
                 <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
                   {weather.current.relativeHumidity}%
@@ -263,7 +268,9 @@ export function WeatherPage() {
               <Card>
                 <div className="flex items-center justify-between text-[#718078]">
                   <span className="text-xs font-medium">Curah Hujan</span>
-                  <CloudSun className="h-4 w-4 text-[#5588C8]" />
+                  <IconTile tone="indigo" size="xs">
+                    <CloudSun className="h-3.5 w-3.5" />
+                  </IconTile>
                 </div>
                 <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
                   {weather.current.precipitationMm} mm
@@ -274,7 +281,9 @@ export function WeatherPage() {
               <Card>
                 <div className="flex items-center justify-between text-[#718078]">
                   <span className="text-xs font-medium">Kecepatan Angin</span>
-                  <Wind className="h-4 w-4 text-[#718078]" />
+                  <IconTile tone="teal" size="xs">
+                    <Wind className="h-3.5 w-3.5" />
+                  </IconTile>
                 </div>
                 <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
                   {weather.current.windSpeedKmh} km/j
@@ -300,8 +309,8 @@ export function WeatherPage() {
                         type="monotone"
                         dataKey="kelembapan"
                         name="Kelembapan (%)"
-                        stroke="#5588C8"
-                        fill="#5588C8"
+                        stroke="#2563EB"
+                        fill="#2563EB"
                         fillOpacity={0.12}
                       />
                       <Area

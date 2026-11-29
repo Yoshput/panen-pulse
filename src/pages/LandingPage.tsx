@@ -11,11 +11,15 @@ import {
   Droplets,
   Wind,
   Box,
+  Sprout,
+  AlertTriangle,
+  ShieldAlert,
 } from 'lucide-react';
 import { PublicNavbar } from '@/components/layout/PublicNavbar';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { IconTile, type IconTone } from '@/components/ui/IconTile';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
@@ -26,13 +30,20 @@ const TomatoFarm3DScene = lazy(() =>
   }))
 );
 
-const HOW_IT_WORKS = [
+const HOW_IT_WORKS: Array<{
+  step: string;
+  title: string;
+  description: string;
+  icon: typeof ScanLine;
+  tone: IconTone;
+}> = [
   {
     step: '01',
     title: 'Ambil atau Unggah Foto Daun',
     description:
       'Foto daun tomat langsung dari kamera ponsel atau unggah gambar dengan pencahayaan alami yang jelas.',
     icon: ScanLine,
+    tone: 'emerald',
   },
   {
     step: '02',
@@ -40,6 +51,7 @@ const HOW_IT_WORKS = [
     description:
       'Model MobileNetV3Small memproses gambar 224×224 langsung di browser menggunakan WebGPU/WASM.',
     icon: Cpu,
+    tone: 'indigo',
   },
   {
     step: '03',
@@ -47,6 +59,7 @@ const HOW_IT_WORKS = [
     description:
       'Hubungkan hasil skrining dengan data cuaca nyata dan simpan riwayat kebun secara aman di Supabase.',
     icon: CloudSun,
+    tone: 'sky',
   },
 ];
 
@@ -59,7 +72,6 @@ export function LandingPage() {
     <div ref={heroRef} className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
       <PublicNavbar />
 
-      {/* Hero Section */}
       <section className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 lg:px-8 lg:pt-14 lg:pb-18">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div data-bento className="lg:col-span-5">
@@ -79,7 +91,7 @@ export function LandingPage() {
                 <Button
                   size="lg"
                   className="w-full sm:w-auto rounded-full px-7"
-                  rightIcon={<ArrowUpRight className="h-4 w-4" />}
+                  rightIcon={<ArrowUpRight className="h-4 w-4 text-[#B8E986]" />}
                 >
                   Mulai Diagnosis
                 </Button>
@@ -131,8 +143,10 @@ export function LandingPage() {
               className="overflow-hidden p-2.5 bg-white"
             >
               <div className="mb-2.5 flex items-center justify-between gap-2 px-1.5 pt-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18231D] min-w-0">
-                  <Box className="h-4 w-4 shrink-0 text-[#174C38]" />
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#18231D] min-w-0">
+                  <IconTile tone="emerald" size="xs">
+                    <Box className="h-3.5 w-3.5" />
+                  </IconTile>
                   <span className="truncate">
                     {heroView === '3d'
                       ? 'Simulasi 3D Kebun'
@@ -169,7 +183,7 @@ export function LandingPage() {
               {heroView === '3d' ? (
                 <Suspense
                   fallback={
-                    <div className="relative h-[340px] sm:h-[420px] w-full overflow-hidden rounded-[18px] bg-[#F1F3EE]">
+                    <div className="relative h-[370px] sm:h-[450px] w-full overflow-hidden rounded-[18px] bg-[#F1F3EE]">
                       <img
                         src="/images/tomato-greenhouse.jpg"
                         alt="Memuat simulasi 3D kebun tomat"
@@ -181,7 +195,7 @@ export function LandingPage() {
                   <TomatoFarm3DScene />
                 </Suspense>
               ) : (
-                <div className="relative h-[340px] sm:h-[420px] w-full overflow-hidden rounded-[18px]">
+                <div className="relative h-[370px] sm:h-[450px] w-full overflow-hidden rounded-[18px]">
                   <img
                     src="/images/tomato-greenhouse.jpg"
                     alt="Tanaman tomat sehat di dalam rumah kaca"
@@ -208,11 +222,10 @@ export function LandingPage() {
               )}
             </Card>
 
-            {/* Compact Bento Summary Strip Under 3D Stage */}
             <div className="mt-3.5 grid gap-3.5 sm:grid-cols-3">
               <Card data-bento tone="green" className="p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-white/85">
+                  <span className="text-xs font-medium text-white/90">
                     AI Skrining Daun
                   </span>
                   <Link
@@ -230,15 +243,19 @@ export function LandingPage() {
 
               <Card data-bento className="p-4 space-y-2">
                 <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[#718078]">
-                    <Thermometer className="h-3.5 w-3.5 text-[#174C38]" />
+                  <span className="inline-flex items-center gap-2 text-[#718078]">
+                    <IconTile tone="amber" size="xs" className="h-6 w-6">
+                      <Thermometer className="h-3 w-3" />
+                    </IconTile>
                     Suhu
                   </span>
                   <span className="font-semibold text-[#18231D]">Open-Meteo</span>
                 </div>
                 <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[#718078]">
-                    <Droplets className="h-3.5 w-3.5 text-[#5588C8]" />
+                  <span className="inline-flex items-center gap-2 text-[#718078]">
+                    <IconTile tone="sky" size="xs" className="h-6 w-6">
+                      <Droplets className="h-3 w-3" />
+                    </IconTile>
                     Kelembapan
                   </span>
                   <span className="font-semibold text-[#18231D]">BMKG / GPS</span>
@@ -246,10 +263,14 @@ export function LandingPage() {
               </Card>
 
               <Card data-bento className="p-4 flex flex-col justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#718078]">
-                  <Wind className="h-3.5 w-3.5 text-[#174C38]" />
-                  Risiko Penyakit
-                </span>
+                <div className="flex items-center gap-2">
+                  <IconTile tone="teal" size="xs">
+                    <Wind className="h-3.5 w-3.5" />
+                  </IconTile>
+                  <span className="text-xs font-medium text-[#718078]">
+                    Risiko Penyakit
+                  </span>
+                </div>
                 <p className="mt-2 text-xs leading-relaxed text-[#18231D]">
                   Kewaspadaan berbasis suhu & kelembapan kebun secara real-time.
                 </p>
@@ -281,9 +302,9 @@ export function LandingPage() {
               return (
                 <Card key={item.step} data-bento tone="soft" className="p-6">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#18231D] text-white">
+                    <IconTile tone={item.tone} size="lg">
                       <Icon className="h-5 w-5" />
-                    </div>
+                    </IconTile>
                     <span className="font-display text-xs font-semibold text-[#9AA49D]">
                       {item.step}
                     </span>
@@ -317,7 +338,7 @@ export function LandingPage() {
               variant="outline"
               size="sm"
               className="rounded-full bg-white px-4"
-              leftIcon={<BookOpen className="h-4 w-4" />}
+              leftIcon={<BookOpen className="h-4 w-4 text-[#DC2626]" />}
             >
               Panduan Penyakit
             </Button>
@@ -327,18 +348,36 @@ export function LandingPage() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {TOMATO_DISEASE_CLASSES.map((cls) => {
             const guide = DISEASE_GUIDES[cls];
+            const tileTone: IconTone =
+              guide.severity === 'healthy'
+                ? 'emerald'
+                : guide.severity === 'danger'
+                  ? 'coral'
+                  : 'amber';
+            const Icon =
+              guide.severity === 'healthy'
+                ? Sprout
+                : guide.severity === 'danger'
+                  ? ShieldAlert
+                  : AlertTriangle;
+
             return (
               <Card key={cls} interactive className="flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#174C38]">
-                      {cls}
-                    </span>
+                    <div className="inline-flex items-center gap-2">
+                      <IconTile tone={tileTone} size="xs">
+                        <Icon className="h-3.5 w-3.5" />
+                      </IconTile>
+                      <span className="text-xs font-semibold text-[#18231D]">
+                        {cls}
+                      </span>
+                    </div>
                     <span className="text-[11px] italic text-[#9AA49D]">
                       {guide.scientificName.split('(')[0]?.trim()}
                     </span>
                   </div>
-                  <h3 className="mt-2 text-base font-semibold text-[#18231D]">
+                  <h3 className="mt-3 text-base font-semibold text-[#18231D]">
                     {guide.indonesianName}
                   </h3>
                   <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#718078]">
@@ -356,7 +395,9 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-5 md:grid-cols-3">
             <Card tone="soft">
-              <Cpu className="h-5 w-5 text-[#174C38]" />
+              <IconTile tone="indigo" size="md">
+                <Cpu className="h-5 w-5" />
+              </IconTile>
               <h3 className="mt-4 text-base font-semibold">
                 AI Tanpa Server Berbayar
               </h3>
@@ -366,7 +407,9 @@ export function LandingPage() {
               </p>
             </Card>
             <Card tone="soft">
-              <CloudSun className="h-5 w-5 text-[#174C38]" />
+              <IconTile tone="sky" size="md">
+                <CloudSun className="h-5 w-5" />
+              </IconTile>
               <h3 className="mt-4 text-base font-semibold">
                 Cuaca & Risiko Lingkungan
               </h3>
@@ -376,7 +419,9 @@ export function LandingPage() {
               </p>
             </Card>
             <Card tone="soft">
-              <ShieldCheck className="h-5 w-5 text-[#174C38]" />
+              <IconTile tone="emerald" size="md">
+                <ShieldCheck className="h-5 w-5" />
+              </IconTile>
               <h3 className="mt-4 text-base font-semibold">
                 Keamanan Data Petani (RLS)
               </h3>
