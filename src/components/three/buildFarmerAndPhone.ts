@@ -11,12 +11,20 @@ export interface FarmerRig {
   leftLeg: THREE.Group;
   rightLeg: THREE.Group;
   leftArm: THREE.Group;
+  leftForearm: THREE.Group;
   rightArm: THREE.Group;
+  rightForearm: THREE.Group;
   phoneMesh: THREE.Group;
+  phoneCameraLens: THREE.Object3D;
   scanCone: THREE.Mesh;
   scanBeam: THREE.Mesh;
   scanBrackets: THREE.Group;
   applyWalkGait: (speedRatio: number, walkCyclePhase: number) => void;
+  applyScanRaisePose: (
+    liftProgress: number,
+    elapsed: number,
+    aimTiltRad?: number
+  ) => void;
   resetIdlePose: (lerpAlpha?: number) => void;
   updatePhoneScreen: (
     mode: PhoneScreenMode,
@@ -284,29 +292,63 @@ export function buildFarmerAndPhone(): FarmerRig {
   body.add(head);
 
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.27, 1.14, 0);
-  const leftSleeve = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.065, 0.36, 6, 12),
+  leftArm.position.set(-0.26, 1.14, 0);
+  const leftUpperSleeve = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.062, 0.16, 6, 12),
     shirtMat
   );
-  leftSleeve.position.y = -0.22;
-  leftSleeve.castShadow = true;
-  leftArm.add(leftSleeve);
+  leftUpperSleeve.position.y = -0.11;
+  leftUpperSleeve.castShadow = true;
+  leftArm.add(leftUpperSleeve);
+
+  const leftForearm = new THREE.Group();
+  leftForearm.position.set(0, -0.21, 0);
+  const leftLowerArm = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.05, 0.15, 6, 10),
+    skinMat
+  );
+  leftLowerArm.position.y = -0.1;
+  leftLowerArm.castShadow = true;
+  leftForearm.add(leftLowerArm);
+  const leftHand = new THREE.Mesh(
+    new THREE.SphereGeometry(0.046, 10, 10),
+    skinMat
+  );
+  leftHand.position.y = -0.21;
+  leftForearm.add(leftHand);
+  leftArm.add(leftForearm);
   body.add(leftArm);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.27, 1.14, 0);
-  const rightSleeve = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.065, 0.36, 6, 12),
+  rightArm.position.set(0.26, 1.14, 0);
+  const rightUpperSleeve = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.062, 0.16, 6, 12),
     shirtMat
   );
-  rightSleeve.position.y = -0.22;
-  rightSleeve.castShadow = true;
-  rightArm.add(rightSleeve);
+  rightUpperSleeve.position.y = -0.11;
+  rightUpperSleeve.castShadow = true;
+  rightArm.add(rightUpperSleeve);
+
+  const rightForearm = new THREE.Group();
+  rightForearm.position.set(0, -0.21, 0);
+  rightForearm.rotation.x = -0.28;
+  const rightLowerArm = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.05, 0.15, 6, 10),
+    skinMat
+  );
+  rightLowerArm.position.y = -0.1;
+  rightLowerArm.castShadow = true;
+  rightForearm.add(rightLowerArm);
+  const rightHand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.064, 0.084, 0.044),
+    skinMat
+  );
+  rightHand.position.set(0, -0.21, 0.02);
+  rightForearm.add(rightHand);
 
   const phoneMesh = new THREE.Group();
-  phoneMesh.position.set(0.02, -0.46, 0.08);
-  phoneMesh.rotation.set(Math.PI / 2.4, -0.32, 0);
+  phoneMesh.position.set(0.01, -0.235, 0.058);
+  phoneMesh.rotation.set(Math.PI / 2.6, -0.15, 0);
 
   const phoneBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.2, 0.36, 0.022),
@@ -326,6 +368,10 @@ export function buildFarmerAndPhone(): FarmerRig {
   cameraModule.position.set(-0.048, 0.12, 0.014);
   phoneMesh.add(cameraModule);
 
+  const phoneCameraLens = new THREE.Object3D();
+  phoneCameraLens.position.set(-0.02, 0.08, 0.035);
+  phoneMesh.add(phoneCameraLens);
+
   const canvas = document.createElement('canvas');
   canvas.width = 280;
   canvas.height = 440;
@@ -344,21 +390,23 @@ export function buildFarmerAndPhone(): FarmerRig {
   phoneMesh.add(screenPlane);
 
   const scanCone = new THREE.Mesh(
-    new THREE.ConeGeometry(0.24, 0.56, 24, 1, true),
+    new THREE.ConeGeometry(0.26, 0.64, 24, 1, true),
     new THREE.MeshBasicMaterial({
       color: 0x68b984,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.15,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
   );
-  scanCone.rotation.x = Math.PI / 2;
-  scanCone.position.set(0, 0.05, 0.3);
+  // Flip cone so apex starts right at rear camera lens and flares onto target leaf
+  scanCone.rotation.x = -Math.PI / 2;
+  scanCone.position.set(-0.02, 0.08, 0.34);
   scanCone.visible = false;
   phoneMesh.add(scanCone);
 
-  rightArm.add(phoneMesh);
+  rightForearm.add(phoneMesh);
+  rightArm.add(rightForearm);
   body.add(rightArm);
 
   const scanBeam = new THREE.Mesh(
@@ -394,25 +442,142 @@ export function buildFarmerAndPhone(): FarmerRig {
     leftLeg.rotation.x = stride * 0.62 * amp;
     rightLeg.rotation.x = -stride * 0.62 * amp;
     leftArm.rotation.x = -stride * 0.48 * amp;
+    leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.04, 0.2);
+    leftForearm.rotation.x = THREE.MathUtils.lerp(
+      leftForearm.rotation.x,
+      -0.28 - Math.max(0, -stride) * 0.2 * amp,
+      0.22
+    );
     rightArm.rotation.x = THREE.MathUtils.lerp(
       rightArm.rotation.x,
       stride * 0.36 * amp,
       0.24
     );
+    rightArm.rotation.y = THREE.MathUtils.lerp(rightArm.rotation.y, 0, 0.22);
     rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.05, 0.2);
+    rightForearm.rotation.x = THREE.MathUtils.lerp(
+      rightForearm.rotation.x,
+      -0.3,
+      0.22
+    );
+    phoneMesh.rotation.x = THREE.MathUtils.lerp(
+      phoneMesh.rotation.x,
+      Math.PI / 2.6,
+      0.22
+    );
+    phoneMesh.rotation.y = THREE.MathUtils.lerp(phoneMesh.rotation.y, -0.15, 0.22);
     body.position.y = Math.abs(Math.sin(walkCyclePhase)) * 0.048 * amp;
+    body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, 0.03 * amp, 0.16);
     body.rotation.z = Math.cos(walkCyclePhase) * 0.032 * amp;
+    head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, 0, 0.18);
     head.rotation.y = Math.sin(walkCyclePhase * 0.5) * 0.14 * amp;
+  };
+
+  // Realistic shoulder + elbow phone-raise posture when scanning a plant
+  const applyScanRaisePose = (
+    liftProgress: number,
+    elapsed: number,
+    aimTiltRad = 0
+  ) => {
+    const t = THREE.MathUtils.clamp(liftProgress, 0, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const microSteady = Math.sin(elapsed * 2.1) * 0.01 * eased;
+
+    leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, 0.2);
+    rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, 0.2);
+    body.position.y = THREE.MathUtils.lerp(body.position.y, 0, 0.2);
+    body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, 0, 0.2);
+    body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, 0.065 * eased, 0.14);
+
+    head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, 0.11 * eased, 0.14);
+    head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, -0.06 * eased, 0.14);
+
+    // Raise right shoulder forward & angle inward so phone aligns toward plant leaf
+    rightArm.rotation.x = THREE.MathUtils.lerp(
+      rightArm.rotation.x,
+      -1.08 * eased + microSteady,
+      0.18
+    );
+    rightArm.rotation.y = THREE.MathUtils.lerp(
+      rightArm.rotation.y,
+      -0.22 * eased,
+      0.18
+    );
+    rightArm.rotation.z = THREE.MathUtils.lerp(
+      rightArm.rotation.z,
+      -0.06,
+      0.18
+    );
+
+    // Bend right elbow upward to raise phone to eye/leaf level
+    rightForearm.rotation.x = THREE.MathUtils.lerp(
+      rightForearm.rotation.x,
+      THREE.MathUtils.lerp(-0.28, -1.24 + aimTiltRad * 0.35, eased),
+      0.2
+    );
+
+    // Orient smartphone upright toward leaf with screen facing farmer
+    phoneMesh.rotation.x = THREE.MathUtils.lerp(
+      phoneMesh.rotation.x,
+      THREE.MathUtils.lerp(Math.PI / 2.6, 2.18 + aimTiltRad * 0.55, eased),
+      0.2
+    );
+    phoneMesh.rotation.y = THREE.MathUtils.lerp(
+      phoneMesh.rotation.y,
+      THREE.MathUtils.lerp(-0.15, 0.16, eased),
+      0.2
+    );
+
+    // Subtle left balance arm lift while inspecting leaf
+    leftArm.rotation.x = THREE.MathUtils.lerp(
+      leftArm.rotation.x,
+      -0.48 * eased,
+      0.14
+    );
+    leftArm.rotation.z = THREE.MathUtils.lerp(
+      leftArm.rotation.z,
+      0.12 * eased,
+      0.14
+    );
+    leftForearm.rotation.x = THREE.MathUtils.lerp(
+      leftForearm.rotation.x,
+      THREE.MathUtils.lerp(-0.24, -0.85, eased),
+      0.14
+    );
   };
 
   const resetIdlePose = (lerpAlpha = 0.18) => {
     leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, lerpAlpha);
     rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, lerpAlpha);
     leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0, lerpAlpha);
+    leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.04, lerpAlpha);
+    leftForearm.rotation.x = THREE.MathUtils.lerp(
+      leftForearm.rotation.x,
+      -0.24,
+      lerpAlpha
+    );
     rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0, lerpAlpha);
-    rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, 0, lerpAlpha);
+    rightArm.rotation.y = THREE.MathUtils.lerp(rightArm.rotation.y, 0, lerpAlpha);
+    rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.05, lerpAlpha);
+    rightForearm.rotation.x = THREE.MathUtils.lerp(
+      rightForearm.rotation.x,
+      -0.28,
+      lerpAlpha
+    );
+    phoneMesh.rotation.x = THREE.MathUtils.lerp(
+      phoneMesh.rotation.x,
+      Math.PI / 2.6,
+      lerpAlpha
+    );
+    phoneMesh.rotation.y = THREE.MathUtils.lerp(
+      phoneMesh.rotation.y,
+      -0.15,
+      lerpAlpha
+    );
     body.position.y = THREE.MathUtils.lerp(body.position.y, 0, lerpAlpha);
+    body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, 0, lerpAlpha);
     body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, 0, lerpAlpha);
+    head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, 0, lerpAlpha);
     head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, 0, lerpAlpha);
   };
 
@@ -453,12 +618,16 @@ export function buildFarmerAndPhone(): FarmerRig {
     leftLeg,
     rightLeg,
     leftArm,
+    leftForearm,
     rightArm,
+    rightForearm,
     phoneMesh,
+    phoneCameraLens,
     scanCone,
     scanBeam,
     scanBrackets,
     applyWalkGait,
+    applyScanRaisePose,
     resetIdlePose,
     updatePhoneScreen,
     dispose,

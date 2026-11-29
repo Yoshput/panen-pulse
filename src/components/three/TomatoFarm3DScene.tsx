@@ -13,6 +13,8 @@ import {
   Sun,
   Gamepad2,
   ScanLine,
+  Smartphone,
+  Eye,
   X,
 } from 'lucide-react';
 import {
@@ -20,6 +22,10 @@ import {
   type PlantStation3D,
 } from './buildGardenEnvironment';
 import { buildFarmerAndPhone } from './buildFarmerAndPhone';
+import {
+  PhoneScanViewfinderHUD,
+  type ScanHudState,
+} from './PhoneScanViewfinderHUD';
 import {
   VirtualAnalogStick,
   type AnalogVector,
@@ -53,6 +59,28 @@ function lerpAngle(current: number, target: number, alpha: number): number {
   return current + diff * alpha;
 }
 
+function findNearestCurveT(
+  curve: THREE.CatmullRomCurve3,
+  pos: THREE.Vector3
+): number {
+  let bestT = 0;
+  let bestDistSq = Infinity;
+  const sample = new THREE.Vector3();
+  const steps = 64;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    curve.getPointAt(t, sample);
+    const dx = sample.x - pos.x;
+    const dz = sample.z - pos.z;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestT = t;
+    }
+  }
+  return bestT;
+}
+
 export function TomatoFarm3DScene({
   allowFullscreen = true,
 }: {
@@ -71,6 +99,11 @@ export function TomatoFarm3DScene({
   const walkPhaseRef = useRef<number>(0);
   const userOrbitingRef = useRef<boolean>(false);
   const stationsRef = useRef<PlantStation3D[]>([]);
+  const trailCurveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
+  const phoneLiftRef = useRef<number>(0);
+  const povBlendRef = useRef<number>(0);
+  const povModeRef = useRef<'phone' | 'external'>('phone');
+  const scanOpenedForIdxRef = useRef<number | null>(null);
 
   // Input states (WASD + Arrow Keys + Mobile Analog Stick)
   const keysPressedRef = useRef<Record<string, boolean>>({});
@@ -79,6 +112,7 @@ export function TomatoFarm3DScene({
 
   const [mode, setMode] = useState<TourControlMode>('auto');
   const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('live-weather');
+  const [povMode, setPovMode] = useState<'phone' | 'external'>('phone');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showAnalog, setShowAnalog] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : true
@@ -91,6 +125,13 @@ export function TomatoFarm3DScene({
   const [visitedStations, setVisitedStations] = useState<number[]>([]);
   const [infoCardOpen, setInfoCardOpen] = useState(false);
   const [phaseCaption, setPhaseCaption] = useState('WASD / Analog / Klik daun');
+  const [scanHud, setScanHud] = useState<ScanHudState>({
+    phase: 'idle',
+    povBlend: 0,
+    progress: 0,
+    diseaseClass: null,
+    povMode: 'phone',
+  });
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const weatherRef = useRef<WeatherSnapshot | null>(null);
   const [farmerMapPos, setFarmerMapPos] = useState({
@@ -115,31 +156,53 @@ export function TomatoFarm3DScene({
     setVisitedStations((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
   }, []);
 
+  const togglePovMode = useCallback(() => {
+    const next: 'phone' | 'external' =
+      povModeRef.current === 'phone' ? 'external' : 'phone';
+    povModeRef.current = next;
+    setPovMode(next);
+    userOrbitingRef.current = false;
+  }, []);
+
   const selectStation = useCallback(
     (stationIdx: number) => {
       const station = stationsRef.current[stationIdx];
       if (!station) return;
+      if (modeRef.current === 'free' && trailCurveRef.current) {
+        currentTRef.current = findNearestCurveT(
+          trailCurveRef.current,
+          freePosRef.current
+        );
+      }
       modeRef.current = 'inspect';
       setMode('inspect');
       hasCurveSliderTargetRef.current = false;
       selectedStationIdxRef.current = stationIdx;
       targetTRef.current = station.curveT;
       scanTimerRef.current = 0;
+      scanOpenedForIdxRef.current = null;
       userOrbitingRef.current = false;
       setActiveStationClass(station.diseaseClass);
-      setInfoCardOpen(true);
+      setInfoCardOpen(false);
       markVisited(stationIdx);
     },
     [markVisited]
   );
 
   const handleModeSwitch = (nextMode: TourControlMode) => {
+    if (modeRef.current === 'free' && trailCurveRef.current) {
+      currentTRef.current = findNearestCurveT(
+        trailCurveRef.current,
+        freePosRef.current
+      );
+    }
     modeRef.current = nextMode;
     setMode(nextMode);
     userOrbitingRef.current = false;
     hasCurveSliderTargetRef.current = false;
     if (nextMode === 'free') {
       selectedStationIdxRef.current = null;
+      scanOpenedForIdxRef.current = null;
       setInfoCardOpen(false);
     } else if (nextMode === 'auto') {
       const nextIdx = ((selectedStationIdxRef.current ?? -1) + 1) % 6;
@@ -148,15 +211,23 @@ export function TomatoFarm3DScene({
         selectedStationIdxRef.current = nextIdx;
         targetTRef.current = station.curveT;
         scanTimerRef.current = 0;
+        scanOpenedForIdxRef.current = null;
         setActiveStationClass(station.diseaseClass);
       }
     }
   };
 
   const handleSliderWalk = (pct: number) => {
+    if (modeRef.current === 'free' && trailCurveRef.current && !hasCurveSliderTargetRef.current) {
+      currentTRef.current = findNearestCurveT(
+        trailCurveRef.current,
+        freePosRef.current
+      );
+    }
     modeRef.current = 'free';
     setMode('free');
     selectedStationIdxRef.current = null;
+    scanOpenedForIdxRef.current = null;
     setInfoCardOpen(false);
     userOrbitingRef.current = false;
     hasCurveSliderTargetRef.current = true;
@@ -175,7 +246,7 @@ export function TomatoFarm3DScene({
     setAtmosphere(next);
   };
 
-  // Global keyboard handler (WASD + Arrows for free walking, E/Space for scanning, Esc to close fullscreen)
+  // Global keyboard handler (WASD + Arrows for free walking, E/Space for scanning, V for POV toggle, Esc to close fullscreen)
   useEffect(() => {
     const isInputFocused = () => {
       const tag = document.activeElement?.tagName.toLowerCase();
@@ -200,9 +271,12 @@ export function TomatoFarm3DScene({
           modeRef.current = 'free';
           setMode('free');
           selectedStationIdxRef.current = null;
+          scanOpenedForIdxRef.current = null;
           setInfoCardOpen(false);
           userOrbitingRef.current = false;
         }
+      } else if (k === 'v') {
+        togglePovMode();
       } else if (k === 'e' || k === ' ') {
         if (nearbyStationIdx !== null) {
           e.preventDefault();
@@ -221,7 +295,7 @@ export function TomatoFarm3DScene({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [isFullscreen, nearbyStationIdx, selectStation]);
+  }, [isFullscreen, nearbyStationIdx, selectStation, togglePovMode]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -262,7 +336,7 @@ export function TomatoFarm3DScene({
     const camera = new THREE.PerspectiveCamera(
       44,
       container.clientWidth / Math.max(1, container.clientHeight),
-      0.1,
+      0.06,
       60
     );
     camera.position.set(4.5, 2.5, 4.5);
@@ -293,6 +367,7 @@ export function TomatoFarm3DScene({
     const garden = buildGardenEnvironment();
     scene.add(garden.group);
     stationsRef.current = garden.stations;
+    trailCurveRef.current = garden.trailCurve;
 
     const farmer = buildFarmerAndPhone();
     scene.add(farmer.root);
@@ -383,11 +458,19 @@ export function TomatoFarm3DScene({
     let lastCaption = '';
     let lastNearby: number | null = null;
     let lastMapSync = 0;
+    let lastHudSync = 0;
+    let lastHudPhase: ScanHudState['phase'] = 'idle';
+    let lastHudPovMode: 'phone' | 'external' = 'phone';
     const desiredCamPos = new THREE.Vector3();
     const desiredTarget = new THREE.Vector3();
     const camForward = new THREE.Vector3();
     const camRight = new THREE.Vector3();
     const moveDir = new THREE.Vector3();
+    const lensWorldPos = new THREE.Vector3();
+    const shoulderCamPos = new THREE.Vector3();
+    const phoneCamPos = new THREE.Vector3();
+    const leafAimVec = new THREE.Vector3();
+    const phoneSide = new THREE.Vector3();
 
     const setCaptionSafe = (text: string) => {
       if (text !== lastCaption) {
@@ -396,10 +479,40 @@ export function TomatoFarm3DScene({
       }
     };
 
+    const syncScanHudSafe = (
+      nowTime: number,
+      nextPhase: ScanHudState['phase'],
+      nextProgress: number,
+      diseaseClass: TomatoDiseaseClass | null
+    ) => {
+      const povBlend = povBlendRef.current;
+      const activePovMode = povModeRef.current;
+      const phaseChanged =
+        nextPhase !== lastHudPhase || activePovMode !== lastHudPovMode;
+      const intervalElapsed = nowTime - lastHudSync > 0.07;
+
+      if (!phaseChanged && (nextPhase === 'idle' || !intervalElapsed)) {
+        return;
+      }
+
+      lastHudSync = nowTime;
+      lastHudPhase = nextPhase;
+      lastHudPovMode = activePovMode;
+      setScanHud({
+        phase: nextPhase,
+        povBlend,
+        progress: nextProgress,
+        diseaseClass,
+        povMode: activePovMode,
+      });
+    };
+
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
-      const elapsed = prefersReducedMotion ? 2.5 : clock.elapsedTime;
+      const nowTime = clock.elapsedTime;
+      const elapsed = prefersReducedMotion ? 2.5 : nowTime;
+      let desiredFov = 44;
 
       // Sync real Open-Meteo weather into 3D greenhouse atmosphere & telemetry board
       const liveW = weatherRef.current;
@@ -488,9 +601,13 @@ export function TomatoFarm3DScene({
           modeRef.current = 'free';
           setMode('free');
           selectedStationIdxRef.current = null;
+          scanOpenedForIdxRef.current = null;
           setInfoCardOpen(false);
         }
         hasCurveSliderTargetRef.current = false;
+
+        phoneLiftRef.current = THREE.MathUtils.lerp(phoneLiftRef.current, 0, 0.18);
+        povBlendRef.current = THREE.MathUtils.lerp(povBlendRef.current, 0, 0.16);
 
         camera.getWorldDirection(camForward);
         camForward.y = 0;
@@ -523,6 +640,7 @@ export function TomatoFarm3DScene({
         farmer.updatePhoneScreen('standby', 0);
 
         setCaptionSafe('Berjalan bebas · Tekan [E] dekat daun');
+        syncScanHudSafe(nowTime, 'idle', 0, null);
 
         // Smoothly follow behind farmer unless user dragged camera manually
         desiredTarget.set(
@@ -540,6 +658,9 @@ export function TomatoFarm3DScene({
         !hasCurveSliderTargetRef.current
       ) {
         // Standing idle in free-roam mode
+        phoneLiftRef.current = THREE.MathUtils.lerp(phoneLiftRef.current, 0, 0.16);
+        povBlendRef.current = THREE.MathUtils.lerp(povBlendRef.current, 0, 0.14);
+
         farmer.root.position.copy(freePosRef.current);
         farmer.root.rotation.y = freeYawRef.current;
         farmer.resetIdlePose(0.2);
@@ -549,6 +670,7 @@ export function TomatoFarm3DScene({
         farmer.updatePhoneScreen('standby', 0);
 
         setCaptionSafe('Berdiri · WASD / Analog atau Klik daun');
+        syncScanHudSafe(nowTime, 'idle', 0, null);
 
         desiredTarget.set(
           freePosRef.current.x,
@@ -585,6 +707,9 @@ export function TomatoFarm3DScene({
           stationIdx !== null ? garden.stations[stationIdx] ?? null : null;
 
         if (isMoving || !targetStation) {
+          phoneLiftRef.current = THREE.MathUtils.lerp(phoneLiftRef.current, 0, 0.16);
+          povBlendRef.current = THREE.MathUtils.lerp(povBlendRef.current, 0, 0.14);
+
           const walkDir = diffT >= 0 ? 1 : -1;
           const yaw = Math.atan2(
             tangentOnTrail.x * walkDir,
@@ -610,6 +735,7 @@ export function TomatoFarm3DScene({
               ? `Menuju ${targetStation.diseaseClass}...`
               : 'Keliling kebun · Klik daun'
           );
+          syncScanHudSafe(nowTime, 'idle', 0, null);
 
           const outward = new THREE.Vector3(posOnTrail.x, 0, posOnTrail.z)
             .normalize()
@@ -621,30 +747,37 @@ export function TomatoFarm3DScene({
           );
           desiredTarget.set(posOnTrail.x * 0.55, 0.95, posOnTrail.z * 0.55);
         } else {
-          // Arrived at clicked/auto plant station: face leaf & scan
+          // Arrived at plant station: raise smartphone realistically -> switch into Phone POV
           scanTimerRef.current += dt;
-          const toLeaf = targetStation.leafWorldPos
-            .clone()
-            .sub(posOnTrail)
-            .setY(0)
-            .normalize();
+          const leafPos = targetStation.leafWorldPos;
+          const toLeaf = leafPos.clone().sub(posOnTrail).setY(0).normalize();
           const faceYaw = Math.atan2(toLeaf.x, toLeaf.z);
-          freeYawRef.current = lerpAngle(freeYawRef.current, faceYaw, 0.14);
+          freeYawRef.current = lerpAngle(freeYawRef.current, faceYaw, 0.16);
           farmer.root.rotation.y = freeYawRef.current;
 
-          farmer.resetIdlePose(0.2);
-          farmer.rightArm.rotation.x = THREE.MathUtils.lerp(
-            farmer.rightArm.rotation.x,
-            -Math.PI / 2.25,
-            0.14
+          leafAimVec.copy(leafPos).sub(posOnTrail);
+          const horizDist = Math.max(0.45, Math.hypot(leafAimVec.x, leafAimVec.z));
+          const aimTiltRad = Math.atan2(leafPos.y - 1.24, horizDist);
+
+          // Stage 1 (0..0.68s): lift arm & phone from hip up to eye/leaf level
+          const raiseTarget = Math.min(1, scanTimerRef.current / 0.68);
+          phoneLiftRef.current = THREE.MathUtils.lerp(
+            phoneLiftRef.current,
+            raiseTarget,
+            0.18
           );
-          farmer.rightArm.rotation.z = THREE.MathUtils.lerp(
-            farmer.rightArm.rotation.z,
-            0.18,
-            0.14
+          farmer.applyScanRaisePose(phoneLiftRef.current, elapsed, aimTiltRad);
+          farmer.root.updateMatrixWorld(true);
+
+          // Stage 2 (>=0.52s): sweep smoothly into the raised phone's camera POV
+          const wantPhonePov =
+            povModeRef.current === 'phone' && scanTimerRef.current >= 0.52;
+          povBlendRef.current = THREE.MathUtils.lerp(
+            povBlendRef.current,
+            wantPhonePov ? 1 : 0,
+            wantPhonePov ? 0.085 : 0.11
           );
 
-          const leafPos = targetStation.leafWorldPos;
           farmer.scanBeam.position.x = leafPos.x;
           farmer.scanBeam.position.z = leafPos.z;
           farmer.scanBrackets.position.set(
@@ -653,16 +786,50 @@ export function TomatoFarm3DScene({
             leafPos.z
           );
 
-          const scanProgress = Math.min(1, scanTimerRef.current / 3.0);
-          if (scanProgress < 1) {
-            setCaptionSafe(`Memindai ${targetStation.diseaseClass}...`);
-            farmer.scanCone.visible = true;
+          const isRaising = scanTimerRef.current < 0.7;
+          const scanProgress = THREE.MathUtils.clamp(
+            (scanTimerRef.current - 0.7) / 2.4,
+            0,
+            1
+          );
+          const showBeamCone = povBlendRef.current < 0.42;
+
+          if (isRaising) {
+            setCaptionSafe(`Mengangkat HP · ${targetStation.diseaseClass}`);
+            farmer.scanCone.visible = showBeamCone && phoneLiftRef.current > 0.55;
+            farmer.scanBeam.visible = false;
+            farmer.scanBrackets.visible = true;
+            farmer.scanBrackets.rotation.y = elapsed * 0.9;
+            farmer.updatePhoneScreen(
+              'scanning',
+              0.08,
+              targetStation.diseaseClass
+            );
+            syncScanHudSafe(
+              nowTime,
+              'raising',
+              raiseTarget,
+              targetStation.diseaseClass
+            );
+          } else if (scanProgress < 1) {
+            setCaptionSafe(
+              povModeRef.current === 'phone'
+                ? `POV Handphone · Memindai ${targetStation.diseaseClass}...`
+                : `Memindai ${targetStation.diseaseClass}...`
+            );
+            farmer.scanCone.visible = showBeamCone;
             farmer.scanBeam.visible = true;
             farmer.scanBrackets.visible = true;
             farmer.scanBeam.position.y =
               leafPos.y + 0.03 + Math.sin(scanProgress * Math.PI * 3) * 0.1;
             farmer.scanBrackets.rotation.y = elapsed * 1.2;
             farmer.updatePhoneScreen(
+              'scanning',
+              scanProgress,
+              targetStation.diseaseClass
+            );
+            syncScanHudSafe(
+              nowTime,
               'scanning',
               scanProgress,
               targetStation.diseaseClass
@@ -674,27 +841,54 @@ export function TomatoFarm3DScene({
             farmer.scanBrackets.visible = true;
             farmer.scanBrackets.rotation.y = elapsed * 0.4;
             farmer.updatePhoneScreen('complete', 1, targetStation.diseaseClass);
+            syncScanHudSafe(
+              nowTime,
+              'complete',
+              1,
+              targetStation.diseaseClass
+            );
 
-            if (modeRef.current === 'auto' && scanTimerRef.current > 5.6) {
+            if (
+              modeRef.current === 'inspect' &&
+              scanOpenedForIdxRef.current !== targetStation.index
+            ) {
+              scanOpenedForIdxRef.current = targetStation.index;
+              setInfoCardOpen(true);
+            }
+
+            if (modeRef.current === 'auto' && scanTimerRef.current > 5.8) {
               const nextIdx = (targetStation.index + 1) % garden.stations.length;
               const nextStation = garden.stations[nextIdx];
               if (nextStation) {
                 selectedStationIdxRef.current = nextIdx;
                 targetTRef.current = nextStation.curveT;
                 scanTimerRef.current = 0;
+                scanOpenedForIdxRef.current = null;
                 setActiveStationClass(nextStation.diseaseClass);
               }
             }
           }
 
-          const phoneSide = new THREE.Vector3(toLeaf.z, 0, -toLeaf.x);
-          const camPos = posOnTrail
-            .clone()
-            .addScaledVector(toLeaf, -0.76)
-            .addScaledVector(phoneSide, 0.86);
-          camPos.y = 1.52;
-          desiredCamPos.copy(camPos);
-          desiredTarget.copy(leafPos).add(new THREE.Vector3(0, 0.04, 0));
+          phoneSide.set(toLeaf.z, 0, -toLeaf.x);
+          shoulderCamPos
+            .copy(posOnTrail)
+            .addScaledVector(toLeaf, -0.68)
+            .addScaledVector(phoneSide, 0.72);
+          shoulderCamPos.y = 1.44;
+
+          // Optical camera sits just forward of the raised phone lens targeting the 3D leaf
+          farmer.phoneCameraLens.getWorldPosition(lensWorldPos);
+          phoneCamPos.copy(lensWorldPos).addScaledVector(toLeaf, 0.16);
+          phoneCamPos.x += Math.sin(elapsed * 1.9) * 0.004;
+          phoneCamPos.y += 0.02 + Math.cos(elapsed * 1.5) * 0.003;
+
+          desiredCamPos.lerpVectors(
+            shoulderCamPos,
+            phoneCamPos,
+            povBlendRef.current
+          );
+          desiredTarget.copy(leafPos).add(new THREE.Vector3(0, 0.015, 0));
+          desiredFov = THREE.MathUtils.lerp(44, 33, povBlendRef.current);
         }
       }
 
@@ -724,9 +918,25 @@ export function TomatoFarm3DScene({
         });
       }
 
+      const activePovLerp = povBlendRef.current > 0.15;
+      const effectiveFov = userOrbitingRef.current ? 44 : desiredFov;
+      if (Math.abs(camera.fov - effectiveFov) > 0.04) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, effectiveFov, 0.12);
+        camera.updateProjectionMatrix();
+      }
+      controls.minDistance = userOrbitingRef.current
+        ? 1.15
+        : THREE.MathUtils.lerp(1.15, 0.42, povBlendRef.current);
+
       if (!userOrbitingRef.current) {
-        camera.position.lerp(desiredCamPos, hasDirectControl ? 0.07 : 0.05);
-        controls.target.lerp(desiredTarget, hasDirectControl ? 0.12 : 0.06);
+        camera.position.lerp(
+          desiredCamPos,
+          activePovLerp ? 0.14 : hasDirectControl ? 0.07 : 0.05
+        );
+        controls.target.lerp(
+          desiredTarget,
+          activePovLerp ? 0.18 : hasDirectControl ? 0.12 : 0.06
+        );
       }
 
       controls.update();
@@ -793,8 +1003,10 @@ export function TomatoFarm3DScene({
         aria-label="Dunia 3D interaktif kebun tomat PANENPULSE"
       />
 
+      <PhoneScanViewfinderHUD state={scanHud} />
+
       {/* Top HUD Bar */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
+      <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] backdrop-blur-md shadow-xs">
             <span className="truncate">{phaseCaption}</span>
@@ -823,6 +1035,30 @@ export function TomatoFarm3DScene({
 
         <div className="pointer-events-auto flex flex-col items-end gap-2 shrink-0">
           <div className="flex items-center gap-1.5">
+            {scanHud.phase !== 'idle' && (
+              <button
+                type="button"
+                onClick={togglePovMode}
+                title="Ganti POV Handphone / Kamera Eksternal [V]"
+                aria-label="Ganti POV Pemindaian"
+                className={cn(
+                  'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium backdrop-blur-md cursor-pointer transition-colors',
+                  povMode === 'phone'
+                    ? 'border-[#174C38] bg-[#174C38] text-white'
+                    : 'border-[#E6E8E3] bg-white/92 text-[#18231D]'
+                )}
+              >
+                {povMode === 'phone' ? (
+                  <Smartphone className="h-3.5 w-3.5 text-[#B8E986]" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5 text-[#174C38]" />
+                )}
+                <span className="hidden sm:inline">
+                  {povMode === 'phone' ? 'POV HP' : 'Lihat Petani'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowAnalog((prev) => !prev)}
@@ -985,7 +1221,7 @@ export function TomatoFarm3DScene({
       </AnimatePresence>
 
       {/* Bottom Interactive Dock */}
-      <div className="absolute bottom-3 left-3 right-3 flex flex-col gap-2 sm:bottom-5 sm:left-5 sm:right-5">
+      <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 sm:bottom-5 sm:left-5 sm:right-5">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {TOMATO_DISEASE_CLASSES.map((cls, idx) => {
             const isSelected = activeStationClass === cls && mode === 'inspect';
