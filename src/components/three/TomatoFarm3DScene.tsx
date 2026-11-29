@@ -630,6 +630,7 @@ export function TomatoFarm3DScene({
 
         farmer.root.position.copy(freePosRef.current);
         farmer.root.rotation.y = freeYawRef.current;
+        farmer.body.visible = true;
 
         walkPhaseRef.current += dt * 11.5 * Math.min(1, inputMag);
         farmer.applyWalkGait(Math.min(1, inputMag), walkPhaseRef.current);
@@ -663,6 +664,7 @@ export function TomatoFarm3DScene({
 
         farmer.root.position.copy(freePosRef.current);
         farmer.root.rotation.y = freeYawRef.current;
+        farmer.body.visible = true;
         farmer.resetIdlePose(0.2);
         farmer.scanCone.visible = false;
         farmer.scanBeam.visible = false;
@@ -717,6 +719,7 @@ export function TomatoFarm3DScene({
           );
           freeYawRef.current = lerpAngle(freeYawRef.current, yaw, 0.16);
           farmer.root.rotation.y = freeYawRef.current;
+          farmer.body.visible = true;
 
           if (isMoving) {
             walkPhaseRef.current += dt * 10.5;
@@ -769,14 +772,15 @@ export function TomatoFarm3DScene({
           farmer.applyScanRaisePose(phoneLiftRef.current, elapsed, aimTiltRad);
           farmer.root.updateMatrixWorld(true);
 
-          // Stage 2 (>=0.52s): sweep smoothly into the raised phone's camera POV
+          // Stage 2 (>=0.62s): sweep cleanly into the raised phone's camera POV
           const wantPhonePov =
-            povModeRef.current === 'phone' && scanTimerRef.current >= 0.52;
+            povModeRef.current === 'phone' && scanTimerRef.current >= 0.62;
           povBlendRef.current = THREE.MathUtils.lerp(
             povBlendRef.current,
             wantPhonePov ? 1 : 0,
-            wantPhonePov ? 0.085 : 0.11
+            wantPhonePov ? 0.14 : 0.14
           );
+          farmer.body.visible = povBlendRef.current < 0.58;
 
           farmer.scanBeam.position.x = leafPos.x;
           farmer.scanBeam.position.z = leafPos.z;
@@ -876,9 +880,9 @@ export function TomatoFarm3DScene({
             .addScaledVector(phoneSide, 0.72);
           shoulderCamPos.y = 1.44;
 
-          // Optical camera sits just forward of the raised phone lens targeting the 3D leaf
+          // Optical camera sits cleanly ahead of the raised phone lens targeting the 3D leaf
           farmer.phoneCameraLens.getWorldPosition(lensWorldPos);
-          phoneCamPos.copy(lensWorldPos).addScaledVector(toLeaf, 0.16);
+          phoneCamPos.copy(lensWorldPos).addScaledVector(toLeaf, 0.22);
           phoneCamPos.x += Math.sin(elapsed * 1.9) * 0.004;
           phoneCamPos.y += 0.02 + Math.cos(elapsed * 1.5) * 0.003;
 
@@ -1153,7 +1157,7 @@ export function TomatoFarm3DScene({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -16, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute left-3 top-20 z-30 w-[calc(100%-24px)] sm:w-80 rounded-[20px] border border-[#E6E8E3] bg-white/95 p-4 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-5 sm:top-24"
+            className="absolute left-3 right-3 top-14 z-30 max-h-[144px] overflow-y-auto rounded-[18px] border border-[#E6E8E3] bg-white/95 p-3 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-4 sm:right-auto sm:top-20 sm:max-h-none sm:w-64 sm:rounded-[20px] sm:p-4"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
