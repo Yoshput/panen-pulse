@@ -1,5 +1,12 @@
-import { useState, type ReactNode } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutGroup, motion } from 'framer-motion';
 import {
   LayoutGrid,
   ScanLine,
@@ -17,7 +24,6 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
-import { IconTile, type IconTone } from '@/components/ui/IconTile';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -25,8 +31,10 @@ interface NavItem {
   to: string;
   label: string;
   icon: typeof LayoutGrid;
-  tone: IconTone;
-  iconColor: string;
+  activeBadge: string;
+  activeText: string;
+  mobileBg: string;
+  mobileAccent: string;
 }
 
 const PRIMARY_NAV: NavItem[] = [
@@ -34,52 +42,562 @@ const PRIMARY_NAV: NavItem[] = [
     to: '/dashboard',
     label: 'Dashboard',
     icon: LayoutGrid,
-    tone: 'forest',
-    iconColor: 'text-[#174C38]',
+    activeBadge: 'bg-[#1D9A5C]/25 text-[#B8E986]',
+    activeText: 'text-[#B8E986]',
+    mobileBg: 'bg-[#EAF4EE]',
+    mobileAccent: 'text-[#174C38]',
   },
   {
     to: '/diagnosis',
     label: 'AI Diagnosis',
     icon: ScanLine,
-    tone: 'emerald',
-    iconColor: 'text-[#1D9A5C]',
+    activeBadge: 'bg-[#10B981]/25 text-[#6EE7B7]',
+    activeText: 'text-[#6EE7B7]',
+    mobileBg: 'bg-[#E6F7EE]',
+    mobileAccent: 'text-[#1D9A5C]',
   },
   {
     to: '/farms',
     label: 'Kebun Saya',
     icon: Sprout,
-    tone: 'teal',
-    iconColor: 'text-[#0D9488]',
+    activeBadge: 'bg-[#14B8A6]/25 text-[#5EEAD4]',
+    activeText: 'text-[#5EEAD4]',
+    mobileBg: 'bg-[#E7F6F5]',
+    mobileAccent: 'text-[#0D9488]',
   },
   {
     to: '/weather',
     label: 'Cuaca',
     icon: CloudSun,
-    tone: 'sky',
-    iconColor: 'text-[#2563EB]',
+    activeBadge: 'bg-[#3B82F6]/28 text-[#93C5FD]',
+    activeText: 'text-[#93C5FD]',
+    mobileBg: 'bg-[#EBF4FD]',
+    mobileAccent: 'text-[#2563EB]',
   },
   {
     to: '/history',
     label: 'Riwayat',
     icon: History,
-    tone: 'indigo',
-    iconColor: 'text-[#4F46E5]',
+    activeBadge: 'bg-[#6366F1]/28 text-[#A5B4FC]',
+    activeText: 'text-[#A5B4FC]',
+    mobileBg: 'bg-[#EEF0FD]',
+    mobileAccent: 'text-[#4F46E5]',
   },
   {
     to: '/insights',
     label: 'Analitik',
     icon: BarChart3,
-    tone: 'amber',
-    iconColor: 'text-[#D97706]',
+    activeBadge: 'bg-[#F59E0B]/28 text-[#FCD34D]',
+    activeText: 'text-[#FCD34D]',
+    mobileBg: 'bg-[#FEF5E6]',
+    mobileAccent: 'text-[#D97706]',
   },
   {
     to: '/diseases',
     label: 'Info Penyakit',
     icon: BookOpen,
-    tone: 'coral',
-    iconColor: 'text-[#DC2626]',
+    activeBadge: 'bg-[#EF4444]/28 text-[#FCA5A5]',
+    activeText: 'text-[#FCA5A5]',
+    mobileBg: 'bg-[#FDECEC]',
+    mobileAccent: 'text-[#DC2626]',
   },
 ];
+
+const AppChromeContext = createContext(false);
+
+const SPRING_SLIDE = {
+  type: 'spring' as const,
+  stiffness: 430,
+  damping: 33,
+};
+
+function isRouteMatch(pathname: string, to: string): boolean {
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+function SidebarChromeFrame({ children }: { children: ReactNode }) {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [expanded, setExpanded] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pressedBottomBtn, setPressedBottomBtn] = useState<
+    'expand' | 'auth' | null
+  >(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  const triggerBottomFlash = (key: 'expand' | 'auth') => {
+    setPressedBottomBtn(key);
+    window.setTimeout(() => {
+      setPressedBottomBtn((cur) => (cur === key ? null : cur));
+    }, 360);
+  };
+
+  const handleToggleExpand = () => {
+    triggerBottomFlash('expand');
+    setExpanded((prev) => !prev);
+  };
+
+  const handleSignOut = async () => {
+    triggerBottomFlash('auth');
+    setMobileMenuOpen(false);
+    await signOut();
+    navigate('/');
+  };
+
+  const isSettingsActive = isRouteMatch(pathname, '/settings');
+  const isLoginActive =
+    isRouteMatch(pathname, '/login') || pressedBottomBtn === 'auth';
+  const isDiagnosisActive = isRouteMatch(pathname, '/diagnosis');
+
+  return (
+    <LayoutGroup id="panenpulse-shell-nav">
+      <div className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
+        {/* Desktop iOS-style Slim Icon Rail */}
+        <aside
+          className={cn(
+            'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col border-r border-[#E6E8E3] bg-[#F8F9F7] transition-all duration-200 ease-out',
+            expanded ? 'lg:w-[228px]' : 'lg:w-[76px]'
+          )}
+        >
+          <div
+            className={cn(
+              'flex h-16 items-center px-4',
+              expanded ? 'justify-between' : 'justify-center'
+            )}
+          >
+            <BrandLogo to="/" compact={!expanded} />
+            {expanded && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={handleToggleExpand}
+                aria-label="Perkecil navigasi"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#18231D] transition-colors cursor-pointer"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </motion.button>
+            )}
+          </div>
+
+          <nav
+            aria-label="Navigasi Utama"
+            className="flex-1 flex flex-col gap-1.5 px-3 py-3 overflow-y-auto"
+          >
+            {PRIMARY_NAV.map((item) => {
+              const Icon = item.icon;
+              const isActive = isRouteMatch(pathname, item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'group relative flex items-center rounded-[14px] transition-colors duration-200',
+                    expanded
+                      ? 'gap-3 px-3 py-2 text-[13px] font-medium'
+                      : 'h-11 w-11 mx-auto justify-center',
+                    isActive
+                      ? 'text-white'
+                      : 'text-[#7C867F] hover:bg-[#EAECE7]/80 hover:text-[#3C4640]'
+                  )}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="desktop-sidebar-active-pill"
+                      transition={SPRING_SLIDE}
+                      className="absolute inset-0 rounded-[14px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
+                    />
+                  )}
+                  <motion.span
+                    animate={{ scale: isActive ? 1.05 : 1 }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_SLIDE}
+                    className={cn(
+                      'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                      isActive ? item.activeBadge : 'bg-transparent'
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        'h-[17px] w-[17px] transition-colors duration-200',
+                        isActive
+                          ? item.activeText
+                          : 'text-[#7C867F] group-hover:text-[#3C4640]'
+                      )}
+                    />
+                  </motion.span>
+                  {expanded && (
+                    <span className="relative z-10 truncate">{item.label}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Bottom Sidebar Controls — Pure Grey at Rest, Colored + Animated When Clicked/Active */}
+          <div className="border-t border-[#E6E8E3] px-3 py-3 space-y-1.5">
+            {!expanded && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={handleToggleExpand}
+                title="Perluas navigasi"
+                aria-label="Perluas navigasi"
+                className={cn(
+                  'mx-auto flex h-10 w-10 items-center justify-center rounded-[13px] transition-colors duration-200 cursor-pointer',
+                  pressedBottomBtn === 'expand'
+                    ? 'bg-[#174C38] text-[#B8E986] shadow-[0_4px_10px_rgba(23,76,56,0.22)]'
+                    : 'text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#3C4640]'
+                )}
+              >
+                <PanelLeftOpen className="h-[18px] w-[18px]" />
+              </motion.button>
+            )}
+
+            <Link
+              to="/settings"
+              title="Pengaturan"
+              aria-label="Pengaturan"
+              aria-current={isSettingsActive ? 'page' : undefined}
+              className={cn(
+                'group relative flex items-center rounded-[14px] transition-colors duration-200',
+                expanded
+                  ? 'gap-3 px-3 py-2 text-[13px] font-medium'
+                  : 'h-11 w-11 mx-auto justify-center',
+                isSettingsActive
+                  ? 'text-white'
+                  : 'text-[#7C867F] hover:bg-[#EAECE7]/80 hover:text-[#3C4640]'
+              )}
+            >
+              {isSettingsActive && (
+                <motion.span
+                  layoutId="desktop-sidebar-active-pill"
+                  transition={SPRING_SLIDE}
+                  className="absolute inset-0 rounded-[14px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
+                />
+              )}
+              <motion.span
+                animate={{
+                  scale: isSettingsActive ? 1.05 : 1,
+                  rotate: isSettingsActive ? 45 : 0,
+                }}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_SLIDE}
+                className={cn(
+                  'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                  isSettingsActive
+                    ? 'bg-[#14B8A6]/25 text-[#5EEAD4]'
+                    : 'bg-transparent'
+                )}
+              >
+                <Settings
+                  className={cn(
+                    'h-[17px] w-[17px] transition-colors duration-200',
+                    isSettingsActive
+                      ? 'text-[#5EEAD4]'
+                      : 'text-[#7C867F] group-hover:text-[#3C4640]'
+                  )}
+                />
+              </motion.span>
+              {expanded && (
+                <span className="relative z-10 truncate">Pengaturan</span>
+              )}
+            </Link>
+
+            {user ? (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={handleSignOut}
+                title={`Keluar (${user.email ?? 'Akun'})`}
+                aria-label="Keluar dari akun"
+                className={cn(
+                  'group flex items-center rounded-[14px] transition-colors duration-200 cursor-pointer',
+                  expanded
+                    ? 'w-full gap-3 px-3 py-2 text-[13px] font-medium'
+                    : 'h-11 w-11 mx-auto justify-center',
+                  pressedBottomBtn === 'auth'
+                    ? 'bg-[#FDECEC] text-[#DC2626]'
+                    : 'text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#3C4640]'
+                )}
+              >
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+                  <LogOut className="h-[17px] w-[17px]" />
+                </span>
+                {expanded && <span className="truncate">Keluar</span>}
+              </motion.button>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => triggerBottomFlash('auth')}
+                title="Masuk ke Akun"
+                aria-label="Masuk ke Akun"
+                className={cn(
+                  'group flex items-center rounded-[14px] transition-all duration-200 active:scale-95',
+                  expanded
+                    ? 'gap-3 px-3 py-2 text-[13px] font-medium'
+                    : 'h-11 w-11 mx-auto justify-center',
+                  isLoginActive
+                    ? 'bg-[#174C38] text-[#B8E986] shadow-[0_4px_12px_rgba(23,76,56,0.22)]'
+                    : 'text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#3C4640]'
+                )}
+              >
+                <motion.span
+                  whileTap={{ scale: 0.9 }}
+                  className={cn(
+                    'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                    isLoginActive ? 'bg-[#1D9A5C]/25 text-[#B8E986]' : ''
+                  )}
+                >
+                  <User className="h-[17px] w-[17px]" />
+                </motion.span>
+                {expanded && <span>Masuk</span>}
+              </Link>
+            )}
+          </div>
+        </aside>
+
+        {/* Mobile Top Header */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E6E8E3] bg-[#F8F9F7]/95 px-4 backdrop-blur-md lg:hidden">
+          <BrandLogo to="/" />
+          {!user ? (
+            <Link
+              to="/login"
+              className="rounded-full bg-[#F1F3EE] border border-[#E6E8E3] px-3.5 py-1.5 text-xs font-semibold text-[#5E6862] active:bg-[#174C38] active:text-white transition-colors"
+            >
+              Masuk
+            </Link>
+          ) : (
+            <Link
+              to="/settings"
+              className={cn(
+                'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                isSettingsActive
+                  ? 'bg-[#E7F6F5] text-[#0D9488]'
+                  : 'bg-[#EFF1EC] text-[#7C867F]'
+              )}
+              aria-label="Pengaturan Akun"
+            >
+              <User className="h-4 w-4" />
+            </Link>
+          )}
+        </header>
+
+        {/* Main Canvas */}
+        <div
+          className={cn(
+            'transition-all duration-200 ease-out',
+            expanded ? 'lg:pl-[228px]' : 'lg:pl-[76px]'
+          )}
+        >
+          <main className="mx-auto max-w-[1440px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
+            {children}
+          </main>
+        </div>
+
+        {/* Mobile Dedicated iOS Dock Navigation — Neutral Grey Until Active/Clicked */}
+        <nav
+          aria-label="Navigasi Mobile"
+          className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[#E6E8E3] bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
+        >
+          {[
+            {
+              to: '/dashboard',
+              label: 'Beranda',
+              icon: LayoutGrid,
+              activeBg: 'bg-[#EAF4EE]',
+              activeText: 'text-[#174C38]',
+            },
+            {
+              to: '/weather',
+              label: 'Cuaca',
+              icon: CloudSun,
+              activeBg: 'bg-[#EBF4FD]',
+              activeText: 'text-[#2563EB]',
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = isRouteMatch(pathname, tab.to) && !mobileMenuOpen;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className={cn(
+                  'relative flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors duration-200',
+                  active ? tab.activeText : 'text-[#7C867F]'
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-dock-active-pill"
+                    transition={SPRING_SLIDE}
+                    className={cn('absolute inset-0 rounded-xl', tab.activeBg)}
+                  />
+                )}
+                <Icon className="relative z-10 h-5 w-5" />
+                <span className="relative z-10">{tab.label}</span>
+              </Link>
+            );
+          })}
+
+          <Link
+            to="/diagnosis"
+            aria-label="AI Diagnosis"
+            className={cn(
+              'relative flex -mt-4 h-12 w-12 items-center justify-center rounded-2xl transition-all duration-200 active:scale-95',
+              isDiagnosisActive
+                ? 'bg-[#174C38] text-[#B8E986] shadow-[0_6px_16px_rgba(23,76,56,0.3)] scale-105'
+                : 'bg-[#EAECE7] text-[#6B756E] shadow-xs hover:bg-[#DFE3DC]'
+            )}
+          >
+            <ScanLine className="h-5 w-5" />
+          </Link>
+
+          <Link
+            to="/history"
+            className={cn(
+              'relative flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors duration-200',
+              isRouteMatch(pathname, '/history') && !mobileMenuOpen
+                ? 'text-[#4F46E5]'
+                : 'text-[#7C867F]'
+            )}
+          >
+            {isRouteMatch(pathname, '/history') && !mobileMenuOpen && (
+              <motion.span
+                layoutId="mobile-dock-active-pill"
+                transition={SPRING_SLIDE}
+                className="absolute inset-0 rounded-xl bg-[#EEF0FD]"
+              />
+            )}
+            <History className="relative z-10 h-5 w-5" />
+            <span className="relative z-10">Riwayat</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className={cn(
+              'relative flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors duration-200 cursor-pointer',
+              mobileMenuOpen ? 'text-[#D97706]' : 'text-[#7C867F]'
+            )}
+          >
+            {mobileMenuOpen && (
+              <motion.span
+                layoutId="mobile-dock-active-pill"
+                transition={SPRING_SLIDE}
+                className="absolute inset-0 rounded-xl bg-[#FEF5E6]"
+              />
+            )}
+            <MoreHorizontal className="relative z-10 h-5 w-5" />
+            <span className="relative z-10">Lainnya</span>
+          </button>
+        </nav>
+
+        <ResponsiveModal
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          title="Menu PANENPULSE"
+          subtitle="Akses modul kebun, analitik, panduan penyakit, dan pengaturan."
+        >
+          <div className="grid grid-cols-2 gap-2.5">
+            {[
+              {
+                to: '/farms',
+                label: 'Kebun Saya',
+                icon: Sprout,
+                activeBg: 'bg-[#E6F7EE] border-[#1D9A5C]/30 text-[#174C38]',
+                activeTile: 'bg-[#1D9A5C] text-white',
+              },
+              {
+                to: '/insights',
+                label: 'Analitik',
+                icon: BarChart3,
+                activeBg: 'bg-[#FEF5E6] border-[#D97706]/30 text-[#92400E]',
+                activeTile: 'bg-[#D97706] text-white',
+              },
+              {
+                to: '/diseases',
+                label: 'Info Penyakit',
+                icon: BookOpen,
+                activeBg: 'bg-[#FDECEC] border-[#DC2626]/30 text-[#991B1B]',
+                activeTile: 'bg-[#DC2626] text-white',
+              },
+              {
+                to: '/settings',
+                label: 'Pengaturan',
+                icon: Settings,
+                activeBg: 'bg-[#E7F6F5] border-[#0D9488]/30 text-[#115E59]',
+                activeTile: 'bg-[#0D9488] text-white',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = isRouteMatch(pathname, item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-sm font-medium transition-all active:scale-95',
+                    active
+                      ? item.activeBg
+                      : 'border-transparent bg-[#F6F7F4] text-[#5E6862] hover:bg-[#EAECE7]'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
+                      active ? item.activeTile : 'bg-[#EAECE7] text-[#7C867F]'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 border-t border-[#E6E8E3] pt-4">
+            {user ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] py-2.5 text-xs font-semibold text-[#5E6862] active:bg-[#FDECEC] active:text-[#DC2626] transition-colors cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                Keluar ({user.email})
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] py-3 text-xs font-semibold text-[#5E6862] active:bg-[#174C38] active:text-white transition-colors"
+              >
+                <User className="h-4 w-4" />
+                Masuk / Daftar Akun Petani
+              </Link>
+            )}
+          </div>
+        </ResponsiveModal>
+      </div>
+    </LayoutGroup>
+  );
+}
+
+export function PersistentAppChrome({ children }: { children: ReactNode }) {
+  return (
+    <AppChromeContext.Provider value={true}>
+      <SidebarChromeFrame>{children}</SidebarChromeFrame>
+    </AppChromeContext.Provider>
+  );
+}
 
 export function AppShell({
   title,
@@ -92,388 +610,35 @@ export function AppShell({
   headerRight?: ReactNode;
   children: ReactNode;
 }) {
-  const { user, signOut } = useAuth();
-  const navigate = useNavigate();
-  const [expanded, setExpanded] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const insideChrome = useContext(AppChromeContext);
 
-  const handleSignOut = async () => {
-    setMobileMenuOpen(false);
-    await signOut();
-    navigate('/');
-  };
-
-  return (
-    <div className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
-      {/* Desktop iOS-style Slim Icon Rail */}
-      <aside
-        className={cn(
-          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col border-r border-[#E6E8E3] bg-[#F8F9F7] transition-all duration-200 ease-out',
-          expanded ? 'lg:w-[228px]' : 'lg:w-[76px]'
-        )}
-      >
-        <div
-          className={cn(
-            'flex h-16 items-center px-4',
-            expanded ? 'justify-between' : 'justify-center'
-          )}
-        >
-          <BrandLogo to="/" compact={!expanded} />
-          {expanded && (
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              aria-label="Perkecil navigasi"
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-[#718078] hover:bg-[#EFF1EC] hover:text-[#18231D] cursor-pointer"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
+  const pageContent = (
+    <>
+      <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-[#18231D]">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="mt-0.5 text-xs sm:text-[13px] text-[#718078]">
+              {subtitle}
+            </p>
           )}
         </div>
-
-        <nav
-          aria-label="Navigasi Utama"
-          className="flex-1 flex flex-col gap-1.5 px-3 py-3 overflow-y-auto"
-        >
-          {PRIMARY_NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                title={item.label}
-                aria-label={item.label}
-                className={({ isActive }) =>
-                  cn(
-                    'group flex items-center rounded-[14px] transition-all duration-150',
-                    expanded
-                      ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                      : 'h-11 w-11 mx-auto justify-center',
-                    isActive
-                      ? 'bg-[#18231D] text-white shadow-[0_2px_6px_rgba(24,35,29,0.16)]'
-                      : 'text-[#3C4640] hover:bg-[#EAECE7]'
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={cn(
-                        'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors',
-                        isActive ? 'bg-white/15 text-[#B8E986]' : 'bg-white/80'
-                      )}
-                    >
-                      <Icon
-                        className={cn(
-                          'h-[17px] w-[17px]',
-                          isActive ? 'text-[#B8E986]' : item.iconColor
-                        )}
-                      />
-                    </span>
-                    {expanded && <span className="truncate">{item.label}</span>}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-[#E6E8E3] px-3 py-3 space-y-1.5">
-          {!expanded && (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              title="Perluas navigasi"
-              aria-label="Perluas navigasi"
-              className="mx-auto flex h-10 w-10 items-center justify-center rounded-[13px] text-[#718078] hover:bg-[#EAECE7] hover:text-[#18231D] cursor-pointer"
-            >
-              <PanelLeftOpen className="h-[18px] w-[18px]" />
-            </button>
-          )}
-
-          <NavLink
-            to="/settings"
-            title="Pengaturan"
-            aria-label="Pengaturan"
-            className={({ isActive }) =>
-              cn(
-                'flex items-center rounded-[14px] transition-colors',
-                expanded
-                  ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                  : 'h-11 w-11 mx-auto justify-center',
-                isActive
-                  ? 'bg-[#18231D] text-white'
-                  : 'text-[#3C4640] hover:bg-[#EAECE7]'
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Settings
-                  className={cn(
-                    'h-[18px] w-[18px] shrink-0',
-                    isActive ? 'text-[#B8E986]' : 'text-[#0D9488]'
-                  )}
-                />
-                {expanded && <span>Pengaturan</span>}
-              </>
-            )}
-          </NavLink>
-
-          {user ? (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title={`Keluar (${user.email ?? 'Akun'})`}
-              aria-label="Keluar dari akun"
-              className={cn(
-                'flex items-center rounded-[14px] text-[#DC2626] hover:bg-[#FDECEC] transition-colors cursor-pointer',
-                expanded
-                  ? 'w-full gap-3 px-3 py-2 text-[13px] font-medium'
-                  : 'h-11 w-11 mx-auto justify-center'
-              )}
-            >
-              <LogOut className="h-[18px] w-[18px] shrink-0" />
-              {expanded && <span className="truncate">Keluar</span>}
-            </button>
-          ) : (
-            <Link
-              to="/login"
-              title="Masuk ke Akun"
-              aria-label="Masuk ke Akun"
-              className={cn(
-                'flex items-center rounded-[14px] text-[#174C38] bg-[#EAF4EE] hover:bg-[#DCEEE3] transition-colors',
-                expanded
-                  ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                  : 'h-11 w-11 mx-auto justify-center'
-              )}
-            >
-              <User className="h-[18px] w-[18px] shrink-0" />
-              {expanded && <span>Masuk</span>}
-            </Link>
-          )}
-        </div>
-      </aside>
-
-      {/* Mobile Top Header */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E6E8E3] bg-[#F8F9F7]/95 px-4 backdrop-blur-md lg:hidden">
-        <BrandLogo to="/" />
-        {!user ? (
-          <Link
-            to="/login"
-            className="rounded-full bg-[#EAF4EE] border border-[#174C38]/20 px-3.5 py-1.5 text-xs font-semibold text-[#174C38]"
-          >
-            Masuk
-          </Link>
-        ) : (
-          <Link
-            to="/settings"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF4EE] text-[#174C38]"
-            aria-label="Pengaturan Akun"
-          >
-            <User className="h-4 w-4" />
-          </Link>
-        )}
-      </header>
-
-      {/* Main Canvas */}
-      <div
-        className={cn(
-          'transition-all duration-200 ease-out',
-          expanded ? 'lg:pl-[228px]' : 'lg:pl-[76px]'
-        )}
-      >
-        <main className="mx-auto max-w-[1440px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
-          <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-[#18231D]">
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="mt-0.5 text-xs sm:text-[13px] text-[#718078]">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            {headerRight && (
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {headerRight}
-              </div>
-            )}
+        {headerRight && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {headerRight}
           </div>
-
-          {children}
-        </main>
+        )}
       </div>
 
-      {/* Mobile Dedicated iOS Dock Navigation */}
-      <nav
-        aria-label="Navigasi Mobile"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[#E6E8E3] bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
-      >
-        <NavLink
-          to="/dashboard"
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium',
-              isActive ? 'text-[#174C38]' : 'text-[#718078]'
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <LayoutGrid
-                className={cn(
-                  'h-5 w-5',
-                  isActive ? 'text-[#1D9A5C]' : 'text-[#718078]'
-                )}
-              />
-              <span>Beranda</span>
-            </>
-          )}
-        </NavLink>
-
-        <NavLink
-          to="/weather"
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium',
-              isActive ? 'text-[#2563EB]' : 'text-[#718078]'
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <CloudSun
-                className={cn(
-                  'h-5 w-5',
-                  isActive ? 'text-[#2563EB]' : 'text-[#3B82F6]/80'
-                )}
-              />
-              <span>Cuaca</span>
-            </>
-          )}
-        </NavLink>
-
-        <NavLink
-          to="/diagnosis"
-          aria-label="AI Diagnosis"
-          className={({ isActive }) =>
-            cn(
-              'flex -mt-4 h-12 w-12 items-center justify-center rounded-2xl shadow-[0_6px_16px_rgba(23,76,56,0.28)] transition-transform active:scale-95',
-              isActive
-                ? 'bg-[#1D9A5C] text-white'
-                : 'bg-[#174C38] text-[#B8E986]'
-            )
-          }
-        >
-          <ScanLine className="h-5 w-5" />
-        </NavLink>
-
-        <NavLink
-          to="/history"
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium',
-              isActive ? 'text-[#4F46E5]' : 'text-[#718078]'
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <History
-                className={cn(
-                  'h-5 w-5',
-                  isActive ? 'text-[#4F46E5]' : 'text-[#4F46E5]/70'
-                )}
-              />
-              <span>Riwayat</span>
-            </>
-          )}
-        </NavLink>
-
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className="flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium text-[#718078] cursor-pointer"
-        >
-          <MoreHorizontal className="h-5 w-5 text-[#D97706]" />
-          <span>Lainnya</span>
-        </button>
-      </nav>
-
-      <ResponsiveModal
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        title="Menu PANENPULSE"
-        subtitle="Akses modul kebun, analitik, panduan penyakit, dan pengaturan."
-      >
-        <div className="grid grid-cols-2 gap-2.5">
-          {[
-            {
-              to: '/farms',
-              label: 'Kebun Saya',
-              icon: Sprout,
-              tone: 'emerald' as const,
-            },
-            {
-              to: '/insights',
-              label: 'Analitik',
-              icon: BarChart3,
-              tone: 'amber' as const,
-            },
-            {
-              to: '/diseases',
-              label: 'Info Penyakit',
-              icon: BookOpen,
-              tone: 'coral' as const,
-            },
-            {
-              to: '/settings',
-              label: 'Pengaturan',
-              icon: Settings,
-              tone: 'teal' as const,
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 rounded-2xl bg-[#F6F7F4] px-3.5 py-3 text-sm font-medium text-[#18231D] active:bg-[#EAECE7]"
-              >
-                <IconTile tone={item.tone} size="sm">
-                  <Icon className="h-4 w-4" />
-                </IconTile>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 border-t border-[#E6E8E3] pt-4">
-          {user ? (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#D65B58]/30 bg-[#D65B58]/8 py-2.5 text-xs font-semibold text-[#A83835] cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-              Keluar ({user.email})
-            </button>
-          ) : (
-            <Link
-              to="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#174C38] py-3 text-xs font-semibold text-white"
-            >
-              <User className="h-4 w-4" />
-              Masuk / Daftar Akun Petani
-            </Link>
-          )}
-        </div>
-      </ResponsiveModal>
-    </div>
+      {children}
+    </>
   );
+
+  if (insideChrome) {
+    return pageContent;
+  }
+
+  return <SidebarChromeFrame>{pageContent}</SidebarChromeFrame>;
 }
