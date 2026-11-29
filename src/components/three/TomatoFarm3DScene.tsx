@@ -1157,7 +1157,7 @@ export function TomatoFarm3DScene({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -16, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute left-3 right-3 top-14 z-30 max-h-[144px] overflow-y-auto rounded-[18px] border border-[#E6E8E3] bg-white/95 p-3 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-4 sm:right-auto sm:top-20 sm:max-h-none sm:w-64 sm:rounded-[20px] sm:p-4"
+            className="absolute left-3 right-3 top-[74px] z-30 max-h-[132px] overflow-y-auto rounded-[18px] border border-[#E6E8E3] bg-white/95 p-3 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-4 sm:right-auto sm:top-20 sm:max-h-none sm:w-56 sm:rounded-[20px] sm:p-3.5"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
