@@ -9,7 +9,6 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
-    // Load ONNX WASM binaries externally at runtime so dist/ stays well under Cloudflare Pages' 25 MB file limit
     conditions: [
       'onnxruntime-web-use-extern-wasm',
       'import',
@@ -29,6 +28,7 @@ export default defineConfig({
           charts: ['recharts'],
           supabase: ['@supabase/supabase-js'],
           motion: ['framer-motion', 'gsap'],
+          three: ['three'],
         },
       },
     },

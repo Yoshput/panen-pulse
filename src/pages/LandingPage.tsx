@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -10,6 +10,7 @@ import {
   Thermometer,
   Droplets,
   Wind,
+  Box,
 } from 'lucide-react';
 import { PublicNavbar } from '@/components/layout/PublicNavbar';
 import { BrandLogo } from '@/components/layout/BrandLogo';
@@ -18,6 +19,12 @@ import { Card } from '@/components/ui/Card';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
+
+const TomatoFarm3DScene = lazy(() =>
+  import('@/components/three/TomatoFarm3DScene').then((mod) => ({
+    default: mod.TomatoFarm3DScene,
+  }))
+);
 
 const HOW_IT_WORKS = [
   {
@@ -45,6 +52,7 @@ const HOW_IT_WORKS = [
 
 export function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null);
+  const [heroView, setHeroView] = useState<'photo' | '3d'>('3d');
   useBentoReveal(heroRef);
 
   return (
@@ -52,10 +60,10 @@ export function LandingPage() {
       <PublicNavbar />
 
       {/* Hero Section */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6 lg:px-8 lg:pt-16 lg:pb-20">
+      <section className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 lg:px-8 lg:pt-14 lg:pb-18">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div data-bento className="lg:col-span-6">
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-[#18231D] sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
+          <div data-bento className="lg:col-span-5">
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-[#18231D] sm:text-5xl lg:text-[50px] lg:leading-[1.08]">
               Understand Your Crops.{' '}
               <span className="text-[#174C38]">Grow With Confidence.</span>
             </h1>
@@ -115,20 +123,71 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Bento Showcase */}
-          <div className="lg:col-span-6">
-            <div className="grid gap-3.5 sm:grid-cols-12">
-              <div
-                data-bento
-                className="sm:col-span-7 flex overflow-hidden rounded-[22px] border border-[#E6E8E3] bg-white p-2"
-              >
-                <div className="relative h-64 sm:h-full sm:min-h-[300px] w-full overflow-hidden rounded-[16px]">
+          {/* Interactive 3D & Bento Showcase */}
+          <div className="lg:col-span-7 min-w-0">
+            <Card
+              data-bento
+              padded={false}
+              className="overflow-hidden p-2.5 bg-white"
+            >
+              <div className="mb-2.5 flex items-center justify-between gap-2 px-1.5 pt-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18231D] min-w-0">
+                  <Box className="h-4 w-4 shrink-0 text-[#174C38]" />
+                  <span className="truncate">
+                    {heroView === '3d'
+                      ? 'Simulasi 3D Kebun'
+                      : 'Visual Kebun Tomat'}
+                  </span>
+                </div>
+
+                <div className="inline-flex shrink-0 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setHeroView('3d')}
+                    className={`whitespace-nowrap rounded-full px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${
+                      heroView === '3d'
+                        ? 'bg-[#18231D] text-white'
+                        : 'text-[#718078] hover:text-[#18231D]'
+                    }`}
+                  >
+                    Simulasi 3D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroView('photo')}
+                    className={`whitespace-nowrap rounded-full px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${
+                      heroView === 'photo'
+                        ? 'bg-[#18231D] text-white'
+                        : 'text-[#718078] hover:text-[#18231D]'
+                    }`}
+                  >
+                    Foto Kebun
+                  </button>
+                </div>
+              </div>
+
+              {heroView === '3d' ? (
+                <Suspense
+                  fallback={
+                    <div className="relative h-[340px] sm:h-[420px] w-full overflow-hidden rounded-[18px] bg-[#F1F3EE]">
+                      <img
+                        src="/images/tomato-greenhouse.jpg"
+                        alt="Memuat simulasi 3D kebun tomat"
+                        className="h-full w-full object-cover opacity-80"
+                      />
+                    </div>
+                  }
+                >
+                  <TomatoFarm3DScene />
+                </Suspense>
+              ) : (
+                <div className="relative h-[340px] sm:h-[420px] w-full overflow-hidden rounded-[18px]">
                   <img
                     src="/images/tomato-greenhouse.jpg"
                     alt="Tanaman tomat sehat di dalam rumah kaca"
                     className="h-full w-full object-cover"
                   />
-                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-2xl bg-[#18231D]/78 px-3.5 py-2.5 text-white backdrop-blur-md">
+                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-2xl bg-[#18231D]/78 px-4 py-3 text-white backdrop-blur-md">
                     <div>
                       <p className="text-xs font-semibold">
                         Pemantauan Tanaman Tomat
@@ -146,63 +205,55 @@ export function LandingPage() {
                     </Link>
                   </div>
                 </div>
-              </div>
+              )}
+            </Card>
 
-              <div className="sm:col-span-5 flex flex-col gap-3.5">
-                <Card
-                  data-bento
-                  tone="green"
-                  className="flex-1 flex flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-white/85">
-                      AI Skrining Daun
-                    </span>
-                    <Link
-                      to="/diagnosis"
-                      aria-label="Coba AI Diagnosis"
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-                    >
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                  <div className="mt-4">
-                    <p className="font-display text-2xl font-semibold tracking-tight">
-                      ONNX Runtime
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-white/80">
-                      Berjalan langsung di perangkat tanpa server GPU berbayar.
-                    </p>
-                  </div>
-                </Card>
+            {/* Compact Bento Summary Strip Under 3D Stage */}
+            <div className="mt-3.5 grid gap-3.5 sm:grid-cols-3">
+              <Card data-bento tone="green" className="p-4 flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-white/85">
+                    AI Skrining Daun
+                  </span>
+                  <Link
+                    to="/diagnosis"
+                    aria-label="Coba AI Diagnosis"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+                  >
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <p className="mt-2 font-display text-lg font-semibold">
+                  ONNX Runtime
+                </p>
+              </Card>
 
-                <Card data-bento className="space-y-2">
-                  <p className="text-xs font-semibold text-[#18231D] mb-2">
-                    Parameter Lingkungan
-                  </p>
-                  <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-[#718078]">
-                      <Thermometer className="h-3.5 w-3.5 text-[#174C38]" />
-                      Suhu
-                    </span>
-                    <span className="font-semibold text-[#18231D]">Open-Meteo</span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-[#718078]">
-                      <Droplets className="h-3.5 w-3.5 text-[#5588C8]" />
-                      Kelembapan
-                    </span>
-                    <span className="font-semibold text-[#18231D]">BMKG / GPS</span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-[#718078]">
-                      <Wind className="h-3.5 w-3.5 text-[#718078]" />
-                      Risiko Jamur
-                    </span>
-                    <span className="font-semibold text-[#174C38]">Terukur</span>
-                  </div>
-                </Card>
-              </div>
+              <Card data-bento className="p-4 space-y-2">
+                <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[#718078]">
+                    <Thermometer className="h-3.5 w-3.5 text-[#174C38]" />
+                    Suhu
+                  </span>
+                  <span className="font-semibold text-[#18231D]">Open-Meteo</span>
+                </div>
+                <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3 py-1.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[#718078]">
+                    <Droplets className="h-3.5 w-3.5 text-[#5588C8]" />
+                    Kelembapan
+                  </span>
+                  <span className="font-semibold text-[#18231D]">BMKG / GPS</span>
+                </div>
+              </Card>
+
+              <Card data-bento className="p-4 flex flex-col justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#718078]">
+                  <Wind className="h-3.5 w-3.5 text-[#174C38]" />
+                  Risiko Penyakit
+                </span>
+                <p className="mt-2 text-xs leading-relaxed text-[#18231D]">
+                  Kewaspadaan berbasis suhu & kelembapan kebun secara real-time.
+                </p>
+              </Card>
             </div>
           </div>
         </div>
