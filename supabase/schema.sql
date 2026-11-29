@@ -1,74 +1,60 @@
 -- ============================================================================
 -- PANENPULSE — Supabase PostgreSQL Schema & Row Level Security (RLS)
--- Jalankan skrip ini di Supabase SQL Editor pada proyek baru Anda.
+-- Conflict-safe: uses `farmer_profiles` so shared projects with an existing
+-- `profiles` table are never modified or disrupted.
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
 
--- Helper trigger function for updated_at
-create or replace function public.handle_updated_at()
+-- Helper trigger function with fixed search_path (security advisor compliant)
+create or replace function public.panenpulse_set_updated_at()
 returns trigger
 language plpgsql
+security invoker
+set search_path = ''
 as $$
 begin
-  new.updated_at = timezone('utc', now());
+  new.updated_at = pg_catalog.timezone('utc', pg_catalog.now());
   return new;
 end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 1. PROFILES
+-- 1. FARMER_PROFILES
 -- ----------------------------------------------------------------------------
-create table if not exists public.profiles (
+create table if not exists public.farmer_profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text,
-  default_location text default 'Lembang, Jawa Barat',
+  default_location text not null default 'Lembang, Jawa Barat',
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now())
 );
 
-alter table public.profiles enable row level security;
+alter table public.farmer_profiles enable row level security;
 
-drop policy if exists "profiles_select_own" on public.profiles;
-create policy "profiles_select_own"
-  on public.profiles for select
-  using (auth.uid() = id);
+drop policy if exists "farmer_profiles_select_own" on public.farmer_profiles;
+create policy "farmer_profiles_select_own"
+  on public.farmer_profiles for select
+  to authenticated
+  using ((select auth.uid()) = id);
 
-drop policy if exists "profiles_insert_own" on public.profiles;
-create policy "profiles_insert_own"
-  on public.profiles for insert
-  with check (auth.uid() = id);
+drop policy if exists "farmer_profiles_insert_own" on public.farmer_profiles;
+create policy "farmer_profiles_insert_own"
+  on public.farmer_profiles for insert
+  to authenticated
+  with check ((select auth.uid()) = id);
 
-drop policy if exists "profiles_update_own" on public.profiles;
-create policy "profiles_update_own"
-  on public.profiles for update
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
+drop policy if exists "farmer_profiles_update_own" on public.farmer_profiles;
+create policy "farmer_profiles_update_own"
+  on public.farmer_profiles for update
+  to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
 
-drop trigger if exists set_profiles_updated_at on public.profiles;
-create trigger set_profiles_updated_at
-  before update on public.profiles
-  for each row execute function public.handle_updated_at();
-
--- Auto-create profile when user registers
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  insert into public.profiles (id, full_name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''))
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
+drop trigger if exists set_farmer_profiles_updated_at on public.farmer_profiles;
+create trigger set_farmer_profiles_updated_at
+  before update on public.farmer_profiles
+  for each row execute function public.panenpulse_set_updated_at();
 
 -- ----------------------------------------------------------------------------
 -- 2. FARMS
@@ -90,28 +76,32 @@ alter table public.farms enable row level security;
 drop policy if exists "farms_select_own" on public.farms;
 create policy "farms_select_own"
   on public.farms for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "farms_insert_own" on public.farms;
 create policy "farms_insert_own"
   on public.farms for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "farms_update_own" on public.farms;
 create policy "farms_update_own"
   on public.farms for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "farms_delete_own" on public.farms;
 create policy "farms_delete_own"
   on public.farms for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop trigger if exists set_farms_updated_at on public.farms;
 create trigger set_farms_updated_at
   before update on public.farms
-  for each row execute function public.handle_updated_at();
+  for each row execute function public.panenpulse_set_updated_at();
 
 -- ----------------------------------------------------------------------------
 -- 3. MODEL_VERSIONS (Public read-only model registry)
@@ -135,6 +125,7 @@ alter table public.model_versions enable row level security;
 drop policy if exists "model_versions_public_read" on public.model_versions;
 create policy "model_versions_public_read"
   on public.model_versions for select
+  to anon, authenticated
   using (true);
 
 -- ----------------------------------------------------------------------------
@@ -167,6 +158,7 @@ create table if not exists public.diagnoses (
 
 create index if not exists idx_diagnoses_user_created on public.diagnoses (user_id, created_at desc);
 create index if not exists idx_diagnoses_farm_id on public.diagnoses (farm_id);
+create index if not exists idx_diagnoses_model_version_id on public.diagnoses (model_version_id);
 create index if not exists idx_diagnoses_class on public.diagnoses (predicted_class);
 
 alter table public.diagnoses enable row level security;
@@ -174,18 +166,20 @@ alter table public.diagnoses enable row level security;
 drop policy if exists "diagnoses_select_own" on public.diagnoses;
 create policy "diagnoses_select_own"
   on public.diagnoses for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "diagnoses_insert_own" on public.diagnoses;
 create policy "diagnoses_insert_own"
   on public.diagnoses for insert
+  to authenticated
   with check (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     and (
       farm_id is null
       or exists (
         select 1 from public.farms f
-        where f.id = farm_id and f.user_id = auth.uid()
+        where f.id = farm_id and f.user_id = (select auth.uid())
       )
     )
   );
@@ -193,7 +187,8 @@ create policy "diagnoses_insert_own"
 drop policy if exists "diagnoses_delete_own" on public.diagnoses;
 create policy "diagnoses_delete_own"
   on public.diagnoses for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- ----------------------------------------------------------------------------
 -- 5. DIAGNOSIS_IMAGES
@@ -219,23 +214,26 @@ alter table public.diagnosis_images enable row level security;
 drop policy if exists "diagnosis_images_select_own" on public.diagnosis_images;
 create policy "diagnosis_images_select_own"
   on public.diagnosis_images for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "diagnosis_images_insert_own" on public.diagnosis_images;
 create policy "diagnosis_images_insert_own"
   on public.diagnosis_images for insert
+  to authenticated
   with check (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     and exists (
       select 1 from public.diagnoses d
-      where d.id = diagnosis_id and d.user_id = auth.uid()
+      where d.id = diagnosis_id and d.user_id = (select auth.uid())
     )
   );
 
 drop policy if exists "diagnosis_images_delete_own" on public.diagnosis_images;
 create policy "diagnosis_images_delete_own"
   on public.diagnosis_images for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- ----------------------------------------------------------------------------
 -- 6. WEATHER_RECORDS
@@ -259,23 +257,27 @@ create table if not exists public.weather_records (
 );
 
 create index if not exists idx_weather_records_user_created on public.weather_records (user_id, created_at desc);
+create index if not exists idx_weather_records_farm_id on public.weather_records (farm_id);
 
 alter table public.weather_records enable row level security;
 
 drop policy if exists "weather_records_select_own" on public.weather_records;
 create policy "weather_records_select_own"
   on public.weather_records for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "weather_records_insert_own" on public.weather_records;
 create policy "weather_records_insert_own"
   on public.weather_records for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "weather_records_delete_own" on public.weather_records;
 create policy "weather_records_delete_own"
   on public.weather_records for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- ----------------------------------------------------------------------------
 -- 7. RECOMMENDATIONS (Public read-only agricultural reference)
@@ -305,6 +307,7 @@ alter table public.recommendations enable row level security;
 drop policy if exists "recommendations_public_read" on public.recommendations;
 create policy "recommendations_public_read"
   on public.recommendations for select
+  to anon, authenticated
   using (true);
 
 -- ----------------------------------------------------------------------------
@@ -326,25 +329,41 @@ set public = false,
 drop policy if exists "leaf_images_select_own" on storage.objects;
 create policy "leaf_images_select_own"
   on storage.objects for select
+  to authenticated
   using (
     bucket_id = 'leaf-images'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
 drop policy if exists "leaf_images_insert_own" on storage.objects;
 create policy "leaf_images_insert_own"
   on storage.objects for insert
+  to authenticated
   with check (
     bucket_id = 'leaf-images'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
+  );
+
+drop policy if exists "leaf_images_update_own" on storage.objects;
+create policy "leaf_images_update_own"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'leaf-images'
+    and (select auth.uid())::text = (storage.foldername(name))[1]
+  )
+  with check (
+    bucket_id = 'leaf-images'
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
 drop policy if exists "leaf_images_delete_own" on storage.objects;
 create policy "leaf_images_delete_own"
   on storage.objects for delete
+  to authenticated
   using (
     bucket_id = 'leaf-images'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
 -- ----------------------------------------------------------------------------

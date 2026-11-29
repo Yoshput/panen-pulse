@@ -12,7 +12,7 @@ interface ProfileRow {
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
-    .from('profiles')
+    .from('farmer_profiles')
     .select('*')
     .eq('id', userId)
     .maybeSingle();
@@ -37,7 +37,7 @@ export async function upsertUserProfile(
   if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
 
   const { data, error } = await supabase
-    .from('profiles')
+    .from('farmer_profiles')
     .upsert({
       id: userId,
       full_name: input.fullName.trim(),
