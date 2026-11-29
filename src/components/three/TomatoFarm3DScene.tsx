@@ -805,16 +805,16 @@ export function TomatoFarm3DScene({
               type="button"
               onClick={toggleAtmosphere}
               title="Ganti suasana Cerah / Cuaca Nyata Open-Meteo"
-              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] backdrop-blur-md hover:text-[#18231D] cursor-pointer"
+              className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] backdrop-blur-md hover:text-[#18231D] cursor-pointer"
             >
               {atmosphere === 'live-weather' ? (
-                <CloudRain className="h-3 w-3 text-[#5588C8]" />
+                <CloudRain className="h-3 w-3 shrink-0 text-[#5588C8]" />
               ) : (
-                <Sun className="h-3 w-3 text-[#D99A35]" />
+                <Sun className="h-3 w-3 shrink-0 text-[#D99A35]" />
               )}
               <span>
                 {atmosphere === 'live-weather'
-                  ? `Cuaca Nyata: ${weather.current.temperatureC}°C · ${weather.current.conditionLabel}`
+                  ? `${weather.current.temperatureC}°C · ${weather.current.conditionLabel}`
                   : 'Mode Cahaya Cerah'}
               </span>
             </button>
@@ -871,7 +871,7 @@ export function TomatoFarm3DScene({
             )}
           </div>
 
-          {isFullscreen && !infoCardOpen && (
+          {isFullscreen && (
             <GardenMiniMap
               farmerPos={farmerMapPos}
               stations={stationsRef.current.map((s) => ({
@@ -913,11 +913,11 @@ export function TomatoFarm3DScene({
       <AnimatePresence>
         {infoCardOpen && activeGuide && (
           <motion.div
-            initial={{ opacity: 0, x: 16, scale: 0.98 }}
+            initial={{ opacity: 0, x: -16, scale: 0.98 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 16, scale: 0.98 }}
+            exit={{ opacity: 0, x: -16, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute right-3 top-20 z-20 w-[calc(100%-24px)] sm:w-80 rounded-[20px] border border-[#E6E8E3] bg-white/95 p-4 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:right-5 sm:top-16"
+            className="absolute left-3 top-20 z-30 w-[calc(100%-24px)] sm:w-80 rounded-[20px] border border-[#E6E8E3] bg-white/95 p-4 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-5 sm:top-24"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -965,7 +965,7 @@ export function TomatoFarm3DScene({
         )}
       </AnimatePresence>
 
-      {/* Virtual Analog Joystick (above bottom dock on left) */}
+      {/* Virtual Analog Joystick (cleanly spaced above the 3-row mobile dock) */}
       <AnimatePresence>
         {showAnalog && (
           <motion.div
@@ -973,7 +973,7 @@ export function TomatoFarm3DScene({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.16 }}
-            className="absolute bottom-24 left-3 z-20 sm:bottom-24 sm:left-5"
+            className="absolute bottom-34 left-3 z-20 sm:bottom-28 sm:left-5"
           >
             <VirtualAnalogStick
               onChange={(vec) => {

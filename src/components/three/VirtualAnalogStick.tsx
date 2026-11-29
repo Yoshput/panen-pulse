@@ -22,7 +22,7 @@ export function VirtualAnalogStick({
   const [knob, setKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isActive, setIsActive] = useState(false);
 
-  const maxRadius = 32;
+  const maxRadius = 26;
 
   const updateFromPointer = (clientX: number, clientY: number) => {
     const el = baseRef.current;
@@ -78,37 +78,37 @@ export function VirtualAnalogStick({
       onPointerUp={handleRelease}
       onPointerCancel={handleRelease}
       className={cn(
-        'relative flex h-24 w-24 touch-none select-none items-center justify-center rounded-full border border-[#E6E8E3] bg-white/80 backdrop-blur-md shadow-[0_8px_24px_rgba(24,35,29,0.12)] transition-transform',
+        'relative flex h-20 w-20 sm:h-24 sm:w-24 touch-none select-none items-center justify-center rounded-full border border-[#E6E8E3] bg-white/82 backdrop-blur-md shadow-[0_8px_24px_rgba(24,35,29,0.12)] transition-transform',
         isActive && 'scale-[1.03] border-[#174C38]/40',
         className
       )}
     >
       {/* Subtle cardinal guide ticks */}
-      <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-[#174C38]/20" />
-      <span className="pointer-events-none absolute top-1.5 text-[8px] font-bold text-[#9AA49D]">
+      <div className="pointer-events-none absolute inset-2.5 sm:inset-3 rounded-full border border-dashed border-[#174C38]/20" />
+      <span className="pointer-events-none absolute top-1 text-[8px] font-bold text-[#9AA49D]">
         W
       </span>
-      <span className="pointer-events-none absolute bottom-1.5 text-[8px] font-bold text-[#9AA49D]">
+      <span className="pointer-events-none absolute bottom-1 text-[8px] font-bold text-[#9AA49D]">
         S
       </span>
-      <span className="pointer-events-none absolute left-2 text-[8px] font-bold text-[#9AA49D]">
+      <span className="pointer-events-none absolute left-1.5 text-[8px] font-bold text-[#9AA49D]">
         A
       </span>
-      <span className="pointer-events-none absolute right-2 text-[8px] font-bold text-[#9AA49D]">
+      <span className="pointer-events-none absolute right-1.5 text-[8px] font-bold text-[#9AA49D]">
         D
       </span>
 
       {/* Thumb Puck */}
       <div
         className={cn(
-          'pointer-events-none h-10 w-10 rounded-full shadow-[0_4px_12px_rgba(23,76,56,0.28)] transition-colors',
+          'pointer-events-none h-8 w-8 sm:h-10 sm:w-10 rounded-full shadow-[0_4px_12px_rgba(23,76,56,0.28)] transition-colors',
           isActive ? 'bg-[#1D9A5C]' : 'bg-[#174C38]'
         )}
         style={{
           transform: `translate(${knob.x}px, ${knob.y}px)`,
         }}
       >
-        <div className="m-auto mt-3 h-4 w-4 rounded-full bg-white/25" />
+        <div className="m-auto mt-2.5 sm:mt-3 h-3 w-3 sm:h-4 sm:w-4 rounded-full bg-white/25" />
       </div>
     </div>
   );
