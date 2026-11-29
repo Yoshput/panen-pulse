@@ -795,8 +795,8 @@ export function TomatoFarm3DScene({
 
       {/* Top HUD Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
-        <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[65%]">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] backdrop-blur-md shadow-xs">
+        <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] backdrop-blur-md shadow-xs">
             <span className="truncate">{phaseCaption}</span>
           </div>
 
@@ -805,14 +805,14 @@ export function TomatoFarm3DScene({
               type="button"
               onClick={toggleAtmosphere}
               title="Ganti suasana Cerah / Cuaca Nyata Open-Meteo"
-              className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] backdrop-blur-md hover:text-[#18231D] cursor-pointer"
+              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] backdrop-blur-md hover:text-[#18231D] cursor-pointer"
             >
               {atmosphere === 'live-weather' ? (
                 <CloudRain className="h-3 w-3 shrink-0 text-[#5588C8]" />
               ) : (
                 <Sun className="h-3 w-3 shrink-0 text-[#D99A35]" />
               )}
-              <span>
+              <span className="truncate">
                 {atmosphere === 'live-weather'
                   ? `${weather.current.temperatureC}°C · ${weather.current.conditionLabel}`
                   : 'Mode Cahaya Cerah'}
