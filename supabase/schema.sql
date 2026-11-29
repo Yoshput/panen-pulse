@@ -346,3 +346,63 @@ create policy "leaf_images_delete_own"
     bucket_id = 'leaf-images'
     and auth.uid()::text = (storage.foldername(name))[1]
   );
+
+-- ----------------------------------------------------------------------------
+-- 9. SEED CREDIBLE RECOMMENDATIONS (6 TARGET CLASSES)
+-- ----------------------------------------------------------------------------
+insert into public.recommendations (disease_class, title, summary, prevention_steps, management_steps, reference_source)
+values
+  (
+    'Healthy',
+    'Daun Tomat Sehat',
+    'Daun tampak hijau merata tanpa bercak nekrotik, lesi basah, atau lapisan spora jamur.',
+    '["Pertahankan jarak tanam yang cukup untuk sirkulasi udara.","Siram pada pangkal batang di pagi hari agar daun tidak basah terlalu lama.","Lakukan pemantauan rutin setiap 2-3 hari."]'::jsonb,
+    '["Tidak diperlukan tindakan pengendalian penyakit.","Lanjutkan pemupukan berimbang dan sanitasi gulma di sekitar bedengan."]'::jsonb,
+    'Balai Penelitian Tanaman Sayuran (Balitsa), Kementan RI'
+  ),
+  (
+    'Early Blight',
+    'Bercak Kering (Alternaria solani)',
+    'Penyakit jamur yang umumnya menyerang daun tua dengan pola bercak bercincin konsentris.',
+    '["Gunakan mulsa plastik atau jerami untuk mengurangi percikan spora dari tanah.","Lakukan rotasi tanaman non-Solanaceae minimal 2-3 musim.","Pangkas daun bawah yang menyentuh tanah."]'::jsonb,
+    '["Petik dan musnahkan daun yang terinfeksi berat di luar area kebun.","Hindari penyiraman dari atas tajuk (overhead irrigation).","Konsultasikan penggunaan fungisida berlabel resmi dengan penyuluh pertanian."]'::jsonb,
+    'Cornell University Vegetable MD Online & UC IPM'
+  ),
+  (
+    'Late Blight',
+    'Hawar Daun (Phytophthora infestans)',
+    'Penyakit oomycete agresif yang merusak daun dan buah pada kondisi sejuk dan lembap.',
+    '["Gunakan varietas toleran jika tersedia dan bibit bebas penyakit.","Pastikan drainase bedengan lancar dan jarak tanam tidak terlalu rapat.","Pantau prakiraan cuaca lembap untuk kewaspadaan dini."]'::jsonb,
+    '["Segera isolasi dan buang bagian tanaman bergejala agar tidak menular.","Jangan mengomposkan sisa tanaman yang terkena hawar daun.","Segera hubungi penyuluh pertanian setempat untuk pengendalian tepat sasaran."]'::jsonb,
+    'Cornell University Vegetable MD Online & Balitsa Kementan RI'
+  ),
+  (
+    'Bacterial Spot',
+    'Bercak Bakteri (Xanthomonas spp.)',
+    'Infeksi bakteri yang menyebabkan bercak kecil berair pada daun.',
+    '["Gunakan benih bersertifikat dan bebas patogen.","Hindari menyentuh atau memangkas tanaman saat dedaunan basah.","Bersihkan peralatan pangkas antar blok tanaman."]'::jsonb,
+    '["Singkirkan tanaman muda yang terinfeksi parah sejak awal.","Kurangi irigasi percik dan perbaiki aliran udara antar baris.","Konsultasikan penggunaan bakterisida berbahan dasar tembaga sesuai anjuran PPL."]'::jsonb,
+    'UC IPM (University of California)'
+  ),
+  (
+    'Leaf Mold',
+    'Jamur Daun (Passalora fulva)',
+    'Penyakit jamur yang muncul pada lingkungan sangat lembap atau greenhouse dengan ventilasi kurang.',
+    '["Tingkatkan ventilasi greenhouse atau lakukan perompesan daun tua secara teratur.","Jaga kelembapan ruang tanam dan hindari penyiraman sore hari."]'::jsonb,
+    '["Buang daun terinfeksi ke dalam kantong tertutup agar spora tidak beterbangan.","Atur ulang jarak dan sirkulasi udara di sekitar tanaman."]'::jsonb,
+    'University of Minnesota Extension'
+  ),
+  (
+    'Target Spot',
+    'Bercak Target (Corynespora cassiicola)',
+    'Penyakit jamur dengan bercak cokelat dan lingkaran konsentris halus pada kanopi tengah-bawah.',
+    '["Lakukan sanitasi sisa tanaman pascapanen dan rotasi tanaman.","Jaga jarak tanam dan pangkas tunas air berlebih untuk memperbaiki aliran udara."]'::jsonb,
+    '["Buang daun bergejala berat dan perbaiki drainase.","Konsultasikan pemilihan fungisida yang sesuai dengan penyuluh pertanian."]'::jsonb,
+    'UF/IFAS Extension, University of Florida'
+  )
+on conflict (disease_class) do update
+set title = excluded.title,
+    summary = excluded.summary,
+    prevention_steps = excluded.prevention_steps,
+    management_steps = excluded.management_steps,
+    reference_source = excluded.reference_source;
