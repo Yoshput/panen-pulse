@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -9,15 +9,33 @@ import {
   RotateCcw,
   ArrowUpRight,
   Compass,
+  CloudRain,
+  Sun,
+  Gamepad2,
+  ScanLine,
   X,
 } from 'lucide-react';
-import { buildGardenEnvironment, type PlantStation3D } from './buildGardenEnvironment';
+import {
+  buildGardenEnvironment,
+  type PlantStation3D,
+} from './buildGardenEnvironment';
 import { buildFarmerAndPhone } from './buildFarmerAndPhone';
+import {
+  VirtualAnalogStick,
+  type AnalogVector,
+} from './VirtualAnalogStick';
+import { GardenMiniMap } from './GardenMiniMap';
 import { DISEASE_GUIDES } from '@/data/diseases';
-import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
+import { fetchOpenMeteoWeather } from '@/services/weatherService';
+import {
+  TOMATO_DISEASE_CLASSES,
+  type TomatoDiseaseClass,
+  type WeatherSnapshot,
+} from '@/types/domain';
 import { cn } from '@/lib/utils';
 
-export type TourControlMode = 'explore' | 'auto' | 'inspect';
+export type TourControlMode = 'free' | 'auto' | 'inspect';
+export type AtmosphereMode = 'live-weather' | 'sunny';
 
 function shortestWrappedDelta(fromT: number, toT: number): number {
   let diff = ((toT - fromT) % 1 + 1) % 1;
@@ -43,41 +61,84 @@ export function TomatoFarm3DScene({
   const mountRef = useRef<HTMLDivElement>(null);
 
   const modeRef = useRef<TourControlMode>('auto');
+  const atmosphereRef = useRef<AtmosphereMode>('live-weather');
   const currentTRef = useRef<number>(0.02);
   const targetTRef = useRef<number>(0.05);
+  const freePosRef = useRef<THREE.Vector3>(new THREE.Vector3(2.2, 0, 2.8));
+  const freeYawRef = useRef<number>(Math.PI);
   const selectedStationIdxRef = useRef<number | null>(0);
   const scanTimerRef = useRef<number>(0);
+  const walkPhaseRef = useRef<number>(0);
   const userOrbitingRef = useRef<boolean>(false);
   const stationsRef = useRef<PlantStation3D[]>([]);
 
+  // Input states (WASD + Arrow Keys + Mobile Analog Stick)
+  const keysPressedRef = useRef<Record<string, boolean>>({});
+  const analogVecRef = useRef<AnalogVector>({ x: 0, y: 0 });
+  const hasCurveSliderTargetRef = useRef<boolean>(false);
+
   const [mode, setMode] = useState<TourControlMode>('auto');
+  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('live-weather');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showAnalog, setShowAnalog] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : true
+  );
   const [tourProgressPct, setTourProgressPct] = useState(2);
   const [hoveredStation, setHoveredStation] = useState<number | null>(null);
+  const [nearbyStationIdx, setNearbyStationIdx] = useState<number | null>(null);
   const [activeStationClass, setActiveStationClass] =
     useState<TomatoDiseaseClass | null>(null);
+  const [visitedStations, setVisitedStations] = useState<number[]>([]);
   const [infoCardOpen, setInfoCardOpen] = useState(false);
-  const [phaseCaption, setPhaseCaption] = useState('Klik daun atau scroll horizontal');
+  const [phaseCaption, setPhaseCaption] = useState('WASD / Analog / Klik daun');
+  const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
+  const weatherRef = useRef<WeatherSnapshot | null>(null);
+  const [farmerMapPos, setFarmerMapPos] = useState({
+    x: 2.2,
+    z: 2.8,
+    yaw: Math.PI,
+  });
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
-  const selectStation = (stationIdx: number) => {
-    const station = stationsRef.current[stationIdx];
-    if (!station) return;
-    modeRef.current = 'inspect';
-    setMode('inspect');
-    selectedStationIdxRef.current = stationIdx;
-    targetTRef.current = station.curveT;
-    scanTimerRef.current = 0;
-    userOrbitingRef.current = false;
-    setActiveStationClass(station.diseaseClass);
-    setInfoCardOpen(true);
-  };
+  useEffect(() => {
+    fetchOpenMeteoWeather()
+      .then((snap) => {
+        setWeather(snap);
+        weatherRef.current = snap;
+      })
+      .catch(() => {
+        // Keep safe null fallback on telemetry board
+      });
+  }, []);
+
+  const markVisited = useCallback((idx: number) => {
+    setVisitedStations((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+  }, []);
+
+  const selectStation = useCallback(
+    (stationIdx: number) => {
+      const station = stationsRef.current[stationIdx];
+      if (!station) return;
+      modeRef.current = 'inspect';
+      setMode('inspect');
+      hasCurveSliderTargetRef.current = false;
+      selectedStationIdxRef.current = stationIdx;
+      targetTRef.current = station.curveT;
+      scanTimerRef.current = 0;
+      userOrbitingRef.current = false;
+      setActiveStationClass(station.diseaseClass);
+      setInfoCardOpen(true);
+      markVisited(stationIdx);
+    },
+    [markVisited]
+  );
 
   const handleModeSwitch = (nextMode: TourControlMode) => {
     modeRef.current = nextMode;
     setMode(nextMode);
     userOrbitingRef.current = false;
-    if (nextMode === 'explore') {
+    hasCurveSliderTargetRef.current = false;
+    if (nextMode === 'free') {
       selectedStationIdxRef.current = null;
       setInfoCardOpen(false);
     } else if (nextMode === 'auto') {
@@ -93,11 +154,12 @@ export function TomatoFarm3DScene({
   };
 
   const handleSliderWalk = (pct: number) => {
-    modeRef.current = 'explore';
-    setMode('explore');
+    modeRef.current = 'free';
+    setMode('free');
     selectedStationIdxRef.current = null;
     setInfoCardOpen(false);
     userOrbitingRef.current = false;
+    hasCurveSliderTargetRef.current = true;
     targetTRef.current = wrapT(pct / 100);
     setTourProgressPct(pct);
   };
@@ -106,28 +168,60 @@ export function TomatoFarm3DScene({
     userOrbitingRef.current = false;
   };
 
-  useEffect(() => {
-    if (!isFullscreen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsFullscreen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isFullscreen]);
+  const toggleAtmosphere = () => {
+    const next: AtmosphereMode =
+      atmosphereRef.current === 'live-weather' ? 'sunny' : 'live-weather';
+    atmosphereRef.current = next;
+    setAtmosphere(next);
+  };
 
-  // Keyboard arrow / WASD support when scene is fullscreen or active
+  // Global keyboard handler (WASD + Arrows for free walking, E/Space for scanning, Esc to close fullscreen)
   useEffect(() => {
+    const isInputFocused = () => {
+      const tag = document.activeElement?.tagName.toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select';
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!isFullscreen) return;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        handleSliderWalk((Math.round(targetTRef.current * 100) + 3) % 100);
-      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        handleSliderWalk((Math.round(targetTRef.current * 100) + 97) % 100);
+      if (e.key === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
+        return;
+      }
+      if (isInputFocused()) return;
+
+      const k = e.key.toLowerCase();
+      if (
+        ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)
+      ) {
+        if (k.startsWith('arrow')) e.preventDefault();
+        keysPressedRef.current[k] = true;
+        hasCurveSliderTargetRef.current = false;
+        if (modeRef.current !== 'free') {
+          modeRef.current = 'free';
+          setMode('free');
+          selectedStationIdxRef.current = null;
+          setInfoCardOpen(false);
+          userOrbitingRef.current = false;
+        }
+      } else if (k === 'e' || k === ' ') {
+        if (nearbyStationIdx !== null) {
+          e.preventDefault();
+          selectStation(nearbyStationIdx);
+        }
       }
     };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      keysPressedRef.current[e.key.toLowerCase()] = false;
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isFullscreen]);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [isFullscreen, nearbyStationIdx, selectStation]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -160,7 +254,9 @@ export function TomatoFarm3DScene({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf1f3ee);
+    const sunnyBg = new THREE.Color(0xf1f3ee);
+    const rainyBg = new THREE.Color(0xe1e7e3);
+    scene.background = sunnyBg.clone();
     scene.fog = new THREE.Fog(0xf1f3ee, 10.5, 23);
 
     const camera = new THREE.PerspectiveCamera(
@@ -206,7 +302,6 @@ export function TomatoFarm3DScene({
     const allHitMeshes = garden.stations.flatMap((s) => s.hitMeshes);
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-
     let pointerDownPos: { x: number; y: number } | null = null;
 
     const getNormalizedCoords = (clientX: number, clientY: number) => {
@@ -232,7 +327,7 @@ export function TomatoFarm3DScene({
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
       pointerDownPos = null;
-      if (Math.hypot(dx, dy) > 6) return; // Ignore orbit drag
+      if (Math.hypot(dx, dy) > 6) return;
 
       getNormalizedCoords(e.clientX, e.clientY);
       raycaster.setFromCamera(pointer, camera);
@@ -243,18 +338,18 @@ export function TomatoFarm3DScene({
       }
     };
 
-    // Horizontal scrolling (trackpad deltaX or Shift+Wheel) walks the farmer around the garden!
     const onWheel = (e: WheelEvent) => {
       const isHorizontal =
         Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
       if (!isHorizontal) return;
       e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      modeRef.current = 'explore';
-      setMode('explore');
+      modeRef.current = 'free';
+      setMode('free');
       selectedStationIdxRef.current = null;
       setInfoCardOpen(false);
       userOrbitingRef.current = false;
+      hasCurveSliderTargetRef.current = true;
       targetTRef.current = wrapT(targetTRef.current + delta * 0.00028);
       setTourProgressPct(Math.round(targetTRef.current * 100));
     };
@@ -286,9 +381,13 @@ export function TomatoFarm3DScene({
     const clock = new THREE.Clock();
     let frameId = 0;
     let lastCaption = '';
-    let lastPct = -1;
+    let lastNearby: number | null = null;
+    let lastMapSync = 0;
     const desiredCamPos = new THREE.Vector3();
     const desiredTarget = new THREE.Vector3();
+    const camForward = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const moveDir = new THREE.Vector3();
 
     const setCaptionSafe = (text: string) => {
       if (text !== lastCaption) {
@@ -302,14 +401,55 @@ export function TomatoFarm3DScene({
       const dt = Math.min(0.05, clock.getDelta());
       const elapsed = prefersReducedMotion ? 2.5 : clock.elapsedTime;
 
-      // Sway plants gently and pulse clickable beacons
+      // Sync real Open-Meteo weather into 3D greenhouse atmosphere & telemetry board
+      const liveW = weatherRef.current;
+      if (liveW) {
+        garden.updateWeatherPost(
+          liveW.current.temperatureC,
+          liveW.current.relativeHumidity,
+          liveW.current.conditionLabel,
+          liveW.current.source
+        );
+      }
+      const isRaining =
+        atmosphereRef.current === 'live-weather' &&
+        Boolean(
+          liveW &&
+            (liveW.current.precipitationMm > 0 ||
+              liveW.current.conditionLabel.toLowerCase().includes('hujan') ||
+              liveW.current.conditionLabel.toLowerCase().includes('gerimis'))
+        );
+
+      garden.rainDrops.visible = isRaining;
+      if (isRaining) {
+        const rainAttr = garden.rainDrops.geometry.getAttribute(
+          'position'
+        ) as THREE.BufferAttribute;
+        for (let i = 0; i < rainAttr.count; i++) {
+          let ry = rainAttr.getY(i) - 5.2 * dt;
+          if (ry < 0.2) ry = 4.6;
+          rainAttr.setY(i, ry);
+        }
+        rainAttr.needsUpdate = true;
+      }
+      const targetBg = isRaining ? rainyBg : sunnyBg;
+      (scene.background as THREE.Color).lerp(targetBg, 0.04);
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.lerp(targetBg, 0.04);
+      sunLight.intensity = THREE.MathUtils.lerp(
+        sunLight.intensity,
+        isRaining ? 0.95 : 1.5,
+        0.04
+      );
+
+      // Gentle plant sway & clickable station rings
       garden.swayingPlants.forEach((plant, idx) => {
         plant.rotation.z = Math.sin(elapsed * 1.2 + idx * 0.9) * 0.016;
       });
       garden.stations.forEach((st) => {
-        const isTarget = selectedStationIdxRef.current === st.index;
+        const isTarget =
+          selectedStationIdxRef.current === st.index || lastNearby === st.index;
         const scale = isTarget
-          ? 1.15 + Math.sin(elapsed * 4) * 0.08
+          ? 1.18 + Math.sin(elapsed * 4) * 0.08
           : 1.0 + Math.sin(elapsed * 2 + st.index) * 0.05;
         st.beaconRing.scale.setScalar(scale);
         (st.beaconRing.material as THREE.MeshBasicMaterial).color.setHex(
@@ -317,7 +457,6 @@ export function TomatoFarm3DScene({
         );
       });
 
-      // Ambient floating sunlight motes
       const posAttr = garden.dustParticles.geometry.getAttribute(
         'position'
       ) as THREE.BufferAttribute;
@@ -327,176 +466,267 @@ export function TomatoFarm3DScene({
       }
       posAttr.needsUpdate = true;
 
-      // Move farmer smoothly along closed loop trail
-      const diffT = shortestWrappedDelta(currentTRef.current, targetTRef.current);
-      const isMoving = Math.abs(diffT) > 0.0035;
-      const moveSpeed = 0.14; // curve units per second
+      // Read WASD / Arrow Keys + Virtual Analog Input
+      const keys = keysPressedRef.current;
+      let inputX = analogVecRef.current.x;
+      let inputY = analogVecRef.current.y;
+      if (keys['d'] || keys['arrowright']) inputX += 1;
+      if (keys['a'] || keys['arrowleft']) inputX -= 1;
+      if (keys['s'] || keys['arrowdown']) inputY += 1;
+      if (keys['w'] || keys['arrowup']) inputY -= 1;
 
-      if (isMoving) {
-        const step = Math.sign(diffT) * Math.min(Math.abs(diffT), moveSpeed * dt);
-        currentTRef.current = wrapT(currentTRef.current + step);
-        scanTimerRef.current = 0;
+      const inputMag = Math.hypot(inputX, inputY);
+      if (inputMag > 1) {
+        inputX /= inputMag;
+        inputY /= inputMag;
       }
+      const hasDirectControl = inputMag > 0.08;
 
-      const pct = Math.round(currentTRef.current * 100);
-      if (pct !== lastPct && modeRef.current === 'explore') {
-        lastPct = pct;
-        setTourProgressPct(pct);
-      }
+      if (hasDirectControl) {
+        // Direct 360-degree camera-relative free walking (WASD / Analog Stick)
+        if (modeRef.current !== 'free') {
+          modeRef.current = 'free';
+          setMode('free');
+          selectedStationIdxRef.current = null;
+          setInfoCardOpen(false);
+        }
+        hasCurveSliderTargetRef.current = false;
 
-      const posOnTrail = garden.trailCurve.getPointAt(currentTRef.current);
-      const tangentOnTrail = garden.trailCurve.getTangentAt(currentTRef.current);
-      farmer.root.position.copy(posOnTrail);
+        camera.getWorldDirection(camForward);
+        camForward.y = 0;
+        if (camForward.lengthSq() < 0.001) camForward.set(0, 0, -1);
+        camForward.normalize();
+        camRight.set(-camForward.z, 0, camForward.x);
 
-      const stationIdx = selectedStationIdxRef.current;
-      const targetStation =
-        stationIdx !== null ? garden.stations[stationIdx] ?? null : null;
+        moveDir
+          .set(0, 0, 0)
+          .addScaledVector(camForward, -inputY)
+          .addScaledVector(camRight, inputX)
+          .normalize();
 
-      if (isMoving || !targetStation) {
-        // Walking animation along loop path
-        const walkDir = diffT >= 0 ? 1 : -1;
-        const yaw = Math.atan2(
-          tangentOnTrail.x * walkDir,
-          tangentOnTrail.z * walkDir
-        );
-        farmer.root.rotation.y = lerpAngle(farmer.root.rotation.y, yaw, 0.14);
+        const walkSpeed = 2.45 * Math.min(1, inputMag);
+        freePosRef.current.addScaledVector(moveDir, walkSpeed * dt);
+        garden.clampFarmerPosition(freePosRef.current);
 
-        const stride = isMoving ? Math.sin(elapsed * 7.5) : 0;
-        farmer.leftLeg.rotation.x = stride * 0.45;
-        farmer.rightLeg.rotation.x = -stride * 0.45;
-        farmer.leftArm.rotation.x = -stride * 0.35;
-        farmer.rightArm.rotation.x = THREE.MathUtils.lerp(
-          farmer.rightArm.rotation.x,
-          stride * 0.25,
-          0.16
-        );
-        farmer.rightArm.rotation.z = -0.04;
-        farmer.body.position.y = isMoving
-          ? Math.abs(Math.cos(elapsed * 7.5)) * 0.032
-          : 0;
-        farmer.head.rotation.y = isMoving ? Math.sin(elapsed * 1.5) * 0.18 : 0;
+        const targetYaw = Math.atan2(moveDir.x, moveDir.z);
+        freeYawRef.current = lerpAngle(freeYawRef.current, targetYaw, 0.2);
+
+        farmer.root.position.copy(freePosRef.current);
+        farmer.root.rotation.y = freeYawRef.current;
+
+        walkPhaseRef.current += dt * 11.5 * Math.min(1, inputMag);
+        farmer.applyWalkGait(Math.min(1, inputMag), walkPhaseRef.current);
 
         farmer.scanCone.visible = false;
         farmer.scanBeam.visible = false;
         farmer.scanBrackets.visible = false;
         farmer.updatePhoneScreen('standby', 0);
 
-        if (isMoving && targetStation) {
-          setCaptionSafe(`Menuju ${targetStation.diseaseClass}...`);
-        } else {
-          setCaptionSafe('Keliling kebun · Klik daun');
-        }
+        setCaptionSafe('Berjalan bebas · Tekan [E] dekat daun');
 
-        // 3rd-person game follow camera behind and slightly outside the path
-        const outward = new THREE.Vector3(posOnTrail.x, 0, posOnTrail.z)
-          .normalize()
-          .multiplyScalar(2.6);
-        desiredCamPos.set(
-          posOnTrail.x + outward.x - tangentOnTrail.x * 1.8,
-          2.25,
-          posOnTrail.z + outward.z - tangentOnTrail.z * 1.8
-        );
+        // Smoothly follow behind farmer unless user dragged camera manually
         desiredTarget.set(
-          posOnTrail.x * 0.55,
-          0.95,
-          posOnTrail.z * 0.55
+          freePosRef.current.x,
+          1.05,
+          freePosRef.current.z
+        );
+        desiredCamPos.set(
+          freePosRef.current.x - moveDir.x * 2.5 + camRight.x * 0.5,
+          2.2,
+          freePosRef.current.z - moveDir.z * 2.5 + camRight.z * 0.5
+        );
+      } else if (
+        modeRef.current === 'free' &&
+        !hasCurveSliderTargetRef.current
+      ) {
+        // Standing idle in free-roam mode
+        farmer.root.position.copy(freePosRef.current);
+        farmer.root.rotation.y = freeYawRef.current;
+        farmer.resetIdlePose(0.2);
+        farmer.scanCone.visible = false;
+        farmer.scanBeam.visible = false;
+        farmer.scanBrackets.visible = false;
+        farmer.updatePhoneScreen('standby', 0);
+
+        setCaptionSafe('Berdiri · WASD / Analog atau Klik daun');
+
+        desiredTarget.set(
+          freePosRef.current.x,
+          1.05,
+          freePosRef.current.z
+        );
+        const forwardX = Math.sin(freeYawRef.current);
+        const forwardZ = Math.cos(freeYawRef.current);
+        desiredCamPos.set(
+          freePosRef.current.x - forwardX * 2.8,
+          2.25,
+          freePosRef.current.z - forwardZ * 2.8
         );
       } else {
-        // Arrived at clicked/auto station: face leaf & scan!
-        scanTimerRef.current += dt;
-        const toLeaf = targetStation.leafWorldPos
-          .clone()
-          .sub(posOnTrail)
-          .setY(0)
-          .normalize();
-        const faceYaw = Math.atan2(toLeaf.x, toLeaf.z);
-        farmer.root.rotation.y = lerpAngle(farmer.root.rotation.y, faceYaw, 0.12);
+        // Curve-guided walking (Auto tour, Horizontal Scroll, Slider, or Click-to-Plant)
+        const diffT = shortestWrappedDelta(currentTRef.current, targetTRef.current);
+        const isMoving = Math.abs(diffT) > 0.0035;
+        const curveSpeed = 0.14;
 
-        farmer.leftLeg.rotation.x = THREE.MathUtils.lerp(
-          farmer.leftLeg.rotation.x,
-          0,
-          0.18
-        );
-        farmer.rightLeg.rotation.x = THREE.MathUtils.lerp(
-          farmer.rightLeg.rotation.x,
-          0,
-          0.18
-        );
-        farmer.leftArm.rotation.x = THREE.MathUtils.lerp(
-          farmer.leftArm.rotation.x,
-          0,
-          0.18
-        );
-        farmer.body.position.y = THREE.MathUtils.lerp(
-          farmer.body.position.y,
-          0,
-          0.18
-        );
-        farmer.rightArm.rotation.x = THREE.MathUtils.lerp(
-          farmer.rightArm.rotation.x,
-          -Math.PI / 2.25,
-          0.14
-        );
-        farmer.rightArm.rotation.z = THREE.MathUtils.lerp(
-          farmer.rightArm.rotation.z,
-          0.18,
-          0.14
-        );
-
-        const leafPos = targetStation.leafWorldPos;
-        farmer.scanBeam.position.x = leafPos.x;
-        farmer.scanBeam.position.z = leafPos.z;
-        farmer.scanBrackets.position.set(leafPos.x, leafPos.y - 0.02, leafPos.z);
-
-        const scanProgress = Math.min(1, scanTimerRef.current / 3.2);
-        if (scanProgress < 1) {
-          setCaptionSafe(`Memindai ${targetStation.diseaseClass}...`);
-          farmer.scanCone.visible = true;
-          farmer.scanBeam.visible = true;
-          farmer.scanBrackets.visible = true;
-          farmer.scanBeam.position.y =
-            leafPos.y + 0.03 + Math.sin(scanProgress * Math.PI * 3) * 0.1;
-          farmer.scanBrackets.rotation.y = elapsed * 1.2;
-          farmer.updatePhoneScreen(
-            'scanning',
-            scanProgress,
-            targetStation.diseaseClass
-          );
-        } else {
-          setCaptionSafe(`${targetStation.diseaseClass} · Referensi Botani`);
-          farmer.scanCone.visible = false;
-          farmer.scanBeam.visible = false;
-          farmer.scanBrackets.visible = true;
-          farmer.scanBrackets.rotation.y = elapsed * 0.4;
-          farmer.updatePhoneScreen('complete', 1, targetStation.diseaseClass);
-
-          // In Auto mode, smoothly advance to the next plant around the loop after pausing
-          if (modeRef.current === 'auto' && scanTimerRef.current > 5.8) {
-            const nextIdx = (targetStation.index + 1) % garden.stations.length;
-            const nextStation = garden.stations[nextIdx];
-            if (nextStation) {
-              selectedStationIdxRef.current = nextIdx;
-              targetTRef.current = nextStation.curveT;
-              scanTimerRef.current = 0;
-              setActiveStationClass(nextStation.diseaseClass);
-            }
-          }
+        if (isMoving) {
+          const step =
+            Math.sign(diffT) * Math.min(Math.abs(diffT), curveSpeed * dt);
+          currentTRef.current = wrapT(currentTRef.current + step);
+          scanTimerRef.current = 0;
         }
 
-        // Over-the-shoulder close-up camera on the phone-holding (+X) side
-        const phoneSide = new THREE.Vector3(toLeaf.z, 0, -toLeaf.x);
-        const camPos = posOnTrail
-          .clone()
-          .addScaledVector(toLeaf, -0.76)
-          .addScaledVector(phoneSide, 0.86);
-        camPos.y = 1.52;
-        desiredCamPos.copy(camPos);
-        desiredTarget.copy(leafPos).add(new THREE.Vector3(0, 0.04, 0));
+        const posOnTrail = garden.trailCurve.getPointAt(currentTRef.current);
+        const tangentOnTrail = garden.trailCurve.getTangentAt(currentTRef.current);
+        freePosRef.current.copy(posOnTrail);
+        farmer.root.position.copy(posOnTrail);
+
+        const stationIdx = selectedStationIdxRef.current;
+        const targetStation =
+          stationIdx !== null ? garden.stations[stationIdx] ?? null : null;
+
+        if (isMoving || !targetStation) {
+          const walkDir = diffT >= 0 ? 1 : -1;
+          const yaw = Math.atan2(
+            tangentOnTrail.x * walkDir,
+            tangentOnTrail.z * walkDir
+          );
+          freeYawRef.current = lerpAngle(freeYawRef.current, yaw, 0.16);
+          farmer.root.rotation.y = freeYawRef.current;
+
+          if (isMoving) {
+            walkPhaseRef.current += dt * 10.5;
+            farmer.applyWalkGait(0.95, walkPhaseRef.current);
+          } else {
+            farmer.resetIdlePose(0.2);
+          }
+
+          farmer.scanCone.visible = false;
+          farmer.scanBeam.visible = false;
+          farmer.scanBrackets.visible = false;
+          farmer.updatePhoneScreen('standby', 0);
+
+          setCaptionSafe(
+            isMoving && targetStation
+              ? `Menuju ${targetStation.diseaseClass}...`
+              : 'Keliling kebun · Klik daun'
+          );
+
+          const outward = new THREE.Vector3(posOnTrail.x, 0, posOnTrail.z)
+            .normalize()
+            .multiplyScalar(2.6);
+          desiredCamPos.set(
+            posOnTrail.x + outward.x - tangentOnTrail.x * 1.8,
+            2.25,
+            posOnTrail.z + outward.z - tangentOnTrail.z * 1.8
+          );
+          desiredTarget.set(posOnTrail.x * 0.55, 0.95, posOnTrail.z * 0.55);
+        } else {
+          // Arrived at clicked/auto plant station: face leaf & scan
+          scanTimerRef.current += dt;
+          const toLeaf = targetStation.leafWorldPos
+            .clone()
+            .sub(posOnTrail)
+            .setY(0)
+            .normalize();
+          const faceYaw = Math.atan2(toLeaf.x, toLeaf.z);
+          freeYawRef.current = lerpAngle(freeYawRef.current, faceYaw, 0.14);
+          farmer.root.rotation.y = freeYawRef.current;
+
+          farmer.resetIdlePose(0.2);
+          farmer.rightArm.rotation.x = THREE.MathUtils.lerp(
+            farmer.rightArm.rotation.x,
+            -Math.PI / 2.25,
+            0.14
+          );
+          farmer.rightArm.rotation.z = THREE.MathUtils.lerp(
+            farmer.rightArm.rotation.z,
+            0.18,
+            0.14
+          );
+
+          const leafPos = targetStation.leafWorldPos;
+          farmer.scanBeam.position.x = leafPos.x;
+          farmer.scanBeam.position.z = leafPos.z;
+          farmer.scanBrackets.position.set(
+            leafPos.x,
+            leafPos.y - 0.02,
+            leafPos.z
+          );
+
+          const scanProgress = Math.min(1, scanTimerRef.current / 3.0);
+          if (scanProgress < 1) {
+            setCaptionSafe(`Memindai ${targetStation.diseaseClass}...`);
+            farmer.scanCone.visible = true;
+            farmer.scanBeam.visible = true;
+            farmer.scanBrackets.visible = true;
+            farmer.scanBeam.position.y =
+              leafPos.y + 0.03 + Math.sin(scanProgress * Math.PI * 3) * 0.1;
+            farmer.scanBrackets.rotation.y = elapsed * 1.2;
+            farmer.updatePhoneScreen(
+              'scanning',
+              scanProgress,
+              targetStation.diseaseClass
+            );
+          } else {
+            setCaptionSafe(`${targetStation.diseaseClass} · Referensi Botani`);
+            farmer.scanCone.visible = false;
+            farmer.scanBeam.visible = false;
+            farmer.scanBrackets.visible = true;
+            farmer.scanBrackets.rotation.y = elapsed * 0.4;
+            farmer.updatePhoneScreen('complete', 1, targetStation.diseaseClass);
+
+            if (modeRef.current === 'auto' && scanTimerRef.current > 5.6) {
+              const nextIdx = (targetStation.index + 1) % garden.stations.length;
+              const nextStation = garden.stations[nextIdx];
+              if (nextStation) {
+                selectedStationIdxRef.current = nextIdx;
+                targetTRef.current = nextStation.curveT;
+                scanTimerRef.current = 0;
+                setActiveStationClass(nextStation.diseaseClass);
+              }
+            }
+          }
+
+          const phoneSide = new THREE.Vector3(toLeaf.z, 0, -toLeaf.x);
+          const camPos = posOnTrail
+            .clone()
+            .addScaledVector(toLeaf, -0.76)
+            .addScaledVector(phoneSide, 0.86);
+          camPos.y = 1.52;
+          desiredCamPos.copy(camPos);
+          desiredTarget.copy(leafPos).add(new THREE.Vector3(0, 0.04, 0));
+        }
+      }
+
+      // Check proximity to nearest plant station for "Tekan [E] / Tap Scan" prompt
+      let closestIdx: number | null = null;
+      let closestDist = 1.55;
+      garden.stations.forEach((st) => {
+        const d = freePosRef.current.distanceTo(st.walkStopPos);
+        if (d < closestDist) {
+          closestDist = d;
+          closestIdx = st.index;
+        }
+      });
+      if (modeRef.current !== 'free') closestIdx = null;
+      if (closestIdx !== lastNearby) {
+        lastNearby = closestIdx;
+        setNearbyStationIdx(closestIdx);
+      }
+
+      // Sync minimap state at ~10 fps to keep React re-renders super light
+      if (elapsed - lastMapSync > 0.1) {
+        lastMapSync = elapsed;
+        setFarmerMapPos({
+          x: freePosRef.current.x,
+          z: freePosRef.current.z,
+          yaw: freeYawRef.current,
+        });
       }
 
       if (!userOrbitingRef.current) {
-        camera.position.lerp(desiredCamPos, 0.05);
-        controls.target.lerp(desiredTarget, 0.06);
+        camera.position.lerp(desiredCamPos, hasDirectControl ? 0.07 : 0.05);
+        controls.target.lerp(desiredTarget, hasDirectControl ? 0.12 : 0.06);
       }
 
       controls.update();
@@ -514,17 +744,18 @@ export function TomatoFarm3DScene({
       renderer.domElement.removeEventListener('wheel', onWheel);
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
+      garden.dispose();
       farmer.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [selectStation]);
 
   if (webglUnsupported) {
     return (
-      <div className="relative h-[350px] sm:h-[430px] w-full overflow-hidden rounded-[18px] bg-[#F6F7F4]">
+      <div className="relative h-[370px] sm:h-[450px] w-full overflow-hidden rounded-[18px] bg-[#F6F7F4]">
         <img
           src="/images/tomato-greenhouse.jpg"
           alt="Kebun tomat PANENPULSE"
@@ -537,6 +768,10 @@ export function TomatoFarm3DScene({
   const activeGuide = activeStationClass
     ? DISEASE_GUIDES[activeStationClass]
     : null;
+  const nearbyStationClass =
+    nearbyStationIdx !== null
+      ? TOMATO_DISEASE_CLASSES[nearbyStationIdx] ?? null
+      : null;
 
   return (
     <div
@@ -544,7 +779,7 @@ export function TomatoFarm3DScene({
         'relative overflow-hidden bg-[#F1F3EE] transition-all duration-200',
         isFullscreen
           ? 'fixed inset-0 z-50 h-screen w-screen rounded-none'
-          : 'h-[370px] sm:h-[450px] w-full rounded-[18px]'
+          : 'h-[390px] sm:h-[470px] w-full rounded-[18px]'
       )}
     >
       <div
@@ -558,47 +793,123 @@ export function TomatoFarm3DScene({
         aria-label="Dunia 3D interaktif kebun tomat PANENPULSE"
       />
 
-      {/* Top HUD */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] backdrop-blur-md shadow-xs max-w-[65%]">
-          <span className="truncate">{phaseCaption}</span>
-        </div>
+      {/* Top HUD Bar */}
+      <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
+        <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[65%]">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] backdrop-blur-md shadow-xs">
+            <span className="truncate">{phaseCaption}</span>
+          </div>
 
-        <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleResetCamera}
-            title="Ikuti Petani / Reset Kamera"
-            aria-label="Reset Kamera 3D"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E8E3] bg-white/92 text-[#18231D] backdrop-blur-md hover:bg-white cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
-
-          {allowFullscreen && (
+          {weather && (
             <button
               type="button"
-              onClick={() => setIsFullscreen((prev) => !prev)}
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-[#18231D] px-3 text-[11px] font-medium text-white hover:bg-[#174C38] transition-colors cursor-pointer"
+              onClick={toggleAtmosphere}
+              title="Ganti suasana Cerah / Cuaca Nyata Open-Meteo"
+              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] backdrop-blur-md hover:text-[#18231D] cursor-pointer"
             >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  <span>Tutup</span>
-                </>
+              {atmosphere === 'live-weather' ? (
+                <CloudRain className="h-3 w-3 text-[#5588C8]" />
               ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Layar Penuh 3D</span>
-                  <span className="sm:hidden">Full</span>
-                </>
+                <Sun className="h-3 w-3 text-[#D99A35]" />
               )}
+              <span>
+                {atmosphere === 'live-weather'
+                  ? `Cuaca Nyata: ${weather.current.temperatureC}°C · ${weather.current.conditionLabel}`
+                  : 'Mode Cahaya Cerah'}
+              </span>
             </button>
+          )}
+        </div>
+
+        <div className="pointer-events-auto flex flex-col items-end gap-2 shrink-0">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowAnalog((prev) => !prev)}
+              title="Tampilkan / Sembunyikan Analog 3D"
+              aria-label="Toggle Analog Kontrol"
+              className={cn(
+                'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium backdrop-blur-md cursor-pointer transition-colors',
+                showAnalog
+                  ? 'border-[#174C38] bg-[#174C38] text-white'
+                  : 'border-[#E6E8E3] bg-white/92 text-[#18231D]'
+              )}
+            >
+              <Gamepad2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Analog</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetCamera}
+              title="Ikuti Petani / Reset Kamera"
+              aria-label="Reset Kamera 3D"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E8E3] bg-white/92 text-[#18231D] backdrop-blur-md hover:bg-white cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+
+            {allowFullscreen && (
+              <button
+                type="button"
+                onClick={() => setIsFullscreen((prev) => !prev)}
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-[#18231D] px-3 text-[11px] font-medium text-white hover:bg-[#174C38] transition-colors cursor-pointer"
+              >
+                {isFullscreen ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5" />
+                    <span>Tutup</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Layar Penuh 3D</span>
+                    <span className="sm:hidden">Full</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          {isFullscreen && !infoCardOpen && (
+            <GardenMiniMap
+              farmerPos={farmerMapPos}
+              stations={stationsRef.current.map((s) => ({
+                index: s.index,
+                x: s.plantPos.x,
+                z: s.plantPos.z,
+              }))}
+              activeStationIdx={selectedStationIdxRef.current}
+              visitedStations={visitedStations}
+              onSelectStation={selectStation}
+            />
           )}
         </div>
       </div>
 
-      {/* Real Botanical Info Card when clicking any tomato leaf */}
+      {/* Proximity Action Prompt when walking near a plant */}
+      <AnimatePresence>
+        {nearbyStationIdx !== null && nearbyStationClass && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18 }}
+            className="absolute left-1/2 top-20 z-20 -translate-x-1/2 sm:top-16"
+          >
+            <button
+              type="button"
+              onClick={() => selectStation(nearbyStationIdx)}
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#174C38] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(23,76,56,0.32)] hover:bg-[#103B2D] cursor-pointer"
+            >
+              <ScanLine className="h-3.5 w-3.5 text-[#B8E986]" />
+              <span>Pindai {nearbyStationClass} [E]</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Real Botanical Info Card when scanning a tomato leaf */}
       <AnimatePresence>
         {infoCardOpen && activeGuide && (
           <motion.div
@@ -606,7 +917,7 @@ export function TomatoFarm3DScene({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 16, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute right-3 top-14 z-20 w-[calc(100%-24px)] sm:w-80 rounded-[20px] border border-[#E6E8E3] bg-white/95 p-4 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:right-5 sm:top-16"
+            className="absolute right-3 top-20 z-20 w-[calc(100%-24px)] sm:w-80 rounded-[20px] border border-[#E6E8E3] bg-white/95 p-4 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:right-5 sm:top-16"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -654,9 +965,27 @@ export function TomatoFarm3DScene({
         )}
       </AnimatePresence>
 
-      {/* Bottom Interactive Game Tour Dock */}
+      {/* Virtual Analog Joystick (above bottom dock on left) */}
+      <AnimatePresence>
+        {showAnalog && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.16 }}
+            className="absolute bottom-24 left-3 z-20 sm:bottom-24 sm:left-5"
+          >
+            <VirtualAnalogStick
+              onChange={(vec) => {
+                analogVecRef.current = vec;
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bottom Interactive Dock */}
       <div className="absolute bottom-3 left-3 right-3 flex flex-col gap-2 sm:bottom-5 sm:left-5 sm:right-5">
-        {/* Clickable 6-Plant Station Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {TOMATO_DISEASE_CLASSES.map((cls, idx) => {
             const isSelected = activeStationClass === cls && mode === 'inspect';
@@ -678,7 +1007,6 @@ export function TomatoFarm3DScene({
           })}
         </div>
 
-        {/* Mode Switcher + Horizontal Tour Scrubber */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-full border border-[#E6E8E3] bg-white/92 p-1 backdrop-blur-md shadow-xs">
             <button
@@ -694,18 +1022,18 @@ export function TomatoFarm3DScene({
             </button>
             <button
               type="button"
-              onClick={() => handleModeSwitch('explore')}
+              onClick={() => handleModeSwitch('free')}
               className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${
-                mode === 'explore'
+                mode === 'free'
                   ? 'bg-[#18231D] text-white'
                   : 'text-[#718078] hover:text-[#18231D]'
               }`}
             >
-              Keliling Kebun
+              Jalan Bebas (WASD)
             </button>
           </div>
 
-          <div className="flex flex-1 min-w-[160px] max-w-xs items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 backdrop-blur-md">
+          <div className="flex flex-1 min-w-[140px] max-w-xs items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 backdrop-blur-md">
             <Compass className="h-3.5 w-3.5 shrink-0 text-[#174C38]" />
             <input
               type="range"

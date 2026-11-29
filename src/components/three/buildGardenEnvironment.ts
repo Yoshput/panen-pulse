@@ -18,6 +18,15 @@ export interface GardenAssets {
   stations: PlantStation3D[];
   swayingPlants: THREE.Group[];
   dustParticles: THREE.Points;
+  rainDrops: THREE.Points;
+  updateWeatherPost: (
+    tempC: number | null,
+    humidity: number | null,
+    conditionLabel: string,
+    source: string
+  ) => void;
+  clampFarmerPosition: (pos: THREE.Vector3) => void;
+  dispose: () => void;
 }
 
 function addDiseaseSymptomGeometry(
@@ -27,7 +36,6 @@ function addDiseaseSymptomGeometry(
   if (diseaseClass === 'Healthy') return;
 
   if (diseaseClass === 'Early Blight') {
-    // Alternaria solani: concentric dark brown rings + yellow halo
     const halo = new THREE.Mesh(
       new THREE.CircleGeometry(0.052, 16),
       new THREE.MeshStandardMaterial({
@@ -52,7 +60,6 @@ function addDiseaseSymptomGeometry(
     core.rotation.x = -Math.PI / 2 + 0.42;
     leafGroup.add(core);
   } else if (diseaseClass === 'Late Blight') {
-    // Phytophthora infestans: dark purple-brown water-soaked blotch
     const lesion = new THREE.Mesh(
       new THREE.CircleGeometry(0.068, 14),
       new THREE.MeshStandardMaterial({
@@ -65,7 +72,6 @@ function addDiseaseSymptomGeometry(
     lesion.rotation.x = -Math.PI / 2 + 0.42;
     leafGroup.add(lesion);
   } else if (diseaseClass === 'Bacterial Spot') {
-    // Xanthomonas spp.: multiple small dark water-soaked specks
     const speckMat = new THREE.MeshStandardMaterial({
       color: 0x3d2b1f,
       roughness: 0.6,
@@ -84,7 +90,6 @@ function addDiseaseSymptomGeometry(
       leafGroup.add(speck);
     });
   } else if (diseaseClass === 'Leaf Mold') {
-    // Passalora fulva: pale yellow-olive patches
     const patch = new THREE.Mesh(
       new THREE.CircleGeometry(0.056, 14),
       new THREE.MeshStandardMaterial({
@@ -97,7 +102,6 @@ function addDiseaseSymptomGeometry(
     patch.rotation.x = -Math.PI / 2 + 0.42;
     leafGroup.add(patch);
   } else if (diseaseClass === 'Target Spot') {
-    // Corynespora cassiicola: soft brown spot with dark border
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.024, 0.042, 16),
       new THREE.MeshStandardMaterial({
@@ -213,7 +217,6 @@ function createTomatoPlantStation(
     }
   });
 
-  // Prominent clickable leaf protruding along local +X toward garden path
   const targetLeafGroup = new THREE.Group();
   targetLeafGroup.position.set(0, 0.94, 0);
 
@@ -252,16 +255,14 @@ function createTomatoPlantStation(
 
   addDiseaseSymptomGeometry(targetLeafGroup, diseaseClass);
 
-  // Invisible generous raycast sphere around target leaf for effortless mobile & desktop clicking
   const hitSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.34, 12, 12),
+    new THREE.SphereGeometry(0.35, 12, 12),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   hitSphere.position.set(0.44, 0.06, 0);
   hitSphere.userData = { stationIndex };
   targetLeafGroup.add(hitSphere);
 
-  // Subtle floating Apple-style clickable target ring around leaf
   const beaconRing = new THREE.Mesh(
     new THREE.RingGeometry(0.21, 0.235, 28),
     new THREE.MeshBasicMaterial({
@@ -278,7 +279,6 @@ function createTomatoPlantStation(
 
   plant.add(targetLeafGroup);
 
-  // Tomato clusters
   const fruits: Array<[number, number, number, boolean]> = [
     [0.14, 0.5, 0.11, true],
     [0.18, 0.43, 0.07, true],
@@ -309,16 +309,14 @@ export function buildGardenEnvironment(): GardenAssets {
   const swayingPlants: THREE.Group[] = [];
   const stations: PlantStation3D[] = [];
 
-  // Ground base
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 34),
+    new THREE.PlaneGeometry(36, 36),
     new THREE.MeshStandardMaterial({ color: 0xe9ece5, roughness: 0.95 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
 
-  // Central island garden bed + outer ring garden beds creating a closed 3D game circuit!
   const bedFrameMat = new THREE.MeshStandardMaterial({
     color: 0xd5c4a9,
     roughness: 0.85,
@@ -332,7 +330,7 @@ export function buildGardenEnvironment(): GardenAssets {
     roughness: 0.5,
   });
 
-  // Central island tomato bed (farmer walks around this island!)
+  // Central island raised bed
   const centerFrame = new THREE.Mesh(
     new THREE.BoxGeometry(2.1, 0.26, 6.2),
     bedFrameMat
@@ -358,7 +356,7 @@ export function buildGardenEnvironment(): GardenAssets {
   centerPipe.position.set(0, 0.29, 0);
   group.add(centerPipe);
 
-  // Outer perimeter stone walking trail around the central island
+  // Outer perimeter walking loop surface
   const trackOuter = new THREE.Mesh(
     new THREE.RingGeometry(2.2, 4.9, 48),
     new THREE.MeshStandardMaterial({
@@ -373,7 +371,6 @@ export function buildGardenEnvironment(): GardenAssets {
   trackOuter.receiveShadow = true;
   group.add(trackOuter);
 
-  // Closed Catmull-Rom walking loop around the central tomato island
   const trailCurve = new THREE.CatmullRomCurve3(
     [
       new THREE.Vector3(2.2, 0, 2.8),
@@ -390,7 +387,6 @@ export function buildGardenEnvironment(): GardenAssets {
     0.5
   );
 
-  // Visual stepping pavers along the game loop path
   const paverMat = new THREE.MeshStandardMaterial({
     color: 0xdce1d7,
     roughness: 0.9,
@@ -410,7 +406,7 @@ export function buildGardenEnvironment(): GardenAssets {
     group.add(paver);
   }
 
-  // Modern Glasshouse Canopy Arches
+  // Greenhouse Frame & Glass Canopy
   const archMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.35,
@@ -448,8 +444,82 @@ export function buildGardenEnvironment(): GardenAssets {
   roofGlass.position.set(0, 3.62, 0);
   group.add(roofGlass);
 
-  // Place 6 real clickable Tomato Plant Stations around the central bed facing the loop path!
-  // Right side faces +X (facingAngleY = 0), Left side faces -X (facingAngleY = Math.PI)
+  // Live 3D Environmental Weather Post at front-center of raised bed
+  const weatherPostGroup = new THREE.Group();
+  weatherPostGroup.position.set(0, 0.28, 2.85);
+  const poleMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.026, 0.03, 1.05, 10),
+    archMat
+  );
+  poleMesh.position.y = 0.52;
+  poleMesh.castShadow = true;
+  weatherPostGroup.add(poleMesh);
+
+  const boardFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.84, 0.48, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0x18231d, roughness: 0.35 })
+  );
+  boardFrame.position.set(0, 1.05, 0);
+  boardFrame.castShadow = true;
+  weatherPostGroup.add(boardFrame);
+
+  const wCanvas = document.createElement('canvas');
+  wCanvas.width = 320;
+  wCanvas.height = 180;
+  const wCtx = wCanvas.getContext('2d');
+  const wTex = new THREE.CanvasTexture(wCanvas);
+  wTex.colorSpace = THREE.SRGBColorSpace;
+
+  const wScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.78, 0.42),
+    new THREE.MeshBasicMaterial({ map: wTex })
+  );
+  wScreen.position.set(0, 1.05, 0.022);
+  weatherPostGroup.add(wScreen);
+
+  const wScreenBack = wScreen.clone();
+  wScreenBack.position.z = -0.022;
+  wScreenBack.rotation.y = Math.PI;
+  weatherPostGroup.add(wScreenBack);
+  group.add(weatherPostGroup);
+
+  let lastWeatherKey = '';
+  const updateWeatherPost = (
+    tempC: number | null,
+    humidity: number | null,
+    conditionLabel: string,
+    source: string
+  ) => {
+    const key = `${tempC}_${humidity}_${conditionLabel}_${source}`;
+    if (key === lastWeatherKey || !wCtx) return;
+    lastWeatherKey = key;
+
+    wCtx.fillStyle = '#FFFFFF';
+    wCtx.fillRect(0, 0, wCanvas.width, wCanvas.height);
+
+    wCtx.fillStyle = '#174C38';
+    wCtx.fillRect(0, 0, wCanvas.width, 40);
+
+    wCtx.fillStyle = '#FFFFFF';
+    wCtx.font = 'bold 16px sans-serif';
+    wCtx.textAlign = 'center';
+    wCtx.fillText(`CUACA NYATA · ${source.toUpperCase()}`, wCanvas.width / 2, 26);
+
+    wCtx.fillStyle = '#18231D';
+    wCtx.font = 'bold 42px sans-serif';
+    const tempText = tempC !== null ? `${tempC}°C` : '--°C';
+    const rhText = humidity !== null ? `${humidity}%` : '--%';
+    wCtx.fillText(`${tempText} · ${rhText}`, wCanvas.width / 2, 102);
+
+    wCtx.fillStyle = '#718078';
+    wCtx.font = '600 18px sans-serif';
+    wCtx.fillText(conditionLabel, wCanvas.width / 2, 146);
+
+    wTex.needsUpdate = true;
+  };
+  updateWeatherPost(null, null, 'Menghubungkan Open-Meteo...', 'Open-Meteo');
+
+  // 6 Real Clickable Tomato Plant Stations
   const stationConfigs: Array<{
     curveT: number;
     plantPos: THREE.Vector3;
@@ -502,41 +572,13 @@ export function buildGardenEnvironment(): GardenAssets {
     });
   });
 
-  // Harvest crate accent near front-right corner
-  const crate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.6, 0.28, 0.44),
-    bedFrameMat
-  );
-  crate.position.set(0.65, 0.14, 3.4);
-  crate.castShadow = true;
-  group.add(crate);
-
-  const crateTomatoMat = new THREE.MeshStandardMaterial({
-    color: 0xd94336,
-    roughness: 0.25,
-  });
-  const crateTomatoes: Array<[number, number, number]> = [
-    [0.52, 0.31, 3.35],
-    [0.66, 0.31, 3.45],
-    [0.78, 0.31, 3.36],
-  ];
-  crateTomatoes.forEach(([tx, ty, tz]) => {
-    const t = new THREE.Mesh(
-      new THREE.SphereGeometry(0.068, 12, 12),
-      crateTomatoMat
-    );
-    t.position.set(tx, ty, tz);
-    t.castShadow = true;
-    group.add(t);
-  });
-
   // Sunlight Motes
   const particleCount = 75;
   const positions = new Float32Array(particleCount * 3);
   for (let i = 0; i < particleCount; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 7.4;
+    positions[i * 3] = (Math.random() - 0.5) * 7.6;
     positions[i * 3 + 1] = 0.4 + Math.random() * 2.8;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 9.5;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 9.8;
   }
   const particleGeo = new THREE.BufferGeometry();
   particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -549,11 +591,57 @@ export function buildGardenEnvironment(): GardenAssets {
   const dustParticles = new THREE.Points(particleGeo, particleMat);
   group.add(dustParticles);
 
+  // 3D Atmospheric Rain Particles (shown when Open-Meteo detects rain/precipitation)
+  const rainCount = 140;
+  const rainPositions = new Float32Array(rainCount * 3);
+  for (let i = 0; i < rainCount; i++) {
+    rainPositions[i * 3] = (Math.random() - 0.5) * 11.0;
+    rainPositions[i * 3 + 1] = 0.3 + Math.random() * 4.5;
+    rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 12.0;
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+  const rainMat = new THREE.PointsMaterial({
+    color: 0x5588c8,
+    size: 0.055,
+    transparent: true,
+    opacity: 0.55,
+  });
+  const rainDrops = new THREE.Points(rainGeo, rainMat);
+  rainDrops.visible = false;
+  group.add(rainDrops);
+
+  // Keep free-roaming farmer inside greenhouse and outside central raised bed
+  const clampFarmerPosition = (pos: THREE.Vector3) => {
+    pos.x = THREE.MathUtils.clamp(pos.x, -3.7, 3.7);
+    pos.z = THREE.MathUtils.clamp(pos.z, -4.6, 4.6);
+
+    const bedHalfW = 1.38;
+    const bedHalfD = 3.45;
+    if (Math.abs(pos.x) < bedHalfW && Math.abs(pos.z) < bedHalfD) {
+      const pushX = bedHalfW - Math.abs(pos.x);
+      const pushZ = bedHalfD - Math.abs(pos.z);
+      if (pushX < pushZ) {
+        pos.x = pos.x >= 0 ? bedHalfW : -bedHalfW;
+      } else {
+        pos.z = pos.z >= 0 ? bedHalfD : -bedHalfD;
+      }
+    }
+  };
+
+  const dispose = () => {
+    wTex.dispose();
+  };
+
   return {
     group,
     trailCurve,
     stations,
     swayingPlants,
     dustParticles,
+    rainDrops,
+    updateWeatherPost,
+    clampFarmerPosition,
+    dispose,
   };
 }

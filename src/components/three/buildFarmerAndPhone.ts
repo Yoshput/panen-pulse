@@ -16,6 +16,8 @@ export interface FarmerRig {
   scanCone: THREE.Mesh;
   scanBeam: THREE.Mesh;
   scanBrackets: THREE.Group;
+  applyWalkGait: (speedRatio: number, walkCyclePhase: number) => void;
+  resetIdlePose: (lerpAlpha?: number) => void;
   updatePhoneScreen: (
     mode: PhoneScreenMode,
     progress: number,
@@ -59,10 +61,10 @@ function drawPhoneCanvas(
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '600 14px sans-serif';
-    ctx.fillText('Scroll / Klik Daun', w / 2, h / 2 + 48);
+    ctx.fillText('WASD / Analog', w / 2, h / 2 + 48);
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.font = '400 12px sans-serif';
-    ctx.fillText('Untuk Memindai', w / 2, h / 2 + 68);
+    ctx.fillText('Klik Daun untuk Scan', w / 2, h / 2 + 68);
     return;
   }
 
@@ -196,7 +198,7 @@ export function buildFarmerAndPhone(): FarmerRig {
     pivot.position.set(xOffset, 0.68, 0);
 
     const leg = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.085, 0.42, 6, 12),
+      new THREE.CapsuleGeometry(0.088, 0.42, 6, 12),
       pantsMat
     );
     leg.position.y = -0.28;
@@ -204,18 +206,18 @@ export function buildFarmerAndPhone(): FarmerRig {
     pivot.add(leg);
 
     const boot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 0.12, 0.22),
+      new THREE.BoxGeometry(0.15, 0.13, 0.24),
       bootMat
     );
-    boot.position.set(0, -0.58, 0.04);
+    boot.position.set(0, -0.58, 0.045);
     boot.castShadow = true;
     pivot.add(boot);
 
     return pivot;
   }
 
-  const leftLeg = makeLeg(-0.11);
-  const rightLeg = makeLeg(0.11);
+  const leftLeg = makeLeg(-0.12);
+  const rightLeg = makeLeg(0.12);
   body.add(leftLeg, rightLeg);
 
   const torso = new THREE.Mesh(
@@ -302,7 +304,6 @@ export function buildFarmerAndPhone(): FarmerRig {
   rightSleeve.castShadow = true;
   rightArm.add(rightSleeve);
 
-  // Upright 3D Smartphone Assembly
   const phoneMesh = new THREE.Group();
   phoneMesh.position.set(0.02, -0.46, 0.08);
   phoneMesh.rotation.set(Math.PI / 2.4, -0.32, 0);
@@ -386,6 +387,35 @@ export function buildFarmerAndPhone(): FarmerRig {
   scanBrackets.add(scanRing);
   scanBrackets.visible = false;
 
+  // Expressive continuous procedural walking kinematics
+  const applyWalkGait = (speedRatio: number, walkCyclePhase: number) => {
+    const amp = Math.min(1, Math.max(0.2, speedRatio));
+    const stride = Math.sin(walkCyclePhase);
+    leftLeg.rotation.x = stride * 0.62 * amp;
+    rightLeg.rotation.x = -stride * 0.62 * amp;
+    leftArm.rotation.x = -stride * 0.48 * amp;
+    rightArm.rotation.x = THREE.MathUtils.lerp(
+      rightArm.rotation.x,
+      stride * 0.36 * amp,
+      0.24
+    );
+    rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.05, 0.2);
+    body.position.y = Math.abs(Math.sin(walkCyclePhase)) * 0.048 * amp;
+    body.rotation.z = Math.cos(walkCyclePhase) * 0.032 * amp;
+    head.rotation.y = Math.sin(walkCyclePhase * 0.5) * 0.14 * amp;
+  };
+
+  const resetIdlePose = (lerpAlpha = 0.18) => {
+    leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, lerpAlpha);
+    rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, lerpAlpha);
+    leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0, lerpAlpha);
+    rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0, lerpAlpha);
+    rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, 0, lerpAlpha);
+    body.position.y = THREE.MathUtils.lerp(body.position.y, 0, lerpAlpha);
+    body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, 0, lerpAlpha);
+    head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, 0, lerpAlpha);
+  };
+
   let lastMode: PhoneScreenMode | null = null;
   let lastProgressStep = -1;
   let lastClass: TomatoDiseaseClass | null = null;
@@ -428,6 +458,8 @@ export function buildFarmerAndPhone(): FarmerRig {
     scanCone,
     scanBeam,
     scanBrackets,
+    applyWalkGait,
+    resetIdlePose,
     updatePhoneScreen,
     dispose,
   };
