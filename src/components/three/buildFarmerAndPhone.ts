@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { TomatoDiseaseClass } from '@/types/domain';
+import { DISEASE_GUIDES } from '@/data/diseases';
 
 export type PhoneScreenMode = 'standby' | 'scanning' | 'complete';
 
@@ -14,28 +16,33 @@ export interface FarmerRig {
   scanCone: THREE.Mesh;
   scanBeam: THREE.Mesh;
   scanBrackets: THREE.Group;
-  updatePhoneScreen: (mode: PhoneScreenMode, progress: number) => void;
+  updatePhoneScreen: (
+    mode: PhoneScreenMode,
+    progress: number,
+    stationClass?: TomatoDiseaseClass
+  ) => void;
   dispose: () => void;
 }
 
 function drawPhoneCanvas(
   ctx: CanvasRenderingContext2D,
   mode: PhoneScreenMode,
-  progress: number
+  progress: number,
+  stationClass: TomatoDiseaseClass
 ): void {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
+  const guide = DISEASE_GUIDES[stationClass];
 
   ctx.fillStyle = mode === 'standby' ? '#174C38' : '#0E1913';
   ctx.fillRect(0, 0, w, h);
 
-  // Dynamic Island style pill
   ctx.fillStyle = '#070C09';
   ctx.beginPath();
   ctx.roundRect(w / 2 - 40, 14, 80, 18, 9);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.font = 'bold 13px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('PANENPULSE AI', w / 2, 52);
@@ -43,37 +50,37 @@ function drawPhoneCanvas(
   if (mode === 'standby') {
     ctx.fillStyle = '#B8E986';
     ctx.beginPath();
-    ctx.arc(w / 2, h / 2 - 12, 36, 0, Math.PI * 2);
+    ctx.arc(w / 2, h / 2 - 14, 34, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#174C38';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('AI', w / 2, h / 2 - 5);
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('3D', w / 2, h / 2 - 8);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '600 15px sans-serif';
-    ctx.fillText('Mode Kebun Aktif', w / 2, h / 2 + 52);
+    ctx.font = '600 14px sans-serif';
+    ctx.fillText('Scroll / Klik Daun', w / 2, h / 2 + 48);
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.font = '400 12px sans-serif';
+    ctx.fillText('Untuk Memindai', w / 2, h / 2 + 68);
     return;
   }
 
-  // Camera Viewfinder Box
   const boxX = 22;
-  const boxY = 68;
+  const boxY = 66;
   const boxW = w - 44;
-  const boxH = 195;
+  const boxH = 190;
 
   ctx.fillStyle = '#15291E';
   ctx.beginPath();
   ctx.roundRect(boxX, boxY, boxW, boxH, 16);
   ctx.fill();
 
-  // Stylized leaf inside camera viewfinder
   ctx.fillStyle = '#269B68';
   ctx.beginPath();
   ctx.ellipse(w / 2, boxY + boxH / 2, 42, 66, 0.25, 0, Math.PI * 2);
   ctx.fill();
 
-  // Leaf vein
   ctx.strokeStyle = 'rgba(255,255,255,0.35)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -81,13 +88,13 @@ function drawPhoneCanvas(
   ctx.lineTo(w / 2 + 14, boxY + boxH / 2 - 48);
   ctx.stroke();
 
-  // Target symptom spot
-  ctx.fillStyle = '#D99A35';
-  ctx.beginPath();
-  ctx.arc(w / 2 + 12, boxY + boxH / 2 - 6, 8, 0, Math.PI * 2);
-  ctx.fill();
+  if (stationClass !== 'Healthy') {
+    ctx.fillStyle = stationClass === 'Late Blight' ? '#4C3642' : '#D99A35';
+    ctx.beginPath();
+    ctx.arc(w / 2 + 12, boxY + boxH / 2 - 6, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  // Reticle brackets
   ctx.strokeStyle = mode === 'complete' ? '#B8E986' : '#68B984';
   ctx.lineWidth = 4;
   const len = 18;
@@ -116,7 +123,7 @@ function drawPhoneCanvas(
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '600 13px sans-serif';
-    ctx.fillText('Preprocessing 224×224...', w / 2, boxY + boxH + 34);
+    ctx.fillText('Memindai Sampel Daun...', w / 2, boxY + boxH + 34);
 
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.beginPath();
@@ -136,20 +143,21 @@ function drawPhoneCanvas(
   } else {
     ctx.fillStyle = '#B8E986';
     ctx.font = 'bold 15px sans-serif';
-    ctx.fillText('MobileNetV3Small ONNX', w / 2, boxY + boxH + 30);
+    ctx.fillText(stationClass, w / 2, boxY + boxH + 30);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.font = '500 12px sans-serif';
-    ctx.fillText('Ilustrasi Alur Skrining 3D', w / 2, boxY + boxH + 52);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'italic 12px sans-serif';
+    const sciShort = guide.scientificName.split('(')[0]?.trim() ?? '';
+    ctx.fillText(sciShort, w / 2, boxY + boxH + 50);
 
     ctx.fillStyle = 'rgba(184,233,134,0.22)';
     ctx.beginPath();
-    ctx.roundRect(38, boxY + boxH + 66, w - 76, 26, 13);
+    ctx.roundRect(28, boxY + boxH + 66, w - 56, 26, 13);
     ctx.fill();
 
     ctx.fillStyle = '#B8E986';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('Siap Uji di Halaman Diagnosis', w / 2, boxY + boxH + 83);
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('Referensi Botani 3D', w / 2, boxY + boxH + 83);
   }
 }
 
@@ -226,7 +234,6 @@ export function buildFarmerAndPhone(): FarmerRig {
   vest.castShadow = true;
   body.add(vest);
 
-  // Field backpack
   const backpack = new THREE.Mesh(
     new THREE.BoxGeometry(0.26, 0.3, 0.12),
     vestMat
@@ -235,7 +242,6 @@ export function buildFarmerAndPhone(): FarmerRig {
   backpack.castShadow = true;
   body.add(backpack);
 
-  // Head + Hat
   const head = new THREE.Group();
   head.position.set(0, 1.38, 0);
 
@@ -275,7 +281,6 @@ export function buildFarmerAndPhone(): FarmerRig {
 
   body.add(head);
 
-  // Arms
   const leftArm = new THREE.Group();
   leftArm.position.set(-0.27, 1.14, 0);
   const leftSleeve = new THREE.Mesh(
@@ -297,7 +302,7 @@ export function buildFarmerAndPhone(): FarmerRig {
   rightSleeve.castShadow = true;
   rightArm.add(rightSleeve);
 
-  // 3D Smartphone Assembly (oriented upright when arm raises forward)
+  // Upright 3D Smartphone Assembly
   const phoneMesh = new THREE.Group();
   phoneMesh.position.set(0.02, -0.46, 0.08);
   phoneMesh.rotation.set(Math.PI / 2.4, -0.32, 0);
@@ -313,7 +318,6 @@ export function buildFarmerAndPhone(): FarmerRig {
   phoneBody.castShadow = true;
   phoneMesh.add(phoneBody);
 
-  // Rear camera bump facing +Z (toward tomato leaf)
   const cameraModule = new THREE.Mesh(
     new THREE.BoxGeometry(0.068, 0.068, 0.009),
     new THREE.MeshStandardMaterial({ color: 0x2c3631, metalness: 0.85 })
@@ -327,10 +331,9 @@ export function buildFarmerAndPhone(): FarmerRig {
   const ctx = canvas.getContext('2d');
   const screenTex = new THREE.CanvasTexture(canvas);
   screenTex.colorSpace = THREE.SRGBColorSpace;
-  if (ctx) drawPhoneCanvas(ctx, 'standby', 0);
+  if (ctx) drawPhoneCanvas(ctx, 'standby', 0, 'Healthy');
   screenTex.needsUpdate = true;
 
-  // Screen faces -Z (toward farmer & over-the-shoulder camera)
   const screenPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(0.178, 0.33),
     new THREE.MeshBasicMaterial({ map: screenTex })
@@ -339,7 +342,6 @@ export function buildFarmerAndPhone(): FarmerRig {
   screenPlane.rotation.y = Math.PI;
   phoneMesh.add(screenPlane);
 
-  // Subtle camera scan projection cone pointing +Z toward tomato leaf
   const scanCone = new THREE.Mesh(
     new THREE.ConeGeometry(0.24, 0.56, 24, 1, true),
     new THREE.MeshBasicMaterial({
@@ -358,13 +360,12 @@ export function buildFarmerAndPhone(): FarmerRig {
   rightArm.add(phoneMesh);
   body.add(rightArm);
 
-  // World-space scan beam plane + segmented AR reticle around hero leaf
   const scanBeam = new THREE.Mesh(
     new THREE.PlaneGeometry(0.52, 0.52),
     new THREE.MeshBasicMaterial({
       color: 0x269b68,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.34,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
@@ -387,14 +388,26 @@ export function buildFarmerAndPhone(): FarmerRig {
 
   let lastMode: PhoneScreenMode | null = null;
   let lastProgressStep = -1;
+  let lastClass: TomatoDiseaseClass | null = null;
 
-  const updatePhoneScreen = (mode: PhoneScreenMode, progress: number) => {
+  const updatePhoneScreen = (
+    mode: PhoneScreenMode,
+    progress: number,
+    stationClass: TomatoDiseaseClass = 'Healthy'
+  ) => {
     const quantized = Math.round(progress * 24);
-    if (mode === lastMode && quantized === lastProgressStep) return;
+    if (
+      mode === lastMode &&
+      quantized === lastProgressStep &&
+      stationClass === lastClass
+    ) {
+      return;
+    }
     lastMode = mode;
     lastProgressStep = quantized;
+    lastClass = stationClass;
     if (ctx) {
-      drawPhoneCanvas(ctx, mode, progress);
+      drawPhoneCanvas(ctx, mode, progress, stationClass);
       screenTex.needsUpdate = true;
     }
   };

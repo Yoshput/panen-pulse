@@ -7,7 +7,7 @@ Platform kecerdasan tanaman tomat berbasis web statis yang memadukan skrining vi
 
 ## Fitur Utama
 
-- **Simulasi 3D Kebun & Pemindaian Smartphone (`/`):** Visualisasi interaktif WebGL berbasis Three.js yang menampilkan petani berjalan di lorong kebun tomat, mengarahkan smartphone ke daun tomat, serta mendukung mode **Layar Penuh 3D**.
+- **Simulasi 3D Kebun & Pemindaian Smartphone (`/`):** Visualisasi interaktif WebGL berbasis Three.js dengan jalur keliling kebun (scroll horizontal / slider / keyboard) dan 6 tanaman tomat yang dapat diklik untuk menampilkan referensi botani nyata di dalam mode **Preview** maupun **Layar Penuh 3D**.
 - **AI Diagnosis Client-Side (`/diagnosis`):** Validasi berkas (JPEG/PNG/WebP ≤ 10 MB), pemeriksaan resolusi, preprocessing `224×224` NCHW (normalisasi ImageNet), inferensi **ONNX Runtime Web** (WebGPU dengan fallback WASM), mekanisme deteksi keyakinan rendah (*uncertainty*), serta status jujur **"AI Model Not Available"** apabila artefak `.onnx` belum dipasang.
 - **Dashboard & Analitik Kebun (`/dashboard`, `/insights`):** Bento UI responsif untuk desktop dan mobile dengan statistik yang dihitung murni dari catatan pengguna di Supabase.
 - **Pemantauan Cuaca (`/weather`):** Data pengamatan terkini dan prakiraan per jam dari **Open-Meteo** dan **BMKG Open Data** beserta indikator risiko penyakit jamur/bakteri berbasis aturan suhu & kelembapan.

@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid,
   ScanLine,
@@ -50,7 +49,6 @@ export function AppShell({
 }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [expanded, setExpanded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -208,20 +206,14 @@ export function AppShell({
         )}
       </header>
 
-      {/* Main Canvas with smooth Framer Motion page entrance */}
+      {/* Main Canvas */}
       <div
         className={cn(
           'transition-all duration-200 ease-out',
           expanded ? 'lg:pl-[228px]' : 'lg:pl-[76px]'
         )}
       >
-        <motion.main
-          key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="mx-auto max-w-[1440px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10"
-        >
+        <main className="mx-auto max-w-[1440px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
           <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-[#18231D]">
@@ -241,10 +233,10 @@ export function AppShell({
           </div>
 
           {children}
-        </motion.main>
+        </main>
       </div>
 
-      {/* Mobile Dedicated iOS Dock Navigation (Central Elevated Scan Action + Sheet Menu) */}
+      {/* Mobile Dedicated iOS Dock Navigation */}
       <nav
         aria-label="Navigasi Mobile"
         className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[#E6E8E3] bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
@@ -275,7 +267,6 @@ export function AppShell({
           <span>Cuaca</span>
         </NavLink>
 
-        {/* Central Forest Green Primary Scan Button */}
         <NavLink
           to="/diagnosis"
           aria-label="AI Diagnosis"
@@ -314,7 +305,6 @@ export function AppShell({
         </button>
       </nav>
 
-      {/* Mobile iOS Bottom Sheet for Additional Modules */}
       <ResponsiveModal
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}

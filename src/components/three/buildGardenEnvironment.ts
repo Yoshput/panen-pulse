@@ -1,18 +1,129 @@
 import * as THREE from 'three';
+import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
+
+export interface PlantStation3D {
+  index: number;
+  diseaseClass: TomatoDiseaseClass;
+  curveT: number;
+  plantPos: THREE.Vector3;
+  walkStopPos: THREE.Vector3;
+  leafWorldPos: THREE.Vector3;
+  hitMeshes: THREE.Object3D[];
+  beaconRing: THREE.Mesh;
+}
 
 export interface GardenAssets {
   group: THREE.Group;
+  trailCurve: THREE.CatmullRomCurve3;
+  stations: PlantStation3D[];
   swayingPlants: THREE.Group[];
   dustParticles: THREE.Points;
-  heroLeafTarget: THREE.Group;
-  heroLeafWorldAnchor: THREE.Vector3;
 }
 
-function createTomatoPlant(isHero = false): {
+function addDiseaseSymptomGeometry(
+  leafGroup: THREE.Group,
+  diseaseClass: TomatoDiseaseClass
+): void {
+  if (diseaseClass === 'Healthy') return;
+
+  if (diseaseClass === 'Early Blight') {
+    // Alternaria solani: concentric dark brown rings + yellow halo
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(0.052, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0xe6c229,
+        roughness: 0.75,
+        side: THREE.DoubleSide,
+      })
+    );
+    halo.position.set(0.5, 0.068, 0.01);
+    halo.rotation.x = -Math.PI / 2 + 0.42;
+    leafGroup.add(halo);
+
+    const core = new THREE.Mesh(
+      new THREE.CircleGeometry(0.032, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0x5c3820,
+        roughness: 0.85,
+        side: THREE.DoubleSide,
+      })
+    );
+    core.position.set(0.5, 0.07, 0.01);
+    core.rotation.x = -Math.PI / 2 + 0.42;
+    leafGroup.add(core);
+  } else if (diseaseClass === 'Late Blight') {
+    // Phytophthora infestans: dark purple-brown water-soaked blotch
+    const lesion = new THREE.Mesh(
+      new THREE.CircleGeometry(0.068, 14),
+      new THREE.MeshStandardMaterial({
+        color: 0x3b2c35,
+        roughness: 0.45,
+        side: THREE.DoubleSide,
+      })
+    );
+    lesion.position.set(0.46, 0.068, -0.02);
+    lesion.rotation.x = -Math.PI / 2 + 0.42;
+    leafGroup.add(lesion);
+  } else if (diseaseClass === 'Bacterial Spot') {
+    // Xanthomonas spp.: multiple small dark water-soaked specks
+    const speckMat = new THREE.MeshStandardMaterial({
+      color: 0x3d2b1f,
+      roughness: 0.6,
+      side: THREE.DoubleSide,
+    });
+    const offsets: Array<[number, number]> = [
+      [0.44, 0.02],
+      [0.52, -0.02],
+      [0.56, 0.025],
+      [0.48, -0.035],
+    ];
+    offsets.forEach(([ox, oz]) => {
+      const speck = new THREE.Mesh(new THREE.CircleGeometry(0.015, 10), speckMat);
+      speck.position.set(ox, 0.069, oz);
+      speck.rotation.x = -Math.PI / 2 + 0.42;
+      leafGroup.add(speck);
+    });
+  } else if (diseaseClass === 'Leaf Mold') {
+    // Passalora fulva: pale yellow-olive patches
+    const patch = new THREE.Mesh(
+      new THREE.CircleGeometry(0.056, 14),
+      new THREE.MeshStandardMaterial({
+        color: 0xd4cc5a,
+        roughness: 0.8,
+        side: THREE.DoubleSide,
+      })
+    );
+    patch.position.set(0.49, 0.068, 0.015);
+    patch.rotation.x = -Math.PI / 2 + 0.42;
+    leafGroup.add(patch);
+  } else if (diseaseClass === 'Target Spot') {
+    // Corynespora cassiicola: soft brown spot with dark border
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.024, 0.042, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0x52311c,
+        roughness: 0.8,
+        side: THREE.DoubleSide,
+      })
+    );
+    ring.position.set(0.5, 0.069, 0.01);
+    ring.rotation.x = -Math.PI / 2 + 0.42;
+    leafGroup.add(ring);
+  }
+}
+
+function createTomatoPlantStation(
+  stationIndex: number,
+  diseaseClass: TomatoDiseaseClass,
+  facingAngleY: number
+): {
   plant: THREE.Group;
-  heroLeaf: THREE.Group | null;
+  hitMeshes: THREE.Object3D[];
+  beaconRing: THREE.Mesh;
+  localLeafOffset: THREE.Vector3;
 } {
   const plant = new THREE.Group();
+  plant.rotation.y = facingAngleY;
 
   const stemMat = new THREE.MeshStandardMaterial({
     color: 0x2d6a4f,
@@ -20,7 +131,7 @@ function createTomatoPlant(isHero = false): {
   });
   const leafMat = new THREE.MeshStandardMaterial({
     color: 0x269b68,
-    roughness: 0.6,
+    roughness: 0.58,
     side: THREE.DoubleSide,
   });
   const darkLeafMat = new THREE.MeshStandardMaterial({
@@ -41,12 +152,7 @@ function createTomatoPlant(isHero = false): {
     color: 0x7cb342,
     roughness: 0.35,
   });
-  const blossomMat = new THREE.MeshStandardMaterial({
-    color: 0xf4c542,
-    roughness: 0.5,
-  });
 
-  // Wooden stake
   const stake = new THREE.Mesh(
     new THREE.CylinderGeometry(0.025, 0.032, 1.52, 8),
     stakeMat
@@ -55,7 +161,6 @@ function createTomatoPlant(isHero = false): {
   stake.castShadow = true;
   plant.add(stake);
 
-  // Main stem
   const stem = new THREE.Mesh(
     new THREE.CylinderGeometry(0.032, 0.05, 1.34, 10),
     stemMat
@@ -64,20 +169,16 @@ function createTomatoPlant(isHero = false): {
   stem.castShadow = true;
   plant.add(stem);
 
-  // Leaf blade shape
   const leafShape = new THREE.Shape();
   leafShape.moveTo(0, 0);
   leafShape.quadraticCurveTo(0.16, 0.09, 0.3, 0.0);
   leafShape.quadraticCurveTo(0.16, -0.09, 0, 0);
   const leafGeo = new THREE.ShapeGeometry(leafShape, 8);
 
-  let heroLeaf: THREE.Group | null = null;
-
-  const branchLevels = [0.34, 0.56, 0.78, 1.0, 1.18];
+  const branchLevels = [0.36, 0.58, 0.8, 1.04, 1.2];
   branchLevels.forEach((y, levelIdx) => {
-    const branchCount = 3;
-    for (let i = 0; i < branchCount; i++) {
-      const angle = levelIdx * 1.18 + (i * Math.PI * 2) / branchCount;
+    for (let i = 0; i < 3; i++) {
+      const angle = levelIdx * 1.18 + (i * Math.PI * 2) / 3;
       const branch = new THREE.Group();
       branch.position.set(0, y, 0);
       branch.rotation.y = angle;
@@ -112,127 +213,112 @@ function createTomatoPlant(isHero = false): {
     }
   });
 
-  // Hero compound tomato leaf pointing toward walkway (+X)
-  if (isHero) {
-    const leafGroup = new THREE.Group();
-    leafGroup.position.set(0, 0.94, 0);
+  // Prominent clickable leaf protruding along local +X toward garden path
+  const targetLeafGroup = new THREE.Group();
+  targetLeafGroup.position.set(0, 0.94, 0);
 
-    const heroPetiole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.013, 0.017, 0.4, 8),
-      stemMat
-    );
-    heroPetiole.rotation.z = -Math.PI / 2.18;
-    heroPetiole.position.set(0.18, 0.02, 0);
-    leafGroup.add(heroPetiole);
+  const heroPetiole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.014, 0.018, 0.42, 8),
+    stemMat
+  );
+  heroPetiole.rotation.z = -Math.PI / 2.18;
+  heroPetiole.position.set(0.18, 0.02, 0);
+  targetLeafGroup.add(heroPetiole);
 
-    const heroLeafMat = new THREE.MeshStandardMaterial({
-      color: 0x269b68,
+  const mainBlade = new THREE.Mesh(
+    leafGeo,
+    new THREE.MeshStandardMaterial({
+      color: diseaseClass === 'Leaf Mold' ? 0x5aa469 : 0x269b68,
       roughness: 0.42,
       side: THREE.DoubleSide,
-    });
+    })
+  );
+  mainBlade.position.set(0.3, 0.06, 0);
+  mainBlade.rotation.x = -Math.PI / 2 + 0.42;
+  mainBlade.scale.setScalar(1.62);
+  mainBlade.castShadow = true;
+  mainBlade.userData = { stationIndex };
+  targetLeafGroup.add(mainBlade);
 
-    // Main terminal leaflet + 2 lateral leaflets for recognizable tomato leaf shape
-    const mainBlade = new THREE.Mesh(leafGeo, heroLeafMat);
-    mainBlade.position.set(0.3, 0.06, 0);
-    mainBlade.rotation.x = -Math.PI / 2 + 0.42;
-    mainBlade.scale.setScalar(1.55);
-    mainBlade.castShadow = true;
-    leafGroup.add(mainBlade);
+  [-0.095, 0.095].forEach((zSide) => {
+    const sideBlade = new THREE.Mesh(leafGeo, darkLeafMat);
+    sideBlade.position.set(0.22, 0.04, zSide);
+    sideBlade.rotation.x = -Math.PI / 2 + 0.36;
+    sideBlade.rotation.y = zSide > 0 ? -0.55 : 0.55;
+    sideBlade.scale.setScalar(0.95);
+    sideBlade.userData = { stationIndex };
+    targetLeafGroup.add(sideBlade);
+  });
 
-    [-0.09, 0.09].forEach((zSide) => {
-      const sideBlade = new THREE.Mesh(leafGeo, darkLeafMat);
-      sideBlade.position.set(0.22, 0.04, zSide);
-      sideBlade.rotation.x = -Math.PI / 2 + 0.36;
-      sideBlade.rotation.y = zSide > 0 ? -0.55 : 0.55;
-      sideBlade.scale.setScalar(0.95);
-      sideBlade.castShadow = true;
-      leafGroup.add(sideBlade);
-    });
+  addDiseaseSymptomGeometry(targetLeafGroup, diseaseClass);
 
-    // Subtle spot for realistic visual cue
-    const spot = new THREE.Mesh(
-      new THREE.CircleGeometry(0.028, 12),
-      new THREE.MeshStandardMaterial({
-        color: 0xd99a35,
-        roughness: 0.78,
-        side: THREE.DoubleSide,
-      })
-    );
-    spot.position.set(0.51, 0.068, 0.015);
-    spot.rotation.x = -Math.PI / 2 + 0.42;
-    leafGroup.add(spot);
+  // Invisible generous raycast sphere around target leaf for effortless mobile & desktop clicking
+  const hitSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.34, 12, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitSphere.position.set(0.44, 0.06, 0);
+  hitSphere.userData = { stationIndex };
+  targetLeafGroup.add(hitSphere);
 
-    plant.add(leafGroup);
-    heroLeaf = leafGroup;
-  }
+  // Subtle floating Apple-style clickable target ring around leaf
+  const beaconRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.21, 0.235, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xb8e986,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+    })
+  );
+  beaconRing.position.set(0.45, 0.14, 0);
+  beaconRing.rotation.x = -Math.PI / 2 + 0.35;
+  beaconRing.userData = { stationIndex };
+  targetLeafGroup.add(beaconRing);
 
-  // Hanging tomato clusters
-  const fruitPositions: Array<[number, number, number, boolean]> = [
+  plant.add(targetLeafGroup);
+
+  // Tomato clusters
+  const fruits: Array<[number, number, number, boolean]> = [
     [0.14, 0.5, 0.11, true],
     [0.18, 0.43, 0.07, true],
     [-0.14, 0.68, 0.12, true],
     [-0.11, 0.62, 0.16, false],
-    [0.1, 0.86, -0.12, false],
   ];
-  fruitPositions.forEach(([fx, fy, fz, isRipe]) => {
+  fruits.forEach(([fx, fy, fz, ripe]) => {
     const fruit = new THREE.Mesh(
-      new THREE.SphereGeometry(0.056, 16, 16),
-      isRipe ? tomatoRedMat : tomatoGreenMat
+      new THREE.SphereGeometry(0.056, 14, 14),
+      ripe ? tomatoRedMat : tomatoGreenMat
     );
     fruit.position.set(fx, fy, fz);
     fruit.castShadow = true;
     plant.add(fruit);
   });
 
-  const flower = new THREE.Mesh(
-    new THREE.ConeGeometry(0.032, 0.04, 5),
-    blossomMat
-  );
-  flower.position.set(0.06, 1.28, 0.05);
-  flower.rotation.x = Math.PI;
-  plant.add(flower);
-
-  return { plant, heroLeaf };
+  const localLeafOffset = new THREE.Vector3(0.45, 0.98, 0);
+  return {
+    plant,
+    hitMeshes: [mainBlade, hitSphere, beaconRing],
+    beaconRing,
+    localLeafOffset,
+  };
 }
 
 export function buildGardenEnvironment(): GardenAssets {
   const group = new THREE.Group();
   const swayingPlants: THREE.Group[] = [];
+  const stations: PlantStation3D[] = [];
 
   // Ground base
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(28, 28),
+    new THREE.PlaneGeometry(34, 34),
     new THREE.MeshStandardMaterial({ color: 0xe9ece5, roughness: 0.95 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
 
-  // Central stone walkway
-  const walkway = new THREE.Mesh(
-    new THREE.BoxGeometry(1.78, 0.03, 13.0),
-    new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.82 })
-  );
-  walkway.position.set(0, 0.015, 0);
-  walkway.receiveShadow = true;
-  group.add(walkway);
-
-  // Stepping pavers
-  const paverMat = new THREE.MeshStandardMaterial({
-    color: 0xdce1d7,
-    roughness: 0.9,
-  });
-  for (let z = -5.2; z <= 5.2; z += 1.04) {
-    const paver = new THREE.Mesh(
-      new THREE.BoxGeometry(1.25, 0.02, 0.62),
-      paverMat
-    );
-    paver.position.set(0, 0.032, z);
-    paver.receiveShadow = true;
-    group.add(paver);
-  }
-
-  // Raised Tomato Beds + Drip Irrigation Pipes
+  // Central island garden bed + outer ring garden beds creating a closed 3D game circuit!
   const bedFrameMat = new THREE.MeshStandardMaterial({
     color: 0xd5c4a9,
     roughness: 0.85,
@@ -246,64 +332,85 @@ export function buildGardenEnvironment(): GardenAssets {
     roughness: 0.5,
   });
 
-  [-1.75, 1.75].forEach((xPos) => {
-    const frame = new THREE.Mesh(
-      new THREE.BoxGeometry(1.52, 0.24, 11.4),
-      bedFrameMat
-    );
-    frame.position.set(xPos, 0.12, 0);
-    frame.castShadow = true;
-    frame.receiveShadow = true;
-    group.add(frame);
-
-    const soil = new THREE.Mesh(
-      new THREE.BoxGeometry(1.36, 0.05, 11.2),
-      soilMat
-    );
-    soil.position.set(xPos, 0.24, 0);
-    soil.receiveShadow = true;
-    group.add(soil);
-
-    // Drip irrigation pipe along inner edge
-    const dripPipe = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.018, 11.0, 8),
-      pipeMat
-    );
-    dripPipe.rotation.x = Math.PI / 2;
-    dripPipe.position.set(xPos > 0 ? xPos - 0.35 : xPos + 0.35, 0.275, 0);
-    group.add(dripPipe);
-  });
-
-  // Wooden Harvest Crate with Tomatoes at Row Entrance
-  const crate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.55, 0.28, 0.42),
+  // Central island tomato bed (farmer walks around this island!)
+  const centerFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 0.26, 6.2),
     bedFrameMat
   );
-  crate.position.set(1.22, 0.14, 4.95);
-  crate.castShadow = true;
-  group.add(crate);
+  centerFrame.position.set(0, 0.13, 0);
+  centerFrame.castShadow = true;
+  centerFrame.receiveShadow = true;
+  group.add(centerFrame);
 
-  const crateTomatoMat = new THREE.MeshStandardMaterial({
-    color: 0xd94336,
-    roughness: 0.25,
+  const centerSoil = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.05, 6.0),
+    soilMat
+  );
+  centerSoil.position.set(0, 0.26, 0);
+  centerSoil.receiveShadow = true;
+  group.add(centerSoil);
+
+  const centerPipe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 5.8, 8),
+    pipeMat
+  );
+  centerPipe.rotation.x = Math.PI / 2;
+  centerPipe.position.set(0, 0.29, 0);
+  group.add(centerPipe);
+
+  // Outer perimeter stone walking trail around the central island
+  const trackOuter = new THREE.Mesh(
+    new THREE.RingGeometry(2.2, 4.9, 48),
+    new THREE.MeshStandardMaterial({
+      color: 0xf7f8f5,
+      roughness: 0.88,
+      side: THREE.DoubleSide,
+    })
+  );
+  trackOuter.rotation.x = -Math.PI / 2;
+  trackOuter.position.y = 0.015;
+  trackOuter.scale.set(1.0, 1.38, 1);
+  trackOuter.receiveShadow = true;
+  group.add(trackOuter);
+
+  // Closed Catmull-Rom walking loop around the central tomato island
+  const trailCurve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(2.2, 0, 2.8),
+      new THREE.Vector3(2.35, 0, 0),
+      new THREE.Vector3(2.2, 0, -2.8),
+      new THREE.Vector3(0, 0, -4.35),
+      new THREE.Vector3(-2.2, 0, -2.8),
+      new THREE.Vector3(-2.35, 0, 0),
+      new THREE.Vector3(-2.2, 0, 2.8),
+      new THREE.Vector3(0, 0, 4.35),
+    ],
+    true,
+    'catmullrom',
+    0.5
+  );
+
+  // Visual stepping pavers along the game loop path
+  const paverMat = new THREE.MeshStandardMaterial({
+    color: 0xdce1d7,
+    roughness: 0.9,
   });
-  const crateTomatoPositions: Array<[number, number, number]> = [
-    [1.1, 0.31, 4.9],
-    [1.24, 0.31, 4.98],
-    [1.34, 0.31, 4.88],
-    [1.18, 0.35, 4.95],
-  ];
-  crateTomatoPositions.forEach(([tx, ty, tz]) => {
-    const t = new THREE.Mesh(
-      new THREE.SphereGeometry(0.065, 12, 12),
-      crateTomatoMat
+  const paverCount = 26;
+  for (let i = 0; i < paverCount; i++) {
+    const t = i / paverCount;
+    const pt = trailCurve.getPointAt(t);
+    const tangent = trailCurve.getTangentAt(t);
+    const paver = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.022, 0.56),
+      paverMat
     );
-    t.position.set(tx, ty, tz);
-    t.castShadow = true;
-    group.add(t);
-  });
+    paver.position.set(pt.x, 0.025, pt.z);
+    paver.rotation.y = Math.atan2(tangent.x, tangent.z);
+    paver.receiveShadow = true;
+    group.add(paver);
+  }
 
-  // Modern Glasshouse Frame & Translucent Glass Roof Canopy
+  // Modern Glasshouse Canopy Arches
   const archMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.35,
@@ -312,95 +419,141 @@ export function buildGardenEnvironment(): GardenAssets {
   const glassMat = new THREE.MeshStandardMaterial({
     color: 0xeaf4ee,
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.14,
     roughness: 0.1,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
 
-  [-4.6, -1.6, 1.4, 4.4].forEach((zPos) => {
-    const leftPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.042, 0.042, 3.2, 8),
-      archMat
-    );
-    leftPost.position.set(-2.75, 1.6, zPos);
-    group.add(leftPost);
-
-    const rightPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.042, 0.042, 3.2, 8),
-      archMat
-    );
-    rightPost.position.set(2.75, 1.6, zPos);
-    group.add(rightPost);
-
+  [-4.8, -1.6, 1.6, 4.8].forEach((zPos) => {
+    [-4.3, 4.3].forEach((xPos) => {
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.05, 3.6, 8),
+        archMat
+      );
+      post.position.set(xPos, 1.8, zPos);
+      group.add(post);
+    });
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.035, 5.55, 8),
+      new THREE.CylinderGeometry(0.04, 0.04, 8.65, 8),
       archMat
     );
     beam.rotation.z = Math.PI / 2;
-    beam.position.set(0, 3.2, zPos);
+    beam.position.set(0, 3.6, zPos);
     group.add(beam);
   });
 
-  const roofGlass = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 9.2), glassMat);
+  const roofGlass = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 10.2), glassMat);
   roofGlass.rotation.x = Math.PI / 2;
-  roofGlass.position.set(0, 3.22, -0.1);
+  roofGlass.position.set(0, 3.62, 0);
   group.add(roofGlass);
 
-  // Tomato Plants on Both Raised Beds
-  const zCoords = [-4.2, -2.1, 0.2, 2.5, 4.4];
-  let heroLeafTarget = new THREE.Group();
-  const heroPlantWorldPos = new THREE.Vector3(-1.35, 0.26, 0.2);
+  // Place 6 real clickable Tomato Plant Stations around the central bed facing the loop path!
+  // Right side faces +X (facingAngleY = 0), Left side faces -X (facingAngleY = Math.PI)
+  const stationConfigs: Array<{
+    curveT: number;
+    plantPos: THREE.Vector3;
+    facingY: number;
+  }> = [
+    { curveT: 0.05, plantPos: new THREE.Vector3(0.6, 0.28, 2.05), facingY: 0 },
+    { curveT: 0.17, plantPos: new THREE.Vector3(0.6, 0.28, 0.0), facingY: 0 },
+    { curveT: 0.29, plantPos: new THREE.Vector3(0.6, 0.28, -2.05), facingY: 0 },
+    {
+      curveT: 0.55,
+      plantPos: new THREE.Vector3(-0.6, 0.28, -2.05),
+      facingY: Math.PI,
+    },
+    {
+      curveT: 0.67,
+      plantPos: new THREE.Vector3(-0.6, 0.28, 0.0),
+      facingY: Math.PI,
+    },
+    {
+      curveT: 0.79,
+      plantPos: new THREE.Vector3(-0.6, 0.28, 2.05),
+      facingY: Math.PI,
+    },
+  ];
 
-  zCoords.forEach((zPos, idx) => {
-    const isHero = idx === 2;
-    const { plant: leftPlant, heroLeaf } = createTomatoPlant(isHero);
-    leftPlant.position.set(-1.35, 0.26, zPos);
-    if (!isHero) leftPlant.rotation.y = (idx * 0.7) % (Math.PI * 2);
-    group.add(leftPlant);
-    swayingPlants.push(leftPlant);
+  stationConfigs.forEach((cfg, idx) => {
+    const diseaseClass = TOMATO_DISEASE_CLASSES[idx] ?? 'Healthy';
+    const { plant, hitMeshes, beaconRing, localLeafOffset } =
+      createTomatoPlantStation(idx, diseaseClass, cfg.facingY);
 
-    if (isHero && heroLeaf) {
-      heroLeafTarget = heroLeaf;
-    }
+    plant.position.copy(cfg.plantPos);
+    group.add(plant);
+    swayingPlants.push(plant);
 
-    const { plant: rightPlant } = createTomatoPlant(false);
-    rightPlant.position.set(1.35, 0.26, zPos);
-    rightPlant.rotation.y = Math.PI + ((idx * 0.9) % 2);
-    group.add(rightPlant);
-    swayingPlants.push(rightPlant);
+    const rotatedOffset = localLeafOffset
+      .clone()
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.facingY);
+    const leafWorldPos = cfg.plantPos.clone().add(rotatedOffset);
+    const walkStopPos = trailCurve.getPointAt(cfg.curveT);
+
+    stations.push({
+      index: idx,
+      diseaseClass,
+      curveT: cfg.curveT,
+      plantPos: cfg.plantPos.clone(),
+      walkStopPos,
+      leafWorldPos,
+      hitMeshes,
+      beaconRing,
+    });
   });
 
-  // Subtle Sunlight Motes / Atmospheric Pollen Particles
-  const particleCount = 65;
+  // Harvest crate accent near front-right corner
+  const crate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.6, 0.28, 0.44),
+    bedFrameMat
+  );
+  crate.position.set(0.65, 0.14, 3.4);
+  crate.castShadow = true;
+  group.add(crate);
+
+  const crateTomatoMat = new THREE.MeshStandardMaterial({
+    color: 0xd94336,
+    roughness: 0.25,
+  });
+  const crateTomatoes: Array<[number, number, number]> = [
+    [0.52, 0.31, 3.35],
+    [0.66, 0.31, 3.45],
+    [0.78, 0.31, 3.36],
+  ];
+  crateTomatoes.forEach(([tx, ty, tz]) => {
+    const t = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 12, 12),
+      crateTomatoMat
+    );
+    t.position.set(tx, ty, tz);
+    t.castShadow = true;
+    group.add(t);
+  });
+
+  // Sunlight Motes
+  const particleCount = 75;
   const positions = new Float32Array(particleCount * 3);
   for (let i = 0; i < particleCount; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 4.8;
-    positions[i * 3 + 1] = 0.4 + Math.random() * 2.4;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 10.0;
+    positions[i * 3] = (Math.random() - 0.5) * 7.4;
+    positions[i * 3 + 1] = 0.4 + Math.random() * 2.8;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 9.5;
   }
   const particleGeo = new THREE.BufferGeometry();
   particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const particleMat = new THREE.PointsMaterial({
     color: 0xffffff,
-    size: 0.04,
+    size: 0.045,
     transparent: true,
     opacity: 0.65,
   });
   const dustParticles = new THREE.Points(particleGeo, particleMat);
   group.add(dustParticles);
 
-  const heroLeafWorldAnchor = new THREE.Vector3(
-    heroPlantWorldPos.x + 0.44,
-    heroPlantWorldPos.y + 0.98,
-    heroPlantWorldPos.z
-  );
-
   return {
     group,
+    trailCurve,
+    stations,
     swayingPlants,
     dustParticles,
-    heroLeafTarget,
-    heroLeafWorldAnchor,
   };
 }
