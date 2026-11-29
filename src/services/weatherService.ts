@@ -1,0 +1,259 @@
+import type { WeatherForecastPoint, WeatherSnapshot } from '@/types/domain';
+
+const DEFAULT_LAT = Number(import.meta.env.VITE_DEFAULT_LAT ?? -6.8117);
+const DEFAULT_LON = Number(import.meta.env.VITE_DEFAULT_LON ?? 107.6175);
+const DEFAULT_LOCATION_NAME =
+  import.meta.env.VITE_DEFAULT_LOCATION_NAME ?? 'Lembang, Jawa Barat';
+export const DEFAULT_BMKG_ADM4 =
+  import.meta.env.VITE_DEFAULT_BMKG_ADM4 ?? '32.17.01.2001';
+
+interface OpenMeteoResponse {
+  current?: {
+    time: string;
+    temperature_2m: number;
+    relative_humidity_2m: number;
+    precipitation: number;
+    wind_speed_10m: number;
+    weather_code: number;
+  };
+  hourly?: {
+    time: string[];
+    temperature_2m: number[];
+    relative_humidity_2m: number[];
+    precipitation: number[];
+  };
+}
+
+interface BmkgCuacaEntry {
+  local_datetime?: string;
+  utc_datetime?: string;
+  t?: number;
+  hu?: number;
+  ws?: number;
+  tp?: number;
+  weather_desc?: string;
+}
+
+interface BmkgResponse {
+  lokasi?: {
+    desa?: string;
+    kecamatan?: string;
+    kotkab?: string;
+    provinsi?: string;
+    lat?: number;
+    lon?: number;
+  };
+  data?: Array<{
+    lokasi?: {
+      desa?: string;
+      kecamatan?: string;
+      kotkab?: string;
+      lat?: number;
+      lon?: number;
+    };
+    cuaca?: BmkgCuacaEntry[][];
+  }>;
+}
+
+function mapWmoCodeToIndonesian(code: number): string {
+  if (code === 0) return 'Cerah';
+  if (code <= 3) return 'Cerah Berawan';
+  if (code === 45 || code === 48) return 'Berkabut';
+  if (code >= 51 && code <= 57) return 'Gerimis';
+  if (code >= 61 && code <= 67) return 'Hujan';
+  if (code >= 80 && code <= 82) return 'Hujan Lokal';
+  if (code >= 95) return 'Hujan Petir';
+  return 'Berawan';
+}
+
+export async function fetchOpenMeteoWeather(
+  latitude = DEFAULT_LAT,
+  longitude = DEFAULT_LON,
+  locationName = DEFAULT_LOCATION_NAME
+): Promise<WeatherSnapshot> {
+  const url = new URL('https://api.open-meteo.com/v1/forecast');
+  url.searchParams.set('latitude', String(latitude));
+  url.searchParams.set('longitude', String(longitude));
+  url.searchParams.set(
+    'current',
+    'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code'
+  );
+  url.searchParams.set(
+    'hourly',
+    'temperature_2m,relative_humidity_2m,precipitation'
+  );
+  url.searchParams.set('forecast_days', '2');
+  url.searchParams.set('timezone', 'Asia/Jakarta');
+
+  const response = await fetch(url.toString());
+  if (!response.ok) {
+    throw new Error(`Open-Meteo API gagal (${response.status})`);
+  }
+
+  const data = (await response.json()) as OpenMeteoResponse;
+  if (!data.current) {
+    throw new Error('Data cuaca saat ini tidak tersedia dari Open-Meteo.');
+  }
+
+  const hourlyForecast: WeatherForecastPoint[] = [];
+  if (data.hourly && data.hourly.time.length > 0) {
+    const nowMs = Date.now();
+    for (
+      let i = 0;
+      i < data.hourly.time.length && hourlyForecast.length < 24;
+      i++
+    ) {
+      const timeStr = data.hourly.time[i];
+      if (!timeStr) continue;
+      if (new Date(timeStr).getTime() >= nowMs - 3600_000) {
+        hourlyForecast.push({
+          time: timeStr,
+          temperatureC: data.hourly.temperature_2m[i] ?? 0,
+          relativeHumidity: data.hourly.relative_humidity_2m[i] ?? 0,
+          precipitationMm: data.hourly.precipitation[i] ?? 0,
+          dataType: 'forecast',
+        });
+      }
+    }
+  }
+
+  return {
+    locationName,
+    latitude,
+    longitude,
+    current: {
+      temperatureC: data.current.temperature_2m,
+      relativeHumidity: data.current.relative_humidity_2m,
+      precipitationMm: data.current.precipitation,
+      windSpeedKmh: data.current.wind_speed_10m,
+      conditionLabel: mapWmoCodeToIndonesian(data.current.weather_code),
+      observedAt: data.current.time,
+      source: 'Open-Meteo',
+      dataType: 'current_observation',
+    },
+    hourlyForecast,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+export async function fetchBmkgWeather(
+  adm4Code = DEFAULT_BMKG_ADM4
+): Promise<WeatherSnapshot> {
+  const cleanCode = adm4Code.trim();
+  if (!/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test(cleanCode)) {
+    throw new Error(
+      'Format kode wilayah ADM4 BMKG harus seperti 32.17.01.2001.'
+    );
+  }
+
+  const response = await fetch(
+    `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${encodeURIComponent(cleanCode)}`
+  );
+  if (!response.ok) {
+    throw new Error(`BMKG Open Data gagal (${response.status}).`);
+  }
+
+  const json = (await response.json()) as BmkgResponse;
+  const firstData = json.data?.[0];
+  const entries = (firstData?.cuaca ?? []).flat();
+  const firstEntry = entries[0];
+
+  if (!firstEntry || typeof firstEntry.t !== 'number') {
+    throw new Error('Respons BMKG tidak memiliki data prakiraan yang valid.');
+  }
+
+  const loc = firstData?.lokasi ?? json.lokasi;
+  const locationParts = [loc?.desa, loc?.kecamatan, loc?.kotkab].filter(Boolean);
+  const locationName =
+    locationParts.length > 0 ? locationParts.join(', ') : `ADM4 ${cleanCode}`;
+
+  const hourlyForecast: WeatherForecastPoint[] = entries.slice(0, 24).map((e) => ({
+    time: e.local_datetime ?? e.utc_datetime ?? new Date().toISOString(),
+    temperatureC: e.t ?? 0,
+    relativeHumidity: e.hu ?? 0,
+    precipitationMm: e.tp ?? 0,
+    dataType: 'forecast',
+  }));
+
+  return {
+    locationName,
+    latitude: loc?.lat ?? DEFAULT_LAT,
+    longitude: loc?.lon ?? DEFAULT_LON,
+    current: {
+      temperatureC: firstEntry.t,
+      relativeHumidity: firstEntry.hu ?? 0,
+      precipitationMm: firstEntry.tp ?? 0,
+      windSpeedKmh: firstEntry.ws ?? 0,
+      conditionLabel: firstEntry.weather_desc ?? 'Prakiraan BMKG',
+      observedAt:
+        firstEntry.local_datetime ??
+        firstEntry.utc_datetime ??
+        new Date().toISOString(),
+      source: 'BMKG Open Data',
+      dataType: 'current_observation',
+    },
+    hourlyForecast,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+export interface AgronomicRiskAssessment {
+  level: 'rendah' | 'sedang' | 'tinggi';
+  summary: string;
+  factors: string[];
+}
+
+export function assessEnvironmentalDiseaseRisk(
+  tempC: number,
+  humidity: number,
+  precipitationMm: number
+): AgronomicRiskAssessment {
+  const factors: string[] = [];
+
+  if (humidity >= 85) {
+    factors.push(
+      `Kelembapan tinggi (${humidity}%) mendukung perkembangan spora jamur (Late Blight / Leaf Mold).`
+    );
+  } else if (humidity >= 75) {
+    factors.push(
+      `Kelembapan cukup lembap (${humidity}%), perlu pemantauan sirkulasi udara tajuk.`
+    );
+  }
+
+  if (tempC >= 15 && tempC <= 23 && humidity >= 80) {
+    factors.push(
+      `Suhu sejuk (${tempC}°C) dengan kelembapan tinggi merupakan kondisi rentan untuk Phytophthora infestans.`
+    );
+  } else if (tempC >= 24 && tempC <= 30 && humidity >= 75) {
+    factors.push(
+      `Suhu hangat (${tempC}°C) dan lembap berpotensi memicu Early Blight atau Target Spot.`
+    );
+  }
+
+  if (precipitationMm > 0) {
+    factors.push(
+      `Terdapat curah hujan (${precipitationMm} mm) yang dapat memercikkan spora dari tanah ke daun bawah.`
+    );
+  }
+
+  if (factors.length === 0) {
+    return {
+      level: 'rendah',
+      summary:
+        'Kondisi cuaca saat ini relatif kurang mendukung perkembangan cepat penyakit jamur daun.',
+      factors: [
+        `Suhu ${tempC}°C dan kelembapan ${humidity}% berada pada rentang yang lebih stabil.`,
+      ],
+    };
+  }
+
+  return {
+    level:
+      humidity >= 85 || (precipitationMm > 1 && humidity >= 75)
+        ? 'tinggi'
+        : 'sedang',
+    summary:
+      'Indikator lingkungan menunjukkan kewaspadaan penyakit daun. Data cuaca bukan diagnosis pasti — periksa kondisi daun secara langsung.',
+    factors,
+  };
+}

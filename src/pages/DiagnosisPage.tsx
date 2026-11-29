@@ -1,0 +1,566 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Upload,
+  Camera,
+  Cpu,
+  AlertTriangle,
+  CheckCircle2,
+  Trash2,
+  RefreshCw,
+  Save,
+} from 'lucide-react';
+import { AppShell } from '@/components/layout/AppShell';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Alert } from '@/components/ui/Alert';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  loadOnnxModel,
+  runTomatoLeafInference,
+  type ModelAvailabilityState,
+} from '@/services/ai/onnxService';
+import { checkImageQuality } from '@/services/ai/preprocessing';
+import { saveDiagnosisRecord } from '@/services/diagnosisService';
+import { listFarms } from '@/services/farmService';
+import type { Farm, InferenceResult } from '@/types/domain';
+import { DISEASE_GUIDES } from '@/data/diseases';
+import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
+
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export function DiagnosisPage() {
+  const { user, isConfigured } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  const [modelState, setModelState] = useState<ModelAvailabilityState>({
+    status: 'loading',
+  });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [imageDimensions, setImageDimensions] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [qualityWarnings, setQualityWarnings] = useState<string[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isRunningInference, setIsRunningInference] = useState(false);
+  const [inferenceError, setInferenceError] = useState<string | null>(null);
+  const [result, setResult] = useState<InferenceResult | null>(null);
+
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
+  const [notes, setNotes] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const initModel = () => {
+    setModelState({ status: 'loading' });
+    loadOnnxModel()
+      .then(({ backend, metadata }) => {
+        setModelState({ status: 'ready', backend, metadata });
+      })
+      .catch((err) => {
+        setModelState({
+          status: 'unavailable',
+          reason:
+            err instanceof Error
+              ? err.message
+              : 'Model ONNX belum tersedia di server.',
+        });
+      });
+  };
+
+  useEffect(() => {
+    initModel();
+  }, []);
+
+  useEffect(() => {
+    if (!user || !isConfigured) return;
+    listFarms()
+      .then((data) => setFarms(data))
+      .catch(() => {});
+  }, [user, isConfigured]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleSelectedFile = (file: File) => {
+    setFileError(null);
+    setInferenceError(null);
+    setSaveMessage(null);
+    setSaveError(null);
+    setResult(null);
+    setQualityWarnings([]);
+
+    if (!ACCEPTED_MIME_TYPES.includes(file.type)) {
+      setFileError(
+        'Format file tidak didukung. Gunakan foto berformat JPEG, PNG, atau WebP.'
+      );
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setFileError(
+        'Ukuran file melebihi batas 10 MB. Silakan pilih gambar yang lebih kecil.'
+      );
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const qc = checkImageQuality(img);
+      setQualityWarnings(qc.warnings);
+      if (!qc.isValid) {
+        URL.revokeObjectURL(objectUrl);
+        setFileError(
+          `Resolusi gambar terlalu kecil (${qc.width}×${qc.height} px). Minimal 64×64 px.`
+        );
+        return;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(objectUrl);
+      setSelectedFile(file);
+      setImageDimensions({ width: qc.width, height: qc.height });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setFileError('Berkas gambar rusak atau tidak dapat dibaca.');
+    };
+    img.src = objectUrl;
+  };
+
+  const onFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleSelectedFile(file);
+    e.target.value = '';
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleSelectedFile(file);
+  };
+
+  const handleAnalyze = async () => {
+    if (!previewUrl || modelState.status !== 'ready') return;
+
+    setIsRunningInference(true);
+    setInferenceError(null);
+    setSaveMessage(null);
+    setSaveError(null);
+    setResult(null);
+
+    try {
+      const img = new Image();
+      img.src = previewUrl;
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Gagal memuat pratinjau gambar.'));
+      });
+
+      const inferenceResult = await runTomatoLeafInference(img);
+      setResult(inferenceResult);
+    } catch (err) {
+      setInferenceError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menjalankan inferensi ONNX Runtime Web.'
+      );
+    } finally {
+      setIsRunningInference(false);
+    }
+  };
+
+  const handleSaveDiagnosis = async () => {
+    if (!result || !user || !isConfigured) return;
+    setIsSaving(true);
+    setSaveError(null);
+    setSaveMessage(null);
+    try {
+      await saveDiagnosisRecord({
+        result,
+        farmId: selectedFarmId || null,
+        notes,
+        imageFile: selectedFile,
+        imageDimensions,
+      });
+      setSaveMessage(
+        'Hasil diagnosis dan foto daun berhasil disimpan ke Supabase.'
+      );
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Gagal menyimpan hasil diagnosis.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setSelectedFile(null);
+    setImageDimensions(null);
+    setFileError(null);
+    setQualityWarnings([]);
+    setInferenceError(null);
+    setSaveMessage(null);
+    setSaveError(null);
+    setResult(null);
+  };
+
+  const guide = result ? DISEASE_GUIDES[result.predictedClass] : null;
+
+  return (
+    <AppShell
+      title="AI Diagnosis Daun Tomat"
+      subtitle="Skrining visual daun tomat langsung di browser menggunakan MobileNetV3Small (ONNX)."
+      headerRight={
+        <div className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D]">
+          <Cpu className="h-3.5 w-3.5 text-[#174C38]" />
+          <span>
+            {modelState.status === 'ready'
+              ? `Model Siap (${modelState.backend.toUpperCase()})`
+              : modelState.status === 'loading'
+                ? 'Memeriksa Model...'
+                : 'AI Model Not Available'}
+          </span>
+        </div>
+      }
+    >
+      {modelState.status === 'unavailable' && (
+        <Alert tone="warning" title="AI Model Not Available" className="mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p>
+              Model ONNX terlatih belum terpasang ({modelState.reason}). Tidak
+              ada prediksi buatan yang ditampilkan.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full bg-white shrink-0"
+              onClick={initModel}
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+            >
+              Periksa Ulang
+            </Button>
+          </div>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Card className="lg:col-span-6">
+          <CardHeader
+            title="1. Foto Daun Tomat"
+            description="Pastikan pencahayaan cukup dan fokus pada satu helai daun."
+          />
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={onFileChange}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={onFileChange}
+          />
+
+          {!previewUrl ? (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={onDrop}
+              className={`flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-14 text-center transition-colors ${
+                isDragging
+                  ? 'border-[#174C38] bg-[#174C38]/5'
+                  : 'border-[#D7DDD2] bg-[#F6F7F4]'
+              }`}
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#174C38] shadow-xs">
+                <Upload className="h-5 w-5" />
+              </div>
+              <p className="mt-4 text-sm font-semibold text-[#18231D]">
+                Tarik & lepas foto daun di sini
+              </p>
+              <p className="mt-1 text-xs text-[#718078]">
+                JPEG, PNG, atau WebP · Maksimal 10 MB
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <Button
+                  size="sm"
+                  className="rounded-full px-5"
+                  onClick={() => fileInputRef.current?.click()}
+                  leftIcon={<Upload className="h-4 w-4" />}
+                >
+                  Pilih Foto
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full bg-white px-5"
+                  onClick={() => cameraInputRef.current?.click()}
+                  leftIcon={<Camera className="h-4 w-4" />}
+                >
+                  Kamera
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="overflow-hidden rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]">
+                <img
+                  src={previewUrl}
+                  alt="Pratinjau daun tomat"
+                  className="max-h-80 w-full object-contain"
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-[#718078]">
+                <span className="truncate font-medium text-[#18231D]">
+                  {selectedFile?.name}
+                  {imageDimensions
+                    ? ` (${imageDimensions.width}×${imageDimensions.height})`
+                    : ''}
+                </span>
+                <button
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-1 text-[#D65B58] hover:underline cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Ganti Foto
+                </button>
+              </div>
+
+              {qualityWarnings.map((w, idx) => (
+                <Alert key={idx} tone="warning">
+                  {w}
+                </Alert>
+              ))}
+
+              <Button
+                size="lg"
+                className="w-full rounded-full"
+                onClick={handleAnalyze}
+                isLoading={isRunningInference}
+                disabled={modelState.status !== 'ready'}
+                leftIcon={<Cpu className="h-4 w-4" />}
+              >
+                {modelState.status === 'ready'
+                  ? 'Analisis Daun Sekarang'
+                  : 'Menunggu Model AI Tersedia'}
+              </Button>
+            </div>
+          )}
+
+          {fileError && (
+            <Alert tone="danger" className="mt-4">
+              {fileError}
+            </Alert>
+          )}
+          {inferenceError && (
+            <Alert tone="danger" className="mt-4">
+              {inferenceError}
+            </Alert>
+          )}
+        </Card>
+
+        <Card className="lg:col-span-6">
+          <CardHeader
+            title="2. Hasil Skrining AI"
+            description="Kelas prediksi, skor keyakinan, dan opsi penyimpanan ke riwayat."
+          />
+
+          {!result ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F6F7F4] px-6 py-16 text-center">
+              <Cpu className="h-8 w-8 text-[#9AA49D]" />
+              <p className="mt-3 text-sm font-medium text-[#18231D]">
+                Belum Ada Hasil Analisis
+              </p>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#718078]">
+                {modelState.status === 'unavailable'
+                  ? 'Inferensi dinonaktifkan hingga berkas model ONNX tersedia.'
+                  : 'Unggah foto daun tomat lalu tekan tombol analisis.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div className="rounded-2xl bg-[#F6F7F4] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-[#718078]">
+                      Prediksi Teratas
+                    </p>
+                    <h4 className="mt-1 text-xl font-semibold text-[#18231D]">
+                      {guide?.indonesianName ?? result.predictedClass}
+                    </h4>
+                    <p className="text-xs text-[#718078]">
+                      Kelas: <strong>{result.predictedClass}</strong>
+                    </p>
+                  </div>
+                  <Badge
+                    tone={
+                      result.isUncertain
+                        ? 'warning'
+                        : result.predictedClass === 'Healthy'
+                          ? 'healthy'
+                          : 'danger'
+                    }
+                  >
+                    {formatConfidencePercent(result.confidence)}
+                  </Badge>
+                </div>
+
+                {result.isUncertain && (
+                  <Alert tone="warning" className="mt-3">
+                    <div className="flex items-start gap-1.5">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>
+                        Keyakinan model rendah. Gambar mungkin kurang jelas atau
+                        di luar kategori yang dikenali.
+                      </span>
+                    </div>
+                  </Alert>
+                )}
+
+                <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#718078]">
+                  <span>Versi: {result.modelVersion}</span>
+                  <span>·</span>
+                  <span>Runtime: {result.backend.toUpperCase()}</span>
+                  <span>·</span>
+                  <span>Durasi: {result.inferenceDurationMs} ms</span>
+                  <span>·</span>
+                  <span>{formatIndonesianDate(result.timestamp)}</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2.5 text-xs font-semibold text-[#18231D]">
+                  Distribusi Probabilitas 6 Kelas
+                </p>
+                <div className="space-y-2">
+                  {result.probabilities.map((item) => (
+                    <div key={item.label} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-medium text-[#18231D]">
+                          {item.label}
+                        </span>
+                        <span className="text-[#718078] tabular-nums">
+                          {formatConfidencePercent(item.probability)}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFF1EC]">
+                        <div
+                          className="h-full rounded-full bg-[#1D9A5C] transition-all duration-300"
+                          style={{
+                            width: `${Math.round(item.probability * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {guide && (
+                <div className="rounded-2xl border border-[#E6E8E3] p-4 space-y-2">
+                  <p className="text-xs font-semibold text-[#18231D] flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#1D9A5C]" />
+                    Langkah Penanganan Awal
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1 text-xs text-[#718078]">
+                    {guide.management.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Save to Supabase Block */}
+              <div className="rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]/60 p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#18231D]">
+                  Simpan ke Riwayat Kebun
+                </p>
+                {!isConfigured || !user ? (
+                  <p className="text-xs text-[#718078]">
+                    <Link to="/login" className="font-semibold text-[#174C38] underline">
+                      Masuk ke akun Supabase
+                    </Link>{' '}
+                    untuk menyimpan hasil diagnosis ini beserta foto daun.
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      <select
+                        aria-label="Pilih Kebun"
+                        value={selectedFarmId}
+                        onChange={(e) => setSelectedFarmId(e.target.value)}
+                        className="h-10 rounded-xl border border-[#E3E7DF] bg-white px-3 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                      >
+                        <option value="">Tanpa Kebun Spesifik</option>
+                        {farms.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Catatan singkat (opsional)"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        className="h-10 rounded-xl border border-[#E3E7DF] bg-white px-3 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:outline-none"
+                      />
+                    </div>
+                    <Button
+                      size="sm"
+                      className="rounded-full px-5"
+                      onClick={handleSaveDiagnosis}
+                      isLoading={isSaving}
+                      leftIcon={<Save className="h-3.5 w-3.5" />}
+                    >
+                      Simpan Diagnosis
+                    </Button>
+                    {saveMessage && <Alert tone="healthy">{saveMessage}</Alert>}
+                    {saveError && <Alert tone="danger">{saveError}</Alert>}
+                  </>
+                )}
+              </div>
+
+              <Alert tone="info">
+                Prediksi AI merupakan hasil skrining awal dan bukan diagnosis
+                pasti. Konsultasikan dengan penyuluh pertanian atau ahli tanaman
+                untuk memastikan kondisi tanaman.
+              </Alert>
+            </div>
+          )}
+        </Card>
+      </div>
+    </AppShell>
+  );
+}

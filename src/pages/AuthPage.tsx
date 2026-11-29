@@ -1,0 +1,224 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '@/components/layout/BrandLogo';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { Alert } from '@/components/ui/Alert';
+import { isSupabaseConfigured, supabase } from '@/services/supabase';
+
+export type AuthMode = 'login' | 'register' | 'forgot';
+
+export function AuthPage({ mode }: { mode: AuthMode }) {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const title =
+    mode === 'login'
+      ? 'Masuk ke PANENPULSE'
+      : mode === 'register'
+        ? 'Daftar Akun Petani'
+        : 'Reset Kata Sandi';
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    if (!supabase || !isSupabaseConfigured) {
+      setErrorMsg(
+        'Layanan autentikasi Supabase belum dikonfigurasi pada environment (.env). Anda tetap dapat menjelajahi fitur publik.'
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (mode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw error;
+        navigate('/dashboard');
+      } else if (mode === 'register') {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: fullName.trim() },
+          },
+        });
+        if (error) throw error;
+        setSuccessMsg(
+          'Pendaftaran berhasil. Silakan periksa email Anda untuk verifikasi akun sebelum masuk.'
+        );
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: `${window.location.origin}/login`,
+          }
+        );
+        if (error) throw error;
+        setSuccessMsg(
+          'Tautan pemulihan kata sandi telah dikirim jika email terdaftar.'
+        );
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Terjadi kesalahan autentikasi.';
+      setErrorMsg(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F7F8F5] px-4 py-10 sm:px-6 flex flex-col items-center justify-center">
+      <div className="w-full max-w-md">
+        <div className="mb-6 flex items-center justify-between">
+          <BrandLogo to="/" />
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#718078] hover:text-[#18231D]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Beranda
+          </Link>
+        </div>
+
+        <Card>
+          <h1 className="font-display text-2xl font-semibold text-[#18231D]">
+            {title}
+          </h1>
+          <p className="mt-1.5 text-sm text-[#718078]">
+            {mode === 'login'
+              ? 'Masuk untuk menyimpan riwayat diagnosis dan mengelola kebun.'
+              : mode === 'register'
+                ? 'Buat akun gratis untuk mencatat kondisi tanaman tomat Anda.'
+                : 'Masukkan email terdaftar untuk menerima tautan reset sandi.'}
+          </p>
+
+          {!isSupabaseConfigured && (
+            <Alert tone="warning" title="Supabase Belum Dikonfigurasi" className="mt-4">
+              Variabel <code>VITE_SUPABASE_URL</code> dan{' '}
+              <code>VITE_SUPABASE_ANON_KEY</code> belum diatur. Fitur akun
+              memerlukan proyek Supabase aktif.
+            </Alert>
+          )}
+
+          {errorMsg && (
+            <Alert tone="danger" className="mt-4">
+              {errorMsg}
+            </Alert>
+          )}
+
+          {successMsg && (
+            <Alert tone="healthy" className="mt-4">
+              {successMsg}
+            </Alert>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            {mode === 'register' && (
+              <Input
+                label="Nama Lengkap"
+                type="text"
+                required
+                placeholder="Contoh: Budi Santoso"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+            )}
+
+            <Input
+              label="Email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="nama@contoh.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+
+            {mode !== 'forgot' && (
+              <Input
+                label="Kata Sandi"
+                type="password"
+                required
+                minLength={6}
+                autoComplete={
+                  mode === 'login' ? 'current-password' : 'new-password'
+                }
+                placeholder="Minimal 6 karakter"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
+
+            <Button
+              type="submit"
+              isLoading={isSubmitting}
+              className="w-full"
+              size="lg"
+            >
+              {mode === 'login'
+                ? 'Masuk'
+                : mode === 'register'
+                  ? 'Daftar Sekarang'
+                  : 'Kirim Tautan Reset'}
+            </Button>
+          </form>
+
+          <div className="mt-6 flex flex-col gap-2 border-t border-[#E3E7DF] pt-4 text-center text-xs text-[#718078]">
+            {mode === 'login' && (
+              <>
+                <Link
+                  to="/forgot-password"
+                  className="font-medium text-[#174C38] hover:underline"
+                >
+                  Lupa kata sandi?
+                </Link>
+                <p>
+                  Belum punya akun?{' '}
+                  <Link
+                    to="/register"
+                    className="font-semibold text-[#174C38] hover:underline"
+                  >
+                    Daftar di sini
+                  </Link>
+                </p>
+              </>
+            )}
+            {mode === 'register' && (
+              <p>
+                Sudah punya akun?{' '}
+                <Link
+                  to="/login"
+                  className="font-semibold text-[#174C38] hover:underline"
+                >
+                  Masuk di sini
+                </Link>
+              </p>
+            )}
+            {mode === 'forgot' && (
+              <Link
+                to="/login"
+                className="font-semibold text-[#174C38] hover:underline"
+              >
+                Kembali ke halaman masuk
+              </Link>
+            )}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

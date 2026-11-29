@@ -1,0 +1,356 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  History,
+  Search,
+  Trash2,
+  ArrowUpRight,
+  ImageOff,
+} from 'lucide-react';
+import { AppShell } from '@/components/layout/AppShell';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Alert } from '@/components/ui/Alert';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  deleteDiagnosisRecord,
+  listDiagnoses,
+} from '@/services/diagnosisService';
+import {
+  TOMATO_DISEASE_CLASSES,
+  type DiagnosisRecord,
+  type TomatoDiseaseClass,
+} from '@/types/domain';
+import { DISEASE_GUIDES } from '@/data/diseases';
+import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
+
+type DateRangeFilter = 'all' | '7d' | '30d';
+
+export function HistoryPage() {
+  const { user, isConfigured } = useAuth();
+  const [records, setRecords] = useState<DiagnosisRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [classFilter, setClassFilter] = useState<'all' | TomatoDiseaseClass>('all');
+  const [dateFilter, setDateFilter] = useState<DateRangeFilter>('all');
+  const [selectedRecord, setSelectedRecord] = useState<DiagnosisRecord | null>(
+    null
+  );
+
+  const fetchHistory = useCallback(async () => {
+    if (!user || !isConfigured) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await listDiagnoses(100);
+      setRecords(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Gagal memuat riwayat diagnosis.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, isConfigured]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  const filtered = useMemo(() => {
+    const now = Date.now();
+    const q = searchQuery.trim().toLowerCase();
+
+    return records.filter((item) => {
+      if (classFilter !== 'all' && item.predictedClass !== classFilter) {
+        return false;
+      }
+      if (dateFilter !== 'all') {
+        const ageDays = (now - new Date(item.createdAt).getTime()) / 86_400_000;
+        if (dateFilter === '7d' && ageDays > 7) return false;
+        if (dateFilter === '30d' && ageDays > 30) return false;
+      }
+      if (q) {
+        const hay = [
+          item.predictedClass,
+          DISEASE_GUIDES[item.predictedClass]?.indonesianName ?? '',
+          item.farmName ?? '',
+          item.notes ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [records, classFilter, dateFilter, searchQuery]);
+
+  const handleDelete = async (record: DiagnosisRecord) => {
+    try {
+      await deleteDiagnosisRecord(record);
+      setRecords((prev) => prev.filter((item) => item.id !== record.id));
+      if (selectedRecord?.id === record.id) setSelectedRecord(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Gagal menghapus catatan diagnosis.'
+      );
+    }
+  };
+
+  return (
+    <AppShell
+      title="Riwayat Diagnosis"
+      subtitle="Rekaman hasil pemindaian daun tomat pribadi yang dilindungi Supabase RLS."
+      headerRight={
+        <Link to="/diagnosis">
+          <Button size="sm" className="h-10 rounded-full px-4">
+            Pindai Daun Baru
+          </Button>
+        </Link>
+      }
+    >
+      {!isConfigured ? (
+        <Alert tone="warning" title="Supabase Belum Dikonfigurasi">
+          Lengkapi variabel environment Supabase untuk mengaktifkan penyimpanan
+          riwayat diagnosis.
+        </Alert>
+      ) : !user ? (
+        <Alert tone="info" title="Masuk untuk Melihat Riwayat">
+          Riwayat diagnosis bersifat privat per akun.{' '}
+          <Link to="/login" className="font-semibold underline">
+            Masuk di sini
+          </Link>{' '}
+          untuk melihat rekaman Anda.
+        </Alert>
+      ) : (
+        <div className="space-y-4">
+          {error && <Alert tone="danger">{error}</Alert>}
+
+          {/* Filter Toolbar */}
+          <Card className="p-4">
+            <div className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-5 relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9AA49D]" />
+                <input
+                  type="search"
+                  placeholder="Cari kelas, kebun, atau catatan..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] pl-10 pr-4 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-4">
+                <select
+                  aria-label="Filter kelas penyakit"
+                  value={classFilter}
+                  onChange={(e) =>
+                    setClassFilter(e.target.value as 'all' | TomatoDiseaseClass)
+                  }
+                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                >
+                  <option value="all">Semua Kelas (6)</option>
+                  {TOMATO_DISEASE_CLASSES.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-3">
+                <select
+                  aria-label="Filter rentang waktu"
+                  value={dateFilter}
+                  onChange={(e) =>
+                    setDateFilter(e.target.value as DateRangeFilter)
+                  }
+                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                >
+                  <option value="all">Semua Tanggal</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                </select>
+              </div>
+            </div>
+          </Card>
+
+          {isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-20" />
+              <Skeleton className="h-20" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <Card>
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <History className="h-10 w-10 text-[#174C38]" />
+                <h3 className="mt-3 text-base font-semibold text-[#18231D]">
+                  {records.length === 0
+                    ? 'Belum Ada Riwayat Tersimpan'
+                    : 'Tidak Ada Data yang Cocok'}
+                </h3>
+                <p className="mt-1 max-w-sm text-xs text-[#718078]">
+                  {records.length === 0
+                    ? 'Hasil AI Diagnosis yang Anda simpan akan muncul secara otomatis di sini.'
+                    : 'Coba ubah filter kelas atau kata kunci pencarian Anda.'}
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((item) => {
+                const guide = DISEASE_GUIDES[item.predictedClass];
+                const tone =
+                  item.isUncertain
+                    ? 'warning'
+                    : item.predictedClass === 'Healthy'
+                      ? 'healthy'
+                      : 'danger';
+                return (
+                  <Card
+                    key={item.id}
+                    interactive
+                    className="flex flex-col justify-between p-4"
+                  >
+                    <div className="flex gap-3">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#F6F7F4] flex items-center justify-center">
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.predictedClass}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <ImageOff className="h-5 w-5 text-[#9AA49D]" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge tone={tone}>
+                            {formatConfidencePercent(item.confidence)}
+                          </Badge>
+                          <span className="text-[11px] text-[#9AA49D]">
+                            {item.modelVersion}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 truncate text-sm font-semibold text-[#18231D]">
+                          {guide?.indonesianName ?? item.predictedClass}
+                        </h3>
+                        <p className="truncate text-xs text-[#718078]">
+                          {item.farmName ?? 'Tanpa kebun'} ·{' '}
+                          {formatIndonesianDate(item.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-[#E6E8E3] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRecord(item)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline cursor-pointer"
+                      >
+                        Detail
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item)}
+                        aria-label="Hapus riwayat"
+                        className="inline-flex items-center gap-1 text-xs text-[#718078] hover:text-[#D65B58] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus
+                      </button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      <ResponsiveModal
+        open={Boolean(selectedRecord)}
+        onClose={() => setSelectedRecord(null)}
+        title={
+          selectedRecord
+            ? (DISEASE_GUIDES[selectedRecord.predictedClass]?.indonesianName ??
+              selectedRecord.predictedClass)
+            : ''
+        }
+        subtitle={
+          selectedRecord
+            ? `${selectedRecord.farmName ?? 'Tanpa kebun'} · ${formatIndonesianDate(selectedRecord.createdAt)}`
+            : undefined
+        }
+      >
+        {selectedRecord && (
+          <div className="space-y-4">
+            {selectedRecord.imageUrl && (
+              <div className="overflow-hidden rounded-2xl bg-[#F6F7F4]">
+                <img
+                  src={selectedRecord.imageUrl}
+                  alt={selectedRecord.predictedClass}
+                  className="max-h-64 w-full object-contain"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-2xl bg-[#F6F7F4] p-3">
+                <p className="text-[#718078]">Kelas Prediksi</p>
+                <p className="mt-0.5 font-semibold text-[#18231D]">
+                  {selectedRecord.predictedClass}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#F6F7F4] p-3">
+                <p className="text-[#718078]">Keyakinan Model</p>
+                <p className="mt-0.5 font-semibold text-[#18231D]">
+                  {formatConfidencePercent(selectedRecord.confidence)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#F6F7F4] p-3">
+                <p className="text-[#718078]">Versi Model</p>
+                <p className="mt-0.5 font-semibold text-[#18231D]">
+                  {selectedRecord.modelVersion}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#F6F7F4] p-3">
+                <p className="text-[#718078]">Durasi Inferensi</p>
+                <p className="mt-0.5 font-semibold text-[#18231D]">
+                  {selectedRecord.inferenceDurationMs ?? '—'} ms
+                </p>
+              </div>
+            </div>
+
+            {selectedRecord.notes && (
+              <div className="rounded-2xl border border-[#E6E8E3] p-3 text-xs text-[#718078]">
+                <p className="font-semibold text-[#18231D] mb-1">Catatan</p>
+                {selectedRecord.notes}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="danger"
+                size="sm"
+                className="rounded-full"
+                onClick={() => handleDelete(selectedRecord)}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+              >
+                Hapus Catatan
+              </Button>
+            </div>
+          </div>
+        )}
+      </ResponsiveModal>
+    </AppShell>
+  );
+}
