@@ -25,9 +25,10 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
+          gsap: ['gsap'],
+          motion: ['framer-motion'],
           charts: ['recharts'],
           supabase: ['@supabase/supabase-js'],
-          motion: ['framer-motion', 'gsap'],
           three: ['three'],
         },
       },

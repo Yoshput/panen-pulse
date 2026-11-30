@@ -1,50 +1,78 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
+import gsap from 'gsap';
 import { cn } from '@/lib/utils';
+
+const BRAND_LOGO_SRC = '/images/logos/logo-p-daun-minimalis.png';
 
 export function BrandLogo({
   to = '/',
   compact = false,
+  inverted = false,
   className,
 }: {
   to?: string;
   compact?: boolean;
+  inverted?: boolean;
   className?: string;
 }) {
+  const badgeRef = useRef<HTMLDivElement>(null);
+
+  const handleHover = () => {
+    const el = badgeRef.current;
+    if (!el) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    gsap.killTweensOf(el);
+    gsap.fromTo(
+      el,
+      { scale: 0.92, rotate: -5 },
+      {
+        scale: 1,
+        rotate: 0,
+        duration: 0.65,
+        ease: 'elastic.out(1.1, 0.45)',
+      }
+    );
+  };
+
   return (
     <Link
       to={to}
+      onMouseEnter={handleHover}
       className={cn('inline-flex items-center gap-2.5 group', className)}
     >
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#174C38] text-white shadow-[0_2px_6px_rgba(23,76,56,0.22)] transition-transform duration-200 group-hover:scale-[1.03]">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M19 4C11.5 4 6 9.2 6 16.5C6 18.2 6.4 19.6 7 20.5C8 19.2 10 17.5 13 17.5C17.5 17.5 20 14 20 8.5V4H19Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M4 13H8.5L10.5 9.5L13 15L15 12H18.5"
-            stroke="#B8E986"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+      <div
+        ref={badgeRef}
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center"
+      >
+        <img
+          src={BRAND_LOGO_SRC}
+          alt="Logo PANENPULSE"
+          decoding="async"
+          className="h-full w-full object-contain select-none"
+          draggable={false}
+        />
       </div>
       {!compact && (
         <div className="flex flex-col leading-none">
-          <span className="font-display text-base font-bold tracking-tight text-[#18231D]">
+          <span
+            className={cn(
+              'font-display text-base font-bold tracking-tight',
+              inverted ? 'text-white' : 'text-[#18231D]'
+            )}
+          >
             PANENPULSE
           </span>
-          <span className="text-[10px] font-medium tracking-wide text-[#718078]">
+          <span
+            className={cn(
+              'text-[10px] font-medium tracking-wide',
+              inverted ? 'text-white/65' : 'text-[#718078]'
+            )}
+          >
             Grow Smarter. Harvest Better.
           </span>
         </div>

@@ -2,8 +2,8 @@ import { useEffect, type RefObject } from 'react';
 import gsap from 'gsap';
 
 /**
- * Animates elements matching `[data-bento]` smoothly on mount while honoring
- * `prefers-reduced-motion`.
+ * Animates elements matching `[data-bento]` and `[data-bar]` smoothly on mount
+ * using GSAP expo easing while honoring `prefers-reduced-motion`.
  */
 export function useBentoReveal(containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -20,13 +20,14 @@ export function useBentoReveal(containerRef: RefObject<HTMLElement | null>) {
       if (items.length > 0) {
         gsap.fromTo(
           items,
-          { opacity: 0, y: 12 },
+          { opacity: 0, y: 18, scale: 0.985 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.42,
-            stagger: 0.05,
-            ease: 'power2.out',
+            scale: 1,
+            duration: 0.58,
+            stagger: 0.045,
+            ease: 'expo.out',
             clearProps: 'transform',
           }
         );
@@ -39,9 +40,9 @@ export function useBentoReveal(containerRef: RefObject<HTMLElement | null>) {
           { scaleY: 0, transformOrigin: 'bottom center' },
           {
             scaleY: 1,
-            duration: 0.45,
-            stagger: 0.02,
-            ease: 'power2.out',
+            duration: 0.6,
+            stagger: 0.025,
+            ease: 'expo.out',
             clearProps: 'transform',
           }
         );

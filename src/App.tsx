@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -5,19 +6,41 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AuthProvider } from '@/hooks/AuthProvider';
-import { PersistentAppChrome } from '@/components/layout/AppShell';
 import { LandingPage } from '@/pages/LandingPage';
-import { AuthPage } from '@/pages/AuthPage';
-import { DashboardPage } from '@/pages/DashboardPage';
-import { DiagnosisPage } from '@/pages/DiagnosisPage';
-import { DiseasesPage } from '@/pages/DiseasesPage';
-import { WeatherPage } from '@/pages/WeatherPage';
-import { FarmsPage } from '@/pages/FarmsPage';
-import { HistoryPage } from '@/pages/HistoryPage';
-import { InsightsPage } from '@/pages/InsightsPage';
-import { SettingsPage } from '@/pages/SettingsPage';
+
+const PersistentAppChrome = lazy(() =>
+  import('@/components/layout/AppShell').then((m) => ({
+    default: m.PersistentAppChrome,
+  }))
+);
+const AuthPage = lazy(() =>
+  import('@/pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const DashboardPage = lazy(() =>
+  import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const DiagnosisPage = lazy(() =>
+  import('@/pages/DiagnosisPage').then((m) => ({ default: m.DiagnosisPage }))
+);
+const DiseasesPage = lazy(() =>
+  import('@/pages/DiseasesPage').then((m) => ({ default: m.DiseasesPage }))
+);
+const WeatherPage = lazy(() =>
+  import('@/pages/WeatherPage').then((m) => ({ default: m.WeatherPage }))
+);
+const FarmsPage = lazy(() =>
+  import('@/pages/FarmsPage').then((m) => ({ default: m.FarmsPage }))
+);
+const HistoryPage = lazy(() =>
+  import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
+const InsightsPage = lazy(() =>
+  import('@/pages/InsightsPage').then((m) => ({ default: m.InsightsPage }))
+);
+const SettingsPage = lazy(() =>
+  import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
 
 const CHROME_PREFIXES = [
   '/dashboard',
@@ -30,7 +53,15 @@ const CHROME_PREFIXES = [
   '/settings',
 ];
 
-function AnimatedRoutes() {
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center bg-[#F3F4F1]">
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#174C38] border-t-transparent" />
+    </div>
+  );
+}
+
+function AppRoutes() {
   const location = useLocation();
   const isChromeRoute = CHROME_PREFIXES.some(
     (prefix) =>
@@ -40,39 +71,25 @@ function AnimatedRoutes() {
 
   if (!isChromeRoute) {
     return (
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <Routes location={location}>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<AuthPage mode="login" />} />
-            <Route path="/register" element={<AuthPage mode="register" />} />
-            <Route
-              path="/forgot-password"
-              element={<AuthPage mode="forgot" />}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </motion.div>
-      </AnimatePresence>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes location={location}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route
+            path="/forgot-password"
+            element={<AuthPage mode="forgot" />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   return (
-    <PersistentAppChrome>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        >
+    <Suspense fallback={<RouteFallback />}>
+      <PersistentAppChrome>
+        <Suspense fallback={<RouteFallback />}>
           <Routes location={location}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/diagnosis" element={<DiagnosisPage />} />
@@ -83,21 +100,19 @@ function AnimatedRoutes() {
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>
-        </motion.div>
-      </AnimatePresence>
-    </PersistentAppChrome>
+        </Suspense>
+      </PersistentAppChrome>
+    </Suspense>
   );
 }
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <BrowserRouter>
-          <AnimatedRoutes />
-        </BrowserRouter>
-      </AuthProvider>
-    </MotionConfig>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

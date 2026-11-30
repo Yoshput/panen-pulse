@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import gsap from 'gsap';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Maximize2,
   Minimize2,
   RotateCcw,
   ArrowUpRight,
+  ArrowDown,
   Compass,
   CloudRain,
   Sun,
@@ -83,10 +86,22 @@ function findNearestCurveT(
 
 export function TomatoFarm3DScene({
   allowFullscreen = true,
+  inlineFullscreen = false,
+  active = true,
+  continueHref,
+  className,
 }: {
   allowFullscreen?: boolean;
+  inlineFullscreen?: boolean;
+  active?: boolean;
+  continueHref?: string;
+  className?: string;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const inlineFullscreenRef = useRef<boolean>(inlineFullscreen);
+  inlineFullscreenRef.current = inlineFullscreen;
+  const activeRef = useRef<boolean>(active || false);
+  const syncLoopRef = useRef<(() => void) | null>(null);
 
   const modeRef = useRef<TourControlMode>('auto');
   const atmosphereRef = useRef<AtmosphereMode>('live-weather');
@@ -114,6 +129,11 @@ export function TomatoFarm3DScene({
   const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('live-weather');
   const [povMode, setPovMode] = useState<'phone' | 'external'>('phone');
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    activeRef.current = active || isFullscreen;
+    syncLoopRef.current?.();
+  }, [active, isFullscreen]);
   const [showAnalog, setShowAnalog] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : true
   );
@@ -312,7 +332,8 @@ export function TomatoFarm3DScene({
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const maxDpr = inlineFullscreenRef.current ? 1.35 : 1.6;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(
       container.clientWidth,
       Math.max(1, container.clientHeight),
@@ -322,39 +343,47 @@ export function TomatoFarm3DScene({
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const sunnyBg = new THREE.Color(0xf1f3ee);
-    const rainyBg = new THREE.Color(0xe1e7e3);
-    scene.background = sunnyBg.clone();
-    scene.fog = new THREE.Fog(0xf1f3ee, 10.5, 23);
+    const sunnyHorizon = new THREE.Color(0xd8ead6);
+    const rainyHorizon = new THREE.Color(0xc2cecc);
+    scene.background = sunnyHorizon.clone();
+    scene.fog = new THREE.Fog(0xd8ead6, 24, 58);
+
+    // Precomputed PBR environment reflection map for glossy tomatoes, waxy leaves & steel
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.42;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(
       44,
       container.clientWidth / Math.max(1, container.clientHeight),
-      0.06,
-      60
+      0.08,
+      90
     );
     camera.position.set(4.5, 2.5, 4.5);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
+    controls.enableZoom = !inlineFullscreenRef.current;
     controls.minDistance = 1.15;
-    controls.maxDistance = 10.5;
-    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.maxDistance = 11.5;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc8d2c3, 1.08);
+    const hemiLight = new THREE.HemisphereLight(0xeef7ff, 0x4f6d44, 0.95);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff8ec, 1.48);
+    const sunLight = new THREE.DirectionalLight(0xfff4dc, 1.55);
     sunLight.position.set(5, 8, 4);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.mapSize.set(512, 512);
     sunLight.shadow.camera.near = 0.5;
     sunLight.shadow.camera.far = 24;
     sunLight.shadow.camera.left = -7;
@@ -385,12 +414,19 @@ export function TomatoFarm3DScene({
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     };
 
+    let lastHoverCheck = 0;
     const onPointerMove = (e: PointerEvent) => {
+      if (pointerDownPos) return;
+      const now = performance.now();
+      if (now - lastHoverCheck < 55) return;
+      lastHoverCheck = now;
+
       getNormalizedCoords(e.clientX, e.clientY);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(allHitMeshes, false);
       const hitIdx = hits[0]?.object.userData?.stationIndex;
-      setHoveredStation(typeof hitIdx === 'number' ? hitIdx : null);
+      const nextHovered = typeof hitIdx === 'number' ? hitIdx : null;
+      setHoveredStation((prev) => (prev === nextHovered ? prev : nextHovered));
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -414,6 +450,18 @@ export function TomatoFarm3DScene({
     };
 
     const onWheel = (e: WheelEvent) => {
+      if (inlineFullscreenRef.current && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        userOrbitingRef.current = true;
+        const zoomFactor = e.deltaY > 0 ? 1.08 : 0.92;
+        camera.position
+          .sub(controls.target)
+          .multiplyScalar(zoomFactor)
+          .clampLength(1.15, 10.5)
+          .add(controls.target);
+        return;
+      }
+
       const isHorizontal =
         Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
       if (!isHorizontal) return;
@@ -507,8 +555,12 @@ export function TomatoFarm3DScene({
       });
     };
 
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
+    let isRunning = false;
+    let inViewport = true;
+    let lastRainState: boolean | null = null;
+    const skyMixState = { rainMix: 0 };
+
+    const stepSimulation = () => {
       const dt = Math.min(0.05, clock.getDelta());
       const nowTime = clock.elapsedTime;
       const elapsed = prefersReducedMotion ? 2.5 : nowTime;
@@ -533,6 +585,18 @@ export function TomatoFarm3DScene({
               liveW.current.conditionLabel.toLowerCase().includes('gerimis'))
         );
 
+      if (isRaining !== lastRainState) {
+        lastRainState = isRaining;
+        gsap.to(skyMixState, {
+          rainMix: isRaining ? 1 : 0,
+          duration: 1.2,
+          ease: 'power2.inOut',
+          overwrite: true,
+        });
+      }
+
+      garden.updateSky(skyMixState.rainMix, elapsed);
+
       garden.rainDrops.visible = isRaining;
       if (isRaining) {
         const rainAttr = garden.rainDrops.geometry.getAttribute(
@@ -545,13 +609,17 @@ export function TomatoFarm3DScene({
         }
         rainAttr.needsUpdate = true;
       }
-      const targetBg = isRaining ? rainyBg : sunnyBg;
-      (scene.background as THREE.Color).lerp(targetBg, 0.04);
-      if (scene.fog instanceof THREE.Fog) scene.fog.color.lerp(targetBg, 0.04);
+      if (scene.fog instanceof THREE.Fog) {
+        scene.fog.color.lerpColors(
+          sunnyHorizon,
+          rainyHorizon,
+          skyMixState.rainMix
+        );
+      }
       sunLight.intensity = THREE.MathUtils.lerp(
-        sunLight.intensity,
-        isRaining ? 0.95 : 1.5,
-        0.04
+        1.55,
+        0.88,
+        skyMixState.rainMix
       );
 
       // Gentle plant sway & clickable station rings
@@ -947,17 +1015,58 @@ export function TomatoFarm3DScene({
       renderer.render(scene, camera);
     };
 
-    animate();
+    const animate = () => {
+      if (!isRunning) return;
+      frameId = requestAnimationFrame(animate);
+      stepSimulation();
+    };
+
+    const syncLoop = () => {
+      const shouldRun =
+        activeRef.current && inViewport && !document.hidden;
+      if (shouldRun && !isRunning) {
+        isRunning = true;
+        clock.getDelta();
+        frameId = requestAnimationFrame(animate);
+      } else if (!shouldRun && isRunning) {
+        isRunning = false;
+        cancelAnimationFrame(frameId);
+      }
+    };
+    syncLoopRef.current = syncLoop;
+
+    // Render 1 initial warm-up frame so shaders & initial buffer are ready without continuous GPU load
+    stepSimulation();
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inViewport = entries[0]?.isIntersecting ?? true;
+        syncLoop();
+      },
+      { threshold: 0.01 }
+    );
+    io.observe(container);
+
+    const onVisibilityChange = () => syncLoop();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    syncLoop();
 
     return () => {
+      isRunning = false;
+      syncLoopRef.current = null;
       cancelAnimationFrame(frameId);
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('wheel', onWheel);
       controls.removeEventListener('start', onControlStart);
+      gsap.killTweensOf(skyMixState);
       controls.dispose();
+      envTarget.dispose();
       garden.dispose();
       farmer.dispose();
       renderer.dispose();
@@ -969,7 +1078,15 @@ export function TomatoFarm3DScene({
 
   if (webglUnsupported) {
     return (
-      <div className="relative h-[370px] sm:h-[450px] w-full overflow-hidden rounded-[18px] bg-[#F6F7F4]">
+      <div
+        className={cn(
+          'relative w-full overflow-hidden bg-[#F6F7F4]',
+          inlineFullscreen
+            ? 'h-full rounded-none'
+            : 'h-[370px] sm:h-[450px] rounded-[18px]',
+          className
+        )}
+      >
         <img
           src="/images/tomato-greenhouse.jpg"
           alt="Kebun tomat PANENPULSE"
@@ -993,7 +1110,10 @@ export function TomatoFarm3DScene({
         'relative overflow-hidden bg-[#F1F3EE] transition-all duration-200',
         isFullscreen
           ? 'fixed inset-0 z-50 h-screen w-screen rounded-none'
-          : 'h-[390px] sm:h-[470px] w-full rounded-[18px]'
+          : inlineFullscreen
+            ? 'h-full w-full rounded-none'
+            : 'h-[390px] sm:h-[470px] w-full rounded-[18px]',
+        !isFullscreen && className
       )}
     >
       <div
@@ -1012,7 +1132,7 @@ export function TomatoFarm3DScene({
       {/* Top HUD Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] backdrop-blur-md shadow-xs">
+          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] shadow-xs">
             <span className="truncate">{phaseCaption}</span>
           </div>
 
@@ -1021,7 +1141,7 @@ export function TomatoFarm3DScene({
               type="button"
               onClick={toggleAtmosphere}
               title="Ganti suasana Cerah / Cuaca Nyata Open-Meteo"
-              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] backdrop-blur-md hover:text-[#18231D] cursor-pointer"
+              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] hover:text-[#18231D] cursor-pointer"
             >
               {atmosphere === 'live-weather' ? (
                 <CloudRain className="h-3 w-3 shrink-0 text-[#5588C8]" />
@@ -1046,7 +1166,7 @@ export function TomatoFarm3DScene({
                 title="Ganti POV Handphone / Kamera Eksternal [V]"
                 aria-label="Ganti POV Pemindaian"
                 className={cn(
-                  'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium backdrop-blur-md cursor-pointer transition-colors',
+                  'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium cursor-pointer transition-colors',
                   povMode === 'phone'
                     ? 'border-[#174C38] bg-[#174C38] text-white'
                     : 'border-[#E6E8E3] bg-white/92 text-[#18231D]'
@@ -1069,7 +1189,7 @@ export function TomatoFarm3DScene({
               title="Tampilkan / Sembunyikan Analog 3D"
               aria-label="Toggle Analog Kontrol"
               className={cn(
-                'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium backdrop-blur-md cursor-pointer transition-colors',
+                'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium cursor-pointer transition-colors',
                 showAnalog
                   ? 'border-[#174C38] bg-[#174C38] text-white'
                   : 'border-[#E6E8E3] bg-white/92 text-[#18231D]'
@@ -1084,10 +1204,21 @@ export function TomatoFarm3DScene({
               onClick={handleResetCamera}
               title="Ikuti Petani / Reset Kamera"
               aria-label="Reset Kamera 3D"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E8E3] bg-white/92 text-[#18231D] backdrop-blur-md hover:bg-white cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E8E3] bg-white/92 text-[#18231D] hover:bg-white cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
+
+            {continueHref && !isFullscreen && (
+              <a
+                href={continueHref}
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-[#18231D] px-3 text-[11px] font-medium text-white hover:bg-[#174C38] transition-colors"
+              >
+                <span className="hidden sm:inline">Lanjut Gulir</span>
+                <span className="sm:hidden">Lanjut</span>
+                <ArrowDown className="h-3.5 w-3.5 text-[#B8E986]" />
+              </a>
+            )}
 
             {allowFullscreen && (
               <button
@@ -1111,18 +1242,20 @@ export function TomatoFarm3DScene({
             )}
           </div>
 
-          {isFullscreen && (
-            <GardenMiniMap
-              farmerPos={farmerMapPos}
-              stations={stationsRef.current.map((s) => ({
-                index: s.index,
-                x: s.plantPos.x,
-                z: s.plantPos.z,
-              }))}
-              activeStationIdx={selectedStationIdxRef.current}
-              visitedStations={visitedStations}
-              onSelectStation={selectStation}
-            />
+          {(isFullscreen || inlineFullscreen) && (
+            <div className={cn(!isFullscreen && 'hidden sm:block')}>
+              <GardenMiniMap
+                farmerPos={farmerMapPos}
+                stations={stationsRef.current.map((s) => ({
+                  index: s.index,
+                  x: s.plantPos.x,
+                  z: s.plantPos.z,
+                }))}
+                activeStationIdx={selectedStationIdxRef.current}
+                visitedStations={visitedStations}
+                onSelectStation={selectStation}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -1157,7 +1290,7 @@ export function TomatoFarm3DScene({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -16, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute left-3 right-3 top-[74px] z-30 max-h-[132px] overflow-y-auto rounded-[18px] border border-[#E6E8E3] bg-white/95 p-3 backdrop-blur-md shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-4 sm:right-auto sm:top-20 sm:max-h-none sm:w-56 sm:rounded-[20px] sm:p-3.5"
+            className="absolute left-3 right-3 top-[74px] z-30 max-h-[132px] overflow-y-auto rounded-[18px] border border-[#E6E8E3] bg-white/95 p-3 shadow-[0_12px_32px_rgba(24,35,29,0.12)] sm:left-4 sm:right-auto sm:top-20 sm:max-h-none sm:w-56 sm:rounded-[20px] sm:p-3.5"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1205,7 +1338,7 @@ export function TomatoFarm3DScene({
         )}
       </AnimatePresence>
 
-      {/* Virtual Analog Joystick (cleanly spaced above the 3-row mobile dock) */}
+      {/* Virtual Analog Joystick */}
       <AnimatePresence>
         {showAnalog && (
           <motion.div
@@ -1213,7 +1346,7 @@ export function TomatoFarm3DScene({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.16 }}
-            className="absolute bottom-34 left-3 z-20 sm:bottom-28 sm:left-5"
+            className="absolute bottom-18 left-3 z-20 sm:bottom-20 sm:left-5"
           >
             <VirtualAnalogStick
               onChange={(vec) => {
@@ -1226,29 +1359,8 @@ export function TomatoFarm3DScene({
 
       {/* Bottom Interactive Dock */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 sm:bottom-5 sm:left-5 sm:right-5">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {TOMATO_DISEASE_CLASSES.map((cls, idx) => {
-            const isSelected = activeStationClass === cls && mode === 'inspect';
-            return (
-              <button
-                key={cls}
-                type="button"
-                onClick={() => selectStation(idx)}
-                className={cn(
-                  'whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-medium backdrop-blur-md transition-colors cursor-pointer',
-                  isSelected
-                    ? 'border-[#174C38] bg-[#174C38] text-white'
-                    : 'border-[#E6E8E3] bg-white/90 text-[#18231D] hover:bg-white'
-                )}
-              >
-                {cls}
-              </button>
-            );
-          })}
-        </div>
-
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-full border border-[#E6E8E3] bg-white/92 p-1 backdrop-blur-md shadow-xs">
+          <div className="inline-flex rounded-full border border-[#E6E8E3] bg-white/92 p-1 shadow-xs">
             <button
               type="button"
               onClick={() => handleModeSwitch('auto')}
@@ -1273,7 +1385,7 @@ export function TomatoFarm3DScene({
             </button>
           </div>
 
-          <div className="flex flex-1 min-w-[140px] max-w-xs items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 backdrop-blur-md">
+          <div className="flex flex-1 min-w-[140px] max-w-xs items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5">
             <Compass className="h-3.5 w-3.5 shrink-0 text-[#174C38]" />
             <input
               type="range"
