@@ -15,6 +15,7 @@ export interface FarmerRig {
   rightArm: THREE.Group;
   rightForearm: THREE.Group;
   phoneMesh: THREE.Group;
+  phoneHitMeshes: THREE.Object3D[];
   phoneCameraLens: THREE.Object3D;
   scanCone: THREE.Mesh;
   scanBeam: THREE.Mesh;
@@ -34,6 +35,39 @@ export interface FarmerRig {
   dispose: () => void;
 }
 
+function createRoundedBoxGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  radius: number
+): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  const hw = width / 2;
+  const hh = height / 2;
+  const r = Math.min(radius, hw * 0.45, hh * 0.45);
+
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    steps: 1,
+    bevelSize: 0.0025,
+    bevelThickness: 0.0025,
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
 function drawPhoneCanvas(
   ctx: CanvasRenderingContext2D,
   mode: PhoneScreenMode,
@@ -44,75 +78,120 @@ function drawPhoneCanvas(
   const h = ctx.canvas.height;
   const guide = DISEASE_GUIDES[stationClass];
 
-  ctx.fillStyle = mode === 'standby' ? '#174C38' : '#0E1913';
+  // Crisp OLED dark-forest app background
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+  bgGrad.addColorStop(0, mode === 'standby' ? '#133A2A' : '#0B1812');
+  bgGrad.addColorStop(1, '#08120D');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#070C09';
+  // Status bar + Dynamic Island
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.font = '600 13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('09:41', 26, 28);
+
+  ctx.fillStyle = '#030604';
   ctx.beginPath();
-  ctx.roundRect(w / 2 - 40, 14, 80, 18, 9);
+  ctx.roundRect(w / 2 - 48, 12, 96, 22, 11);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.font = 'bold 13px sans-serif';
+  // Battery icon on top-right
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(w - 48, 17, 22, 11);
+  ctx.fillStyle = '#B8E986';
+  ctx.fillRect(w - 46, 19, 16, 7);
+
+  // App Header
   ctx.textAlign = 'center';
-  ctx.fillText('PANENPULSE AI', w / 2, 52);
+  ctx.fillStyle = '#B8E986';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('PANENPULSE AI', w / 2, 62);
 
   if (mode === 'standby') {
-    ctx.fillStyle = '#B8E986';
+    ctx.fillStyle = 'rgba(184,233,134,0.14)';
     ctx.beginPath();
-    ctx.arc(w / 2, h / 2 - 14, 34, 0, Math.PI * 2);
+    ctx.arc(w / 2, h / 2 - 28, 56, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#174C38';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('3D', w / 2, h / 2 - 8);
+    ctx.fillStyle = '#B8E986';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2 - 28, 38, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0C1C14';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('SCAN', w / 2, h / 2 - 21);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '600 14px sans-serif';
-    ctx.fillText('WASD / Analog', w / 2, h / 2 + 48);
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.font = '400 12px sans-serif';
-    ctx.fillText('Klik Daun untuk Scan', w / 2, h / 2 + 68);
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('Siap Memindai Daun', w / 2, h / 2 + 58);
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.font = '400 14px sans-serif';
+    ctx.fillText('Dekati tanaman & tekan [E]', w / 2, h / 2 + 84);
     return;
   }
 
-  const boxX = 22;
-  const boxY = 66;
-  const boxW = w - 44;
-  const boxH = 190;
+  // Camera Viewfinder Preview Frame inside Phone Screen
+  const boxX = 24;
+  const boxY = 80;
+  const boxW = w - 48;
+  const boxH = mode === 'complete' ? 210 : 280;
 
-  ctx.fillStyle = '#15291E';
+  ctx.fillStyle = '#14291E';
   ctx.beginPath();
-  ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+  ctx.roundRect(boxX, boxY, boxW, boxH, 20);
   ctx.fill();
 
-  ctx.fillStyle = '#269B68';
+  // Stylized Botanical Leaf inside phone camera preview
+  const leafCx = w / 2;
+  const leafCy = boxY + boxH / 2;
+  ctx.save();
+  ctx.translate(leafCx, leafCy);
+  ctx.rotate(0.24);
+  ctx.fillStyle = stationClass === 'Leaf Mold' ? '#4C9450' : '#2A854E';
   ctx.beginPath();
-  ctx.ellipse(w / 2, boxY + boxH / 2, 42, 66, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 48, 76, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 2;
+  // Midrib vein
+  ctx.strokeStyle = 'rgba(196,240,156,0.55)';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(w / 2 - 14, boxY + boxH / 2 + 48);
-  ctx.lineTo(w / 2 + 14, boxY + boxH / 2 - 48);
+  ctx.moveTo(0, 68);
+  ctx.lineTo(0, -68);
   ctx.stroke();
 
+  // Symptom lesion marker on leaf preview
   if (stationClass !== 'Healthy') {
-    ctx.fillStyle = stationClass === 'Late Blight' ? '#4C3642' : '#D99A35';
+    const spotCol =
+      stationClass === 'Late Blight'
+        ? '#3B2B28'
+        : stationClass === 'Leaf Mold'
+          ? '#DCD452'
+          : '#6B3F21';
+    ctx.fillStyle = 'rgba(234,202,68,0.8)';
     ctx.beginPath();
-    ctx.arc(w / 2 + 12, boxY + boxH / 2 - 6, 9, 0, Math.PI * 2);
+    ctx.arc(14, -12, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = spotCol;
+    ctx.beginPath();
+    ctx.arc(14, -12, 12, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.restore();
 
+  // Viewfinder Corner Brackets
   ctx.strokeStyle = mode === 'complete' ? '#B8E986' : '#68B984';
   ctx.lineWidth = 4;
-  const len = 18;
+  const len = 22;
   const corners: Array<[number, number, number, number]> = [
-    [boxX + 12, boxY + 12, 1, 1],
-    [boxX + boxW - 12, boxY + 12, -1, 1],
-    [boxX + 12, boxY + boxH - 12, 1, -1],
-    [boxX + boxW - 12, boxY + boxH - 12, -1, -1],
+    [boxX + 14, boxY + 14, 1, 1],
+    [boxX + boxW - 14, boxY + 14, -1, 1],
+    [boxX + 14, boxY + boxH - 14, 1, -1],
+    [boxX + boxW - 14, boxY + boxH - 14, -1, -1],
   ];
   corners.forEach(([cx, cy, dx, dy]) => {
     ctx.beginPath();
@@ -123,52 +202,103 @@ function drawPhoneCanvas(
   });
 
   if (mode === 'scanning') {
-    const lineY = boxY + 14 + progress * (boxH - 28);
+    const lineY = boxY + 18 + progress * (boxH - 36);
     ctx.strokeStyle = '#B8E986';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(boxX + 12, lineY);
-    ctx.lineTo(boxX + boxW - 12, lineY);
+    ctx.moveTo(boxX + 16, lineY);
+    ctx.lineTo(boxX + boxW - 16, lineY);
     ctx.stroke();
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '600 13px sans-serif';
-    ctx.fillText('Memindai Sampel Daun...', w / 2, boxY + boxH + 34);
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(
+      `Menganalisis Daun... ${Math.round(progress * 100)}%`,
+      w / 2,
+      boxY + boxH + 46
+    );
 
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = '500 13px sans-serif';
+    ctx.fillText('MobileNetV3Small · 224×224 ONNX', w / 2, boxY + boxH + 72);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
     ctx.beginPath();
-    ctx.roundRect(28, boxY + boxH + 48, w - 56, 10, 5);
+    ctx.roundRect(32, boxY + boxH + 92, w - 64, 12, 6);
     ctx.fill();
 
-    ctx.fillStyle = '#68B984';
+    ctx.fillStyle = '#B8E986';
     ctx.beginPath();
     ctx.roundRect(
-      28,
-      boxY + boxH + 48,
-      Math.max(12, (w - 56) * progress),
-      10,
-      5
+      32,
+      boxY + boxH + 92,
+      Math.max(16, (w - 64) * progress),
+      12,
+      6
     );
     ctx.fill();
-  } else {
-    ctx.fillStyle = '#B8E986';
-    ctx.font = 'bold 15px sans-serif';
-    ctx.fillText(stationClass, w / 2, boxY + boxH + 30);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = 'italic 12px sans-serif';
-    const sciShort = guide.scientificName.split('(')[0]?.trim() ?? '';
-    ctx.fillText(sciShort, w / 2, boxY + boxH + 50);
-
-    ctx.fillStyle = 'rgba(184,233,134,0.22)';
-    ctx.beginPath();
-    ctx.roundRect(28, boxY + boxH + 66, w - 56, 26, 13);
-    ctx.fill();
-
-    ctx.fillStyle = '#B8E986';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillText('Referensi Botani 3D', w / 2, boxY + boxH + 83);
+    return;
   }
+
+  // COMPLETE MODE: Rich Diagnosis Result Card directly on the 3D Phone Display!
+  const cardY = boxY + boxH + 16;
+  const cardH = h - cardY - 22;
+  ctx.fillStyle = '#13281D';
+  ctx.beginPath();
+  ctx.roundRect(20, cardY, w - 40, cardH, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(184,233,134,0.32)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Severity status pill
+  const isHealthy = guide.severity === 'healthy';
+  const isDanger = guide.severity === 'danger';
+  ctx.fillStyle = isHealthy
+    ? 'rgba(38,155,104,0.28)'
+    : isDanger
+      ? 'rgba(214,91,88,0.28)'
+      : 'rgba(217,154,53,0.28)';
+  ctx.beginPath();
+  ctx.roundRect(w / 2 - 78, cardY + 16, 156, 26, 13);
+  ctx.fill();
+
+  ctx.fillStyle = isHealthy ? '#7CE8B0' : isDanger ? '#FCA5A5' : '#FCD34D';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(
+    isHealthy
+      ? '✓ DAUN SEHAT'
+      : isDanger
+        ? '⚠ RISIKO TINGGI'
+        : '⚠ GEJALA TERDETEKSI',
+    w / 2,
+    cardY + 34
+  );
+
+  // Detected Disease Class Title
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText(stationClass, w / 2, cardY + 72);
+
+  ctx.fillStyle = '#B8E986';
+  ctx.font = '600 14px sans-serif';
+  const indoShort = guide.indonesianName.split('(')[0]?.trim() ?? guide.indonesianName;
+  ctx.fillText(indoShort, w / 2, cardY + 96);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.font = 'italic 12px sans-serif';
+  const sciShort = guide.scientificName.split('(')[0]?.trim() ?? '';
+  ctx.fillText(sciShort, w / 2, cardY + 118);
+
+  // Interactive CTA Pill on 3D Phone Screen
+  ctx.fillStyle = '#B8E986';
+  ctx.beginPath();
+  ctx.roundRect(36, cardY + cardH - 52, w - 72, 36, 18);
+  ctx.fill();
+
+  ctx.fillStyle = '#0C1C14';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('Ketuk · Detail & Penanganan', w / 2, cardY + cardH - 29);
 }
 
 export function buildFarmerAndPhone(): FarmerRig {
@@ -177,16 +307,20 @@ export function buildFarmerAndPhone(): FarmerRig {
   root.add(body);
 
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xe3b18a,
+    color: 0xe2af88,
+    roughness: 0.62,
+  });
+  const skinShadowMat = new THREE.MeshStandardMaterial({
+    color: 0xd49d75,
     roughness: 0.65,
   });
   const shirtMat = new THREE.MeshStandardMaterial({
     color: 0xf7f8f5,
-    roughness: 0.8,
+    roughness: 0.78,
   });
   const vestMat = new THREE.MeshStandardMaterial({
     color: 0x174c38,
-    roughness: 0.7,
+    roughness: 0.68,
   });
   const pantsMat = new THREE.MeshStandardMaterial({
     color: 0x2c3631,
@@ -198,7 +332,7 @@ export function buildFarmerAndPhone(): FarmerRig {
   });
   const hatMat = new THREE.MeshStandardMaterial({
     color: 0xd9b382,
-    roughness: 0.85,
+    roughness: 0.82,
   });
 
   function makeLeg(xOffset: number): THREE.Group {
@@ -291,6 +425,7 @@ export function buildFarmerAndPhone(): FarmerRig {
 
   body.add(head);
 
+  // Left Arm
   const leftArm = new THREE.Group();
   leftArm.position.set(-0.26, 1.14, 0);
   const leftUpperSleeve = new THREE.Mesh(
@@ -304,14 +439,14 @@ export function buildFarmerAndPhone(): FarmerRig {
   const leftForearm = new THREE.Group();
   leftForearm.position.set(0, -0.21, 0);
   const leftLowerArm = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.05, 0.15, 6, 10),
+    new THREE.CapsuleGeometry(0.048, 0.15, 6, 10),
     skinMat
   );
   leftLowerArm.position.y = -0.1;
   leftLowerArm.castShadow = true;
   leftForearm.add(leftLowerArm);
   const leftHand = new THREE.Mesh(
-    new THREE.SphereGeometry(0.046, 10, 10),
+    new THREE.SphereGeometry(0.045, 10, 10),
     skinMat
   );
   leftHand.position.y = -0.21;
@@ -319,6 +454,7 @@ export function buildFarmerAndPhone(): FarmerRig {
   leftArm.add(leftForearm);
   body.add(leftArm);
 
+  // Right Arm + Realistic Wrist & Hand-Gripping-Smartphone Assembly
   const rightArm = new THREE.Group();
   rightArm.position.set(0.26, 1.14, 0);
   const rightUpperSleeve = new THREE.Mesh(
@@ -333,48 +469,101 @@ export function buildFarmerAndPhone(): FarmerRig {
   rightForearm.position.set(0, -0.21, 0);
   rightForearm.rotation.x = -0.28;
   const rightLowerArm = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.05, 0.15, 6, 10),
+    new THREE.CapsuleGeometry(0.048, 0.145, 6, 10),
     skinMat
   );
-  rightLowerArm.position.y = -0.1;
+  rightLowerArm.position.y = -0.095;
   rightLowerArm.castShadow = true;
   rightForearm.add(rightLowerArm);
-  const rightHand = new THREE.Mesh(
-    new THREE.BoxGeometry(0.064, 0.084, 0.044),
+
+  // Smooth wrist joint sphere at the end of forearm
+  const rightWrist = new THREE.Mesh(
+    new THREE.SphereGeometry(0.042, 10, 10),
     skinMat
   );
-  rightHand.position.set(0, -0.21, 0.02);
-  rightForearm.add(rightHand);
+  rightWrist.position.set(0, -0.195, 0.008);
+  rightForearm.add(rightWrist);
 
+  // phoneMesh pivots right at the wrist, containing BOTH the flagship smartphone
+  // AND the anatomical gripping palm/fingers/thumb so fingers ALWAYS hug the side bezels
+  // and NEVER clip through the front OLED screen!
   const phoneMesh = new THREE.Group();
-  phoneMesh.position.set(0.01, -0.235, 0.058);
+  phoneMesh.position.set(0.005, -0.205, 0.025);
   phoneMesh.rotation.set(Math.PI / 2.6, -0.15, 0);
 
+  // Offset the phone upward (+Y = +0.115) from the wrist pivot so the hand holds the lower half naturally
+  const deviceOffsetY = 0.115;
+  const phoneW = 0.192;
+  const phoneH = 0.365;
+  const phoneD = 0.018;
+
+  const phoneChassisGeo = createRoundedBoxGeometry(phoneW, phoneH, phoneD, 0.026);
   const phoneBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.2, 0.36, 0.022),
+    phoneChassisGeo,
     new THREE.MeshStandardMaterial({
-      color: 0x18231d,
-      roughness: 0.22,
-      metalness: 0.72,
+      color: 0x1b2620,
+      roughness: 0.24,
+      metalness: 0.78,
     })
   );
+  phoneBody.position.y = deviceOffsetY;
   phoneBody.castShadow = true;
   phoneMesh.add(phoneBody);
 
+  // Rear Triple-Camera Island (+Z side facing the tomato leaf)
+  const camIslandGeo = createRoundedBoxGeometry(0.072, 0.078, 0.008, 0.014);
   const cameraModule = new THREE.Mesh(
-    new THREE.BoxGeometry(0.068, 0.068, 0.009),
-    new THREE.MeshStandardMaterial({ color: 0x2c3631, metalness: 0.85 })
+    camIslandGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0x2a3630,
+      roughness: 0.2,
+      metalness: 0.85,
+    })
   );
-  cameraModule.position.set(-0.048, 0.12, 0.014);
+  cameraModule.position.set(-0.044, deviceOffsetY + 0.118, 0.012);
   phoneMesh.add(cameraModule);
 
+  const lensRingMat = new THREE.MeshStandardMaterial({
+    color: 0x9aa6a0,
+    metalness: 0.9,
+    roughness: 0.18,
+  });
+  const lensGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x070d0a,
+    metalness: 0.95,
+    roughness: 0.05,
+  });
+  const lensCoords: Array<[number, number]> = [
+    [-0.06, deviceOffsetY + 0.134],
+    [-0.06, deviceOffsetY + 0.102],
+    [-0.03, deviceOffsetY + 0.118],
+  ];
+  lensCoords.forEach(([lx, ly]) => {
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12),
+      lensRingMat
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(lx, ly, 0.017);
+    phoneMesh.add(ring);
+
+    const glass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.009, 0.009, 0.007, 12),
+      lensGlassMat
+    );
+    glass.rotation.x = Math.PI / 2;
+    glass.position.set(lx, ly, 0.0175);
+    phoneMesh.add(glass);
+  });
+
   const phoneCameraLens = new THREE.Object3D();
-  phoneCameraLens.position.set(-0.02, 0.08, 0.035);
+  phoneCameraLens.position.set(-0.02, deviceOffsetY + 0.08, 0.035);
   phoneMesh.add(phoneCameraLens);
 
+  // High-DPI Front OLED Screen (-Z side facing the farmer)
   const canvas = document.createElement('canvas');
-  canvas.width = 280;
-  canvas.height = 440;
+  canvas.width = 360;
+  canvas.height = 680;
   const ctx = canvas.getContext('2d');
   const screenTex = new THREE.CanvasTexture(canvas);
   screenTex.colorSpace = THREE.SRGBColorSpace;
@@ -382,12 +571,71 @@ export function buildFarmerAndPhone(): FarmerRig {
   screenTex.needsUpdate = true;
 
   const screenPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.178, 0.33),
+    new THREE.PlaneGeometry(0.174, 0.342),
     new THREE.MeshBasicMaterial({ map: screenTex })
   );
-  screenPlane.position.z = -0.012;
+  screenPlane.position.set(0, deviceOffsetY, -0.0118);
   screenPlane.rotation.y = Math.PI;
   phoneMesh.add(screenPlane);
+
+  // --- ANATOMICAL HAND GRIP (Strictly behind +Z backplate & hugging ±X outer side bezels!) ---
+  const handGripGroup = new THREE.Group();
+
+  // 1. Palm & Thenar pad resting behind the lower backplate (+Z = +0.024, NEVER crossing -Z screen!)
+  const palmPad = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.036, 0.068, 6, 10),
+    skinMat
+  );
+  palmPad.position.set(0.028, deviceOffsetY - 0.095, 0.028);
+  palmPad.rotation.z = 0.28;
+  palmPad.scale.set(1.15, 1, 0.62);
+  handGripGroup.add(palmPad);
+
+  // 2. Four curled fingers wrapping around the LEFT (-X) outer frame bezel
+  const fingerYOffsets: Array<[number, number]> = [
+    [0.015, 0.96],  // Index finger
+    [-0.022, 1.02], // Middle finger
+    [-0.058, 0.96], // Ring finger
+    [-0.092, 0.84], // Pinky finger
+  ];
+  fingerYOffsets.forEach(([fy, fScale]) => {
+    // Back knuckle bridge behind phone (+Z)
+    const proximal = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.013 * fScale, 0.075, 5, 8),
+      skinShadowMat
+    );
+    proximal.position.set(-0.048, deviceOffsetY + fy, 0.022);
+    proximal.rotation.z = Math.PI / 2;
+    handGripGroup.add(proximal);
+
+    // Curled fingertip hugging ONLY the -X metallic side rail (x = -0.103, z = 0.002)
+    const distalTip = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.0135 * fScale, 0.018, 5, 8),
+      skinMat
+    );
+    distalTip.position.set(-0.102, deviceOffsetY + fy, 0.001);
+    distalTip.rotation.x = Math.PI / 2;
+    handGripGroup.add(distalTip);
+  });
+
+  // 3. Articulated Thumb wrapping around the RIGHT (+X) outer frame bezel (resting on side button)
+  const thumbMetacarpal = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.017, 0.055, 6, 8),
+    skinMat
+  );
+  thumbMetacarpal.position.set(0.082, deviceOffsetY - 0.095, 0.018);
+  thumbMetacarpal.rotation.set(0.32, 0, -0.52);
+  handGripGroup.add(thumbMetacarpal);
+
+  const thumbTip = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.0155, 0.032, 6, 8),
+    skinMat
+  );
+  thumbTip.position.set(0.103, deviceOffsetY - 0.042, 0.0);
+  thumbTip.rotation.set(0.15, 0, 0.08);
+  handGripGroup.add(thumbTip);
+
+  phoneMesh.add(handGripGroup);
 
   const scanCone = new THREE.Mesh(
     new THREE.ConeGeometry(0.26, 0.64, 24, 1, true),
@@ -399,9 +647,8 @@ export function buildFarmerAndPhone(): FarmerRig {
       depthWrite: false,
     })
   );
-  // Flip cone so apex starts right at rear camera lens and flares onto target leaf
   scanCone.rotation.x = -Math.PI / 2;
-  scanCone.position.set(-0.02, 0.08, 0.34);
+  scanCone.position.set(-0.02, deviceOffsetY + 0.08, 0.34);
   scanCone.visible = false;
   phoneMesh.add(scanCone);
 
@@ -473,7 +720,7 @@ export function buildFarmerAndPhone(): FarmerRig {
     head.rotation.y = Math.sin(walkCyclePhase * 0.5) * 0.14 * amp;
   };
 
-  // Realistic shoulder + elbow phone-raise posture when scanning a plant
+  // Realistic shoulder + elbow + wrist phone-raise posture when scanning a plant
   const applyScanRaisePose = (
     liftProgress: number,
     elapsed: number,
@@ -481,26 +728,25 @@ export function buildFarmerAndPhone(): FarmerRig {
   ) => {
     const t = THREE.MathUtils.clamp(liftProgress, 0, 1);
     const eased = 1 - Math.pow(1 - t, 3);
-    const microSteady = Math.sin(elapsed * 2.1) * 0.01 * eased;
+    const microSteady = Math.sin(elapsed * 2.1) * 0.008 * eased;
 
     leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, 0.2);
     rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, 0.2);
     body.position.y = THREE.MathUtils.lerp(body.position.y, 0, 0.2);
     body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, 0, 0.2);
-    body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, 0.065 * eased, 0.14);
+    body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, 0.05 * eased, 0.14);
 
-    head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, 0.11 * eased, 0.14);
-    head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, -0.06 * eased, 0.14);
+    head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, 0.08 * eased, 0.14);
+    head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, 0.06 * eased, 0.14);
 
-    // Raise right shoulder forward & angle inward so phone aligns toward plant leaf
     rightArm.rotation.x = THREE.MathUtils.lerp(
       rightArm.rotation.x,
-      -1.08 * eased + microSteady,
+      -1.02 * eased + microSteady,
       0.18
     );
     rightArm.rotation.y = THREE.MathUtils.lerp(
       rightArm.rotation.y,
-      -0.22 * eased,
+      -0.2 * eased,
       0.18
     );
     rightArm.rotation.z = THREE.MathUtils.lerp(
@@ -509,39 +755,37 @@ export function buildFarmerAndPhone(): FarmerRig {
       0.18
     );
 
-    // Bend right elbow upward to raise phone to eye/leaf level
     rightForearm.rotation.x = THREE.MathUtils.lerp(
       rightForearm.rotation.x,
-      THREE.MathUtils.lerp(-0.28, -1.24 + aimTiltRad * 0.35, eased),
+      THREE.MathUtils.lerp(-0.28, -1.2 + aimTiltRad * 0.35, eased),
       0.2
     );
 
-    // Orient smartphone upright toward leaf with screen facing farmer
+    // Orient smartphone upright toward leaf with unobstructed OLED screen facing farmer
     phoneMesh.rotation.x = THREE.MathUtils.lerp(
       phoneMesh.rotation.x,
-      THREE.MathUtils.lerp(Math.PI / 2.6, 2.18 + aimTiltRad * 0.55, eased),
+      THREE.MathUtils.lerp(Math.PI / 2.6, 2.16 + aimTiltRad * 0.55, eased),
       0.2
     );
     phoneMesh.rotation.y = THREE.MathUtils.lerp(
       phoneMesh.rotation.y,
-      THREE.MathUtils.lerp(-0.15, 0.16, eased),
+      THREE.MathUtils.lerp(-0.15, 0.14, eased),
       0.2
     );
 
-    // Subtle left balance arm lift while inspecting leaf
     leftArm.rotation.x = THREE.MathUtils.lerp(
       leftArm.rotation.x,
-      -0.48 * eased,
+      -0.42 * eased,
       0.14
     );
     leftArm.rotation.z = THREE.MathUtils.lerp(
       leftArm.rotation.z,
-      0.12 * eased,
+      0.1 * eased,
       0.14
     );
     leftForearm.rotation.x = THREE.MathUtils.lerp(
       leftForearm.rotation.x,
-      THREE.MathUtils.lerp(-0.24, -0.85, eased),
+      THREE.MathUtils.lerp(-0.24, -0.78, eased),
       0.14
     );
   };
@@ -556,12 +800,12 @@ export function buildFarmerAndPhone(): FarmerRig {
       -0.24,
       lerpAlpha
     );
-    rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0, lerpAlpha);
+    rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -0.1, lerpAlpha);
     rightArm.rotation.y = THREE.MathUtils.lerp(rightArm.rotation.y, 0, lerpAlpha);
     rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.05, lerpAlpha);
     rightForearm.rotation.x = THREE.MathUtils.lerp(
       rightForearm.rotation.x,
-      -0.28,
+      -0.32,
       lerpAlpha
     );
     phoneMesh.rotation.x = THREE.MathUtils.lerp(
@@ -608,6 +852,8 @@ export function buildFarmerAndPhone(): FarmerRig {
   };
 
   const dispose = () => {
+    phoneChassisGeo.dispose();
+    camIslandGeo.dispose();
     screenTex.dispose();
   };
 
@@ -622,6 +868,7 @@ export function buildFarmerAndPhone(): FarmerRig {
     rightArm,
     rightForearm,
     phoneMesh,
+    phoneHitMeshes: [phoneBody, screenPlane],
     phoneCameraLens,
     scanCone,
     scanBeam,
