@@ -279,7 +279,7 @@ export function PhoneScanViewfinderHUD({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="mt-2.5 max-h-[116px] sm:max-h-[136px] space-y-1.5 overflow-y-auto pr-1 text-[11px] leading-relaxed text-white/85"
+                className="dark-scrollbar mt-2.5 max-h-[116px] sm:max-h-[136px] space-y-1.5 overflow-y-auto pr-1 text-[11px] leading-relaxed text-white/85"
               >
                 {itemsForTab.map((line, i) => (
                   <li key={i} className="flex items-start gap-2">
