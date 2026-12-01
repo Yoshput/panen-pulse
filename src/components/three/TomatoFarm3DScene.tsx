@@ -552,9 +552,9 @@ export function TomatoFarm3DScene({
         atmosphereRef.current === 'live-weather' &&
         Boolean(
           liveW &&
-            (liveW.current.precipitationMm > 0 ||
-              liveW.current.conditionLabel.toLowerCase().includes('hujan') ||
-              liveW.current.conditionLabel.toLowerCase().includes('gerimis'))
+          (liveW.current.precipitationMm > 0 ||
+            liveW.current.conditionLabel.toLowerCase().includes('hujan') ||
+            liveW.current.conditionLabel.toLowerCase().includes('gerimis'))
         );
 
       if (isRaining !== lastRainState) {
@@ -1254,22 +1254,20 @@ export function TomatoFarm3DScene({
             <button
               type="button"
               onClick={() => handleModeSwitch('auto')}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${
-                mode === 'auto'
-                  ? 'bg-[#18231D] text-white'
-                  : 'text-[#718078] hover:text-[#18231D]'
-              }`}
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${mode === 'auto'
+                ? 'bg-[#18231D] text-white'
+                : 'text-[#718078] hover:text-[#18231D]'
+                }`}
             >
               Tur Otomatis
             </button>
             <button
               type="button"
               onClick={() => handleModeSwitch('free')}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${
-                mode === 'free'
-                  ? 'bg-[#18231D] text-white'
-                  : 'text-[#718078] hover:text-[#18231D]'
-              }`}
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${mode === 'free'
+                ? 'bg-[#18231D] text-white'
+                : 'text-[#718078] hover:text-[#18231D]'
+                }`}
             >
               Jalan Bebas (WASD)
             </button>

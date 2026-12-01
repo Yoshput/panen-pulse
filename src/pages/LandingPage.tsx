@@ -188,6 +188,11 @@ export function LandingPage() {
           type: 'words',
           mask: 'words',
         });
+        heroSplit.masks.forEach((mask) => {
+          const el = mask as HTMLElement;
+          el.style.paddingBottom = '0.18em';
+          el.style.marginBottom = '-0.18em';
+        });
         splits.push(heroSplit);
 
         const introTl = gsap.timeline({ defaults: { ease: 'expo.out' } });
@@ -199,6 +204,7 @@ export function LandingPage() {
             opacity: 1,
             duration: 0.9,
             stagger: 0.055,
+            onComplete: () => heroSplit.revert(),
           },
           0.08
         );
@@ -343,6 +349,11 @@ export function LandingPage() {
             type: 'words',
             mask: 'words',
           });
+          split.masks.forEach((mask) => {
+            const el = mask as HTMLElement;
+            el.style.paddingBottom = '0.18em';
+            el.style.marginBottom = '-0.18em';
+          });
           splits.push(split);
 
           gsap.fromTo(
@@ -354,6 +365,7 @@ export function LandingPage() {
               duration: 0.8,
               stagger: 0.04,
               ease: 'expo.out',
+              onComplete: () => split.revert(),
               scrollTrigger: {
                 trigger: heading,
                 start: 'top 86%',
