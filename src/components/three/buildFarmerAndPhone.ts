@@ -469,30 +469,29 @@ export function buildFarmerAndPhone(): FarmerRig {
   rightForearm.position.set(0, -0.21, 0);
   rightForearm.rotation.x = -0.28;
   const rightLowerArm = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.048, 0.145, 6, 10),
+    new THREE.CapsuleGeometry(0.044, 0.142, 6, 10),
     skinMat
   );
-  rightLowerArm.position.y = -0.095;
+  rightLowerArm.position.y = -0.094;
   rightLowerArm.castShadow = true;
   rightForearm.add(rightLowerArm);
 
   // Smooth wrist joint sphere at the end of forearm
   const rightWrist = new THREE.Mesh(
-    new THREE.SphereGeometry(0.042, 10, 10),
+    new THREE.SphereGeometry(0.038, 10, 10),
     skinMat
   );
-  rightWrist.position.set(0, -0.195, 0.008);
+  rightWrist.position.set(0, -0.195, 0.012);
   rightForearm.add(rightWrist);
 
-  // phoneMesh pivots right at the wrist, containing BOTH the flagship smartphone
-  // AND the anatomical gripping palm/fingers/thumb so fingers ALWAYS hug the side bezels
-  // and NEVER clip through the front OLED screen!
+  // phoneMesh pivots at the wrist, with deviceOffsetY placing the entire smartphone chassis
+  // cleanly ABOVE the wrist joint so neither forearm nor wrist ever intersects or occludes the OLED screen
   const phoneMesh = new THREE.Group();
-  phoneMesh.position.set(0.005, -0.205, 0.025);
-  phoneMesh.rotation.set(Math.PI / 2.6, -0.15, 0);
+  phoneMesh.position.set(-0.032, -0.212, 0.004);
+  phoneMesh.rotation.set(1.68, -0.15, 0);
 
-  // Offset the phone upward (+Y = +0.115) from the wrist pivot so the hand holds the lower half naturally
-  const deviceOffsetY = 0.115;
+  // Entire phone bottom edge (0.245 - 0.1825 = +0.0625) sits >6cm above the wrist pivot
+  const deviceOffsetY = 0.245;
   const phoneW = 0.192;
   const phoneH = 0.365;
   const phoneD = 0.018;
@@ -581,22 +580,31 @@ export function buildFarmerAndPhone(): FarmerRig {
   // --- ANATOMICAL HAND GRIP (Strictly behind +Z backplate & hugging ±X outer side bezels!) ---
   const handGripGroup = new THREE.Group();
 
-  // 1. Palm & Thenar pad resting behind the lower backplate (+Z = +0.024, NEVER crossing -Z screen!)
-  const palmPad = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.036, 0.068, 6, 10),
+  // 1a. Heel-of-palm bridge connecting wrist (below phone bottom y=0.0625) smoothly behind the backplate (+Z)
+  const wristBridge = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.032, 0.045, 6, 10),
     skinMat
   );
-  palmPad.position.set(0.028, deviceOffsetY - 0.095, 0.028);
-  palmPad.rotation.z = 0.28;
-  palmPad.scale.set(1.15, 1, 0.62);
+  wristBridge.position.set(0.024, 0.032, 0.016);
+  wristBridge.rotation.set(0.42, 0, 0.22);
+  handGripGroup.add(wristBridge);
+
+  // 1b. Palm & Thenar pad resting strictly behind the lower backplate (+Z = +0.028, NEVER crossing -Z screen!)
+  const palmPad = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.036, 0.088, 6, 10),
+    skinMat
+  );
+  palmPad.position.set(0.016, deviceOffsetY - 0.115, 0.028);
+  palmPad.rotation.z = 0.2;
+  palmPad.scale.set(1.16, 1, 0.54);
   handGripGroup.add(palmPad);
 
-  // 2. Four curled fingers wrapping around the LEFT (-X) outer frame bezel
+  // 2. Four curled fingers wrapping around the LEFT (-X) outer frame bezel on the lower-middle half
   const fingerYOffsets: Array<[number, number]> = [
-    [0.015, 0.96],  // Index finger
-    [-0.022, 1.02], // Middle finger
-    [-0.058, 0.96], // Ring finger
-    [-0.092, 0.84], // Pinky finger
+    [-0.035, 0.96], // Index finger
+    [-0.072, 1.02], // Middle finger
+    [-0.108, 0.96], // Ring finger
+    [-0.142, 0.84], // Pinky finger
   ];
   fingerYOffsets.forEach(([fy, fScale]) => {
     // Back knuckle bridge behind phone (+Z)
@@ -604,11 +612,11 @@ export function buildFarmerAndPhone(): FarmerRig {
       new THREE.CapsuleGeometry(0.013 * fScale, 0.075, 5, 8),
       skinShadowMat
     );
-    proximal.position.set(-0.048, deviceOffsetY + fy, 0.022);
+    proximal.position.set(-0.048, deviceOffsetY + fy, 0.023);
     proximal.rotation.z = Math.PI / 2;
     handGripGroup.add(proximal);
 
-    // Curled fingertip hugging ONLY the -X metallic side rail (x = -0.103, z = 0.002)
+    // Curled fingertip hugging ONLY the -X metallic side rail (x = -0.102, z = 0.001)
     const distalTip = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.0135 * fScale, 0.018, 5, 8),
       skinMat
@@ -620,18 +628,18 @@ export function buildFarmerAndPhone(): FarmerRig {
 
   // 3. Articulated Thumb wrapping around the RIGHT (+X) outer frame bezel (resting on side button)
   const thumbMetacarpal = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.017, 0.055, 6, 8),
+    new THREE.CapsuleGeometry(0.0165, 0.058, 6, 8),
     skinMat
   );
-  thumbMetacarpal.position.set(0.082, deviceOffsetY - 0.095, 0.018);
-  thumbMetacarpal.rotation.set(0.32, 0, -0.52);
+  thumbMetacarpal.position.set(0.078, deviceOffsetY - 0.132, 0.02);
+  thumbMetacarpal.rotation.set(0.32, 0, -0.5);
   handGripGroup.add(thumbMetacarpal);
 
   const thumbTip = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.0155, 0.032, 6, 8),
     skinMat
   );
-  thumbTip.position.set(0.103, deviceOffsetY - 0.042, 0.0);
+  thumbTip.position.set(0.103, deviceOffsetY - 0.078, 0.001);
   thumbTip.rotation.set(0.15, 0, 0.08);
   handGripGroup.add(thumbTip);
 
@@ -709,10 +717,11 @@ export function buildFarmerAndPhone(): FarmerRig {
     );
     phoneMesh.rotation.x = THREE.MathUtils.lerp(
       phoneMesh.rotation.x,
-      Math.PI / 2.6,
+      1.68,
       0.22
     );
     phoneMesh.rotation.y = THREE.MathUtils.lerp(phoneMesh.rotation.y, -0.15, 0.22);
+    phoneMesh.rotation.z = THREE.MathUtils.lerp(phoneMesh.rotation.z, 0, 0.22);
     body.position.y = Math.abs(Math.sin(walkCyclePhase)) * 0.048 * amp;
     body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, 0.03 * amp, 0.16);
     body.rotation.z = Math.cos(walkCyclePhase) * 0.032 * amp;
@@ -741,35 +750,40 @@ export function buildFarmerAndPhone(): FarmerRig {
 
     rightArm.rotation.x = THREE.MathUtils.lerp(
       rightArm.rotation.x,
-      -1.02 * eased + microSteady,
+      -0.7 * eased + microSteady,
       0.18
     );
     rightArm.rotation.y = THREE.MathUtils.lerp(
       rightArm.rotation.y,
-      -0.2 * eased,
+      -0.24 * eased,
       0.18
     );
     rightArm.rotation.z = THREE.MathUtils.lerp(
       rightArm.rotation.z,
-      -0.06,
+      -0.08,
       0.18
     );
 
     rightForearm.rotation.x = THREE.MathUtils.lerp(
       rightForearm.rotation.x,
-      THREE.MathUtils.lerp(-0.28, -1.2 + aimTiltRad * 0.35, eased),
+      THREE.MathUtils.lerp(-0.28, -1.04 + aimTiltRad * 0.35, eased),
       0.2
     );
 
     // Orient smartphone upright toward leaf with unobstructed OLED screen facing farmer
     phoneMesh.rotation.x = THREE.MathUtils.lerp(
       phoneMesh.rotation.x,
-      THREE.MathUtils.lerp(Math.PI / 2.6, 2.16 + aimTiltRad * 0.55, eased),
+      THREE.MathUtils.lerp(1.68, 1.72 + aimTiltRad * 0.55, eased),
       0.2
     );
     phoneMesh.rotation.y = THREE.MathUtils.lerp(
       phoneMesh.rotation.y,
-      THREE.MathUtils.lerp(-0.15, 0.14, eased),
+      THREE.MathUtils.lerp(-0.15, 0.12, eased),
+      0.2
+    );
+    phoneMesh.rotation.z = THREE.MathUtils.lerp(
+      phoneMesh.rotation.z,
+      0.04 * eased,
       0.2
     );
 
@@ -810,12 +824,17 @@ export function buildFarmerAndPhone(): FarmerRig {
     );
     phoneMesh.rotation.x = THREE.MathUtils.lerp(
       phoneMesh.rotation.x,
-      Math.PI / 2.6,
+      1.68,
       lerpAlpha
     );
     phoneMesh.rotation.y = THREE.MathUtils.lerp(
       phoneMesh.rotation.y,
       -0.15,
+      lerpAlpha
+    );
+    phoneMesh.rotation.z = THREE.MathUtils.lerp(
+      phoneMesh.rotation.z,
+      0,
       lerpAlpha
     );
     body.position.y = THREE.MathUtils.lerp(body.position.y, 0, lerpAlpha);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -50,12 +51,8 @@ export function PhoneScanViewfinderHUD({
 
   const showViewfinder =
     phase !== 'idle' && povMode === 'phone' && povBlend >= 0.18;
-  const showInteractivePhone =
+  const showInteractiveCard =
     phase === 'complete' && Boolean(diseaseClass) && resultOpen;
-
-  if (!showViewfinder && !showInteractivePhone) {
-    return null;
-  }
 
   const vfOpacity = Math.min(1, Math.max(0, (povBlend - 0.18) / 0.52));
   const isComplete = phase === 'complete';
@@ -175,131 +172,149 @@ export function PhoneScanViewfinderHUD({
         </div>
       )}
 
-      {/* 2. Interactive Smartphone App Diagnosis Screen (Post-Scan Result) */}
-      {showInteractivePhone && guide && diseaseClass && (
-        <div
-          onPointerEnter={() => onInteractChange?.(true)}
-          onPointerLeave={() => onInteractChange?.(false)}
-          className="pointer-events-auto absolute left-3 right-3 top-18 z-30 mx-auto max-w-[320px] sm:left-5 sm:right-auto sm:top-20 sm:mx-0 sm:w-[316px] rounded-[28px] border-[3px] border-[#223329] bg-[#0D1B14] p-3.5 text-white shadow-[0_20px_50px_rgba(8,18,13,0.42)]"
-        >
-          {/* Phone Top Status Bar & Dynamic Island */}
-          <div className="flex items-center justify-between px-1 text-[10px] font-medium text-white/65">
-            <span>09:41</span>
-            <div className="h-3.5 w-16 rounded-full bg-[#040906] ring-1 ring-white/8" />
-            <button
-              type="button"
-              onClick={() => {
-                onInteractChange?.(false);
-                onCloseResult();
-              }}
-              aria-label="Tutup layar hasil pindai"
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 hover:text-white cursor-pointer"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-
-          {/* Detected Disease Header inside Phone App */}
-          <div className="mt-2.5 rounded-2xl border border-white/10 bg-[#13281D] p-3">
+      {/* 2. Clean Post-Scan Botanical Detail Card (No Dynamic Island + Smooth Fade-In) */}
+      <AnimatePresence mode="wait">
+        {showInteractiveCard && guide && diseaseClass && (
+          <motion.div
+            key={diseaseClass}
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            onPointerEnter={() => onInteractChange?.(true)}
+            onPointerLeave={() => onInteractChange?.(false)}
+            className="pointer-events-auto absolute left-3 right-3 top-24 z-30 mx-auto max-w-[320px] sm:left-5 sm:right-auto sm:top-[108px] sm:mx-0 sm:w-[320px] rounded-[24px] border border-white/12 bg-[#0D1B14]/96 p-4 text-white shadow-[0_20px_50px_rgba(8,18,13,0.38)] backdrop-blur-md"
+          >
+            {/* Clean Minimal Header Bar (without Dynamic Island) */}
             <div className="flex items-center justify-between gap-2">
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold',
-                  guide.severity === 'healthy'
-                    ? 'bg-[#269B68]/25 text-[#86EFAC]'
-                    : guide.severity === 'danger'
-                      ? 'bg-[#D65B58]/25 text-[#FCA5A5]'
-                      : 'bg-[#D99A35]/25 text-[#FCD34D]'
-                )}
-              >
-                {guide.severity === 'healthy' ? (
-                  <Sprout className="h-3 w-3" />
-                ) : guide.severity === 'danger' ? (
-                  <ShieldAlert className="h-3 w-3" />
-                ) : (
-                  <AlertTriangle className="h-3 w-3" />
-                )}
-                {guide.severity === 'healthy'
-                  ? 'Kondisi Sehat'
-                  : guide.severity === 'danger'
-                    ? 'Risiko Tinggi'
-                    : 'Gejala Terdeteksi'}
-              </span>
-              <span className="text-[10px] font-medium text-white/55">
-                {diseaseClass}
-              </span>
-            </div>
-
-            <h4 className="mt-2 font-display text-sm sm:text-[15px] font-semibold leading-snug text-white">
-              {guide.indonesianName}
-            </h4>
-            <p className="mt-0.5 text-[11px] italic text-[#B8E986]/85">
-              {guide.scientificName}
-            </p>
-          </div>
-
-          {/* Interactive Smartphone Tabs: Gejala | Penanganan | Pencegahan */}
-          <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-full bg-[#14261C] p-1 text-[11px] font-medium">
-            {(
-              [
-                ['gejala', 'Gejala'],
-                ['solusi', 'Penanganan'],
-                ['cegah', 'Pencegahan'],
-              ] as const
-            ).map(([key, label]) => (
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B8E986]/90">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#B8E986]" />
+                <span>Ringkasan Hasil Pindai</span>
+              </div>
               <button
-                key={key}
                 type="button"
                 onClick={() => {
-                  onInteractChange?.(true);
-                  setActiveTab(key);
+                  onInteractChange?.(false);
+                  onCloseResult();
                 }}
-                className={cn(
-                  'rounded-full py-1 text-center transition-colors cursor-pointer',
-                  activeTab === key
-                    ? 'bg-[#B8E986] font-semibold text-[#0C1C14]'
-                    : 'text-white/70 hover:text-white'
-                )}
+                aria-label="Tutup ringkasan hasil pindai"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
               >
-                {label}
+                <X className="h-3.5 w-3.5" />
               </button>
-            ))}
-          </div>
+            </div>
 
-          {/* Tab Content Body */}
-          <ul className="mt-2.5 max-h-[116px] sm:max-h-[136px] space-y-1.5 overflow-y-auto pr-1 text-[11px] leading-relaxed text-white/85">
-            {itemsForTab.map((line, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B8E986]" />
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
+            {/* Detected Disease Header */}
+            <div className="mt-3 rounded-2xl border border-white/10 bg-[#13281D] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold',
+                    guide.severity === 'healthy'
+                      ? 'bg-[#269B68]/25 text-[#86EFAC]'
+                      : guide.severity === 'danger'
+                        ? 'bg-[#D65B58]/25 text-[#FCA5A5]'
+                        : 'bg-[#D99A35]/25 text-[#FCD34D]'
+                  )}
+                >
+                  {guide.severity === 'healthy' ? (
+                    <Sprout className="h-3 w-3" />
+                  ) : guide.severity === 'danger' ? (
+                    <ShieldAlert className="h-3 w-3" />
+                  ) : (
+                    <AlertTriangle className="h-3 w-3" />
+                  )}
+                  {guide.severity === 'healthy'
+                    ? 'Kondisi Sehat'
+                    : guide.severity === 'danger'
+                      ? 'Risiko Tinggi'
+                      : 'Gejala Terdeteksi'}
+                </span>
+                <span className="text-[10px] font-medium text-white/55">
+                  {diseaseClass}
+                </span>
+              </div>
 
-          {/* Interactive Phone Bottom Actions */}
-          <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                onInteractChange?.(false);
-                onNextPlant();
-              }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-white/18 transition-colors cursor-pointer"
-            >
-              <span>Tanaman Berikutnya</span>
-              <ArrowRight className="h-3 w-3 text-[#B8E986]" />
-            </button>
+              <h4 className="mt-2 font-display text-sm sm:text-[15px] font-semibold leading-snug text-white">
+                {guide.indonesianName}
+              </h4>
+              <p className="mt-0.5 text-[11px] italic text-[#B8E986]/85">
+                {guide.scientificName}
+              </p>
+            </div>
 
-            <Link
-              to="/diagnosis"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#B8E986] px-3 py-1.5 text-[11px] font-semibold text-[#0C1C14] hover:bg-[#c8f29d] transition-colors"
-            >
-              <span>Uji Foto</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </Link>
-          </div>
-        </div>
-      )}
+            {/* Interactive Tabs: Gejala | Penanganan | Pencegahan */}
+            <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-[#14261C] p-1 text-[11px] font-medium">
+              {(
+                [
+                  ['gejala', 'Gejala'],
+                  ['solusi', 'Penanganan'],
+                  ['cegah', 'Pencegahan'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    onInteractChange?.(true);
+                    setActiveTab(key);
+                  }}
+                  className={cn(
+                    'rounded-full py-1 text-center transition-colors cursor-pointer',
+                    activeTab === key
+                      ? 'bg-[#B8E986] font-semibold text-[#0C1C14]'
+                      : 'text-white/70 hover:text-white'
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Tab Content Body with Smooth Fade Transition */}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.ul
+                key={activeTab}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="mt-2.5 max-h-[116px] sm:max-h-[136px] space-y-1.5 overflow-y-auto pr-1 text-[11px] leading-relaxed text-white/85"
+              >
+                {itemsForTab.map((line, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B8E986]" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </motion.ul>
+            </AnimatePresence>
+
+            {/* Bottom Actions */}
+            <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onInteractChange?.(false);
+                  onNextPlant();
+                }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-white/18 transition-colors cursor-pointer"
+              >
+                <span>Tanaman Berikutnya</span>
+                <ArrowRight className="h-3 w-3 text-[#B8E986]" />
+              </button>
+
+              <Link
+                to="/diagnosis"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#B8E986] px-3 py-1.5 text-[11px] font-semibold text-[#0C1C14] hover:bg-[#c8f29d] transition-colors"
+              >
+                <span>Uji Foto</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

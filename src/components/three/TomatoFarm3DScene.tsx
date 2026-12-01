@@ -1103,7 +1103,7 @@ export function TomatoFarm3DScene({
 
       {/* Top HUD Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
-        <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-2">
           <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] shadow-xs">
             <span className="truncate">{phaseCaption}</span>
           </div>
