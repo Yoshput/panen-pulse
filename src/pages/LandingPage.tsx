@@ -16,9 +16,9 @@ import {
   AlertTriangle,
   ShieldAlert,
   CheckCircle2,
-  ChevronDown,
 } from 'lucide-react';
 import { PublicNavbar } from '@/components/layout/PublicNavbar';
+import { HeroBotanicalBackdrop } from '@/components/layout/HeroBotanicalBackdrop';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -42,34 +42,34 @@ const HOW_IT_WORKS: Array<{
   icon: typeof ScanLine;
   tone: IconTone;
 }> = [
-  {
-    step: '01',
-    title: 'Ambil atau Unggah Foto Daun',
-    description:
-      'Foto permukaan daun tomat langsung dari kamera ponsel di kebun atau unggah berkas JPEG, PNG, maupun WebP.',
-    detail: 'Validasi ukuran & resolusi otomatis sebelum pemrosesan',
-    icon: ScanLine,
-    tone: 'emerald',
-  },
-  {
-    step: '02',
-    title: 'Analisis ONNX di Perangkat',
-    description:
-      'Model MobileNetV3Small menormalisasi citra 224×224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
-    detail: 'Deteksi keyakinan rendah untuk mencegah tebakan semu',
-    icon: Cpu,
-    tone: 'indigo',
-  },
-  {
-    step: '03',
-    title: 'Pantau Cuaca & Riwayat Kebun',
-    description:
-      'Padukan hasil skrining visual dengan observasi cuaca Open-Meteo & BMKG serta catat perkembangan tiap blok kebun di Supabase.',
-    detail: 'Data kebun terlindungi per akun dengan Row Level Security',
-    icon: CloudSun,
-    tone: 'sky',
-  },
-];
+    {
+      step: '01',
+      title: 'Ambil atau Unggah Foto Daun',
+      description:
+        'Foto permukaan daun tomat langsung dari kamera ponsel di kebun atau unggah berkas JPEG, PNG, maupun WebP.',
+      detail: 'Validasi ukuran & resolusi otomatis sebelum pemrosesan',
+      icon: ScanLine,
+      tone: 'emerald',
+    },
+    {
+      step: '02',
+      title: 'Analisis ONNX di Perangkat',
+      description:
+        'Model MobileNetV3Small menormalisasi citra 224×224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
+      detail: 'Deteksi keyakinan rendah untuk mencegah tebakan semu',
+      icon: Cpu,
+      tone: 'indigo',
+    },
+    {
+      step: '03',
+      title: 'Pantau Cuaca & Riwayat Kebun',
+      description:
+        'Padukan hasil skrining visual dengan observasi cuaca Open-Meteo & BMKG serta catat perkembangan tiap blok kebun di Supabase.',
+      detail: 'Data kebun terlindungi per akun dengan Row Level Security',
+      icon: CloudSun,
+      tone: 'sky',
+    },
+  ];
 
 export function LandingPage() {
   const pageRef = useRef<HTMLDivElement>(null);
@@ -83,14 +83,12 @@ export function LandingPage() {
   const heroHeadingRef = useRef<HTMLHeadingElement>(null);
   const heroLeadRef = useRef<HTMLParagraphElement>(null);
   const heroActionsRef = useRef<HTMLDivElement>(null);
-  const heroDecorRef = useRef<HTMLDivElement>(null);
-  const heroReticleRef = useRef<HTMLDivElement>(null);
-  const heroScanBeamRef = useRef<HTMLDivElement>(null);
   const threeLayerRef = useRef<HTMLDivElement>(null);
   const stepsListRef = useRef<HTMLDivElement>(null);
   const stepsBeamRef = useRef<HTMLDivElement>(null);
   const [mount3D, setMount3D] = useState(false);
   const [is3DActive, setIs3DActive] = useState(false);
+  const [backdropPaused, setBackdropPaused] = useState(false);
 
   // Defer heavy Three.js WebGL initialization until browser idle or first scroll interaction
   useEffect(() => {
@@ -228,61 +226,6 @@ export function LandingPage() {
             0.44
           );
         }
-        if (heroDecorRef.current) {
-          introTl.fromTo(
-            heroDecorRef.current,
-            { opacity: 0, scale: 0.96 },
-            { opacity: 1, scale: 1, duration: 0.9 },
-            0.5
-          );
-        }
-
-        // Continuous optical laser scanline over canopy reticle
-        if (heroScanBeamRef.current) {
-          gsap.fromTo(
-            heroScanBeamRef.current,
-            { y: 0, opacity: 0.35 },
-            {
-              y: 108,
-              opacity: 0.95,
-              duration: 2.2,
-              repeat: -1,
-              yoyo: true,
-              ease: 'sine.inOut',
-            }
-          );
-        }
-
-        // Subtle tactile parallax on upper-right canopy reticle when moving cursor inside Hero
-        if (heroLayerRef.current && heroReticleRef.current) {
-          const rxTo = gsap.quickTo(heroReticleRef.current, 'x', {
-            duration: 0.7,
-            ease: 'power3.out',
-          });
-          const ryTo = gsap.quickTo(heroReticleRef.current, 'y', {
-            duration: 0.7,
-            ease: 'power3.out',
-          });
-          const onHeroMove = (e: MouseEvent) => {
-            const rect = heroLayerRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const nx = (e.clientX - rect.left) / rect.width - 0.5;
-            const ny = (e.clientY - rect.top) / rect.height - 0.5;
-            rxTo(nx * -18);
-            ryTo(ny * -14);
-          };
-          const onHeroLeave = () => {
-            rxTo(0);
-            ryTo(0);
-          };
-          const heroEl = heroLayerRef.current;
-          heroEl.addEventListener('mousemove', onHeroMove);
-          heroEl.addEventListener('mouseleave', onHeroLeave);
-          magneticCleanups.push(() => {
-            heroEl.removeEventListener('mousemove', onHeroMove);
-            heroEl.removeEventListener('mouseleave', onHeroLeave);
-          });
-        }
       }
 
       // 3. Halter /beef Scroll Choreography: Hero Zoom-In -> Full-Screen 3D Fade-In
@@ -305,6 +248,13 @@ export function LandingPage() {
           setIs3DActive(next);
         };
 
+        let prevBackdropPaused = false;
+        const setBackdropPausedSafe = (next: boolean) => {
+          if (prevBackdropPaused === next) return;
+          prevBackdropPaused = next;
+          setBackdropPaused(next);
+        };
+
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: heroStageRef.current,
@@ -323,18 +273,22 @@ export function LandingPage() {
               const exitedBelow = stageBottom <= window.innerHeight * 0.22;
               syncNavbarVisibility(p > 0.12 && !exitedBelow);
               set3DActiveSafe(p >= 0.22 && !exitedBelow);
+              setBackdropPausedSafe(p >= 0.46 || exitedBelow);
             },
             onLeave: () => {
               syncNavbarVisibility(false);
               set3DActiveSafe(false);
+              setBackdropPausedSafe(true);
             },
             onEnterBack: () => {
               syncNavbarVisibility(true);
               set3DActiveSafe(true);
+              setBackdropPausedSafe(true);
             },
             onLeaveBack: () => {
               syncNavbarVisibility(false);
               set3DActiveSafe(false);
+              setBackdropPausedSafe(false);
             },
           },
         });
@@ -373,20 +327,6 @@ export function LandingPage() {
           },
           0
         );
-
-        if (heroDecorRef.current) {
-          tl.fromTo(
-            heroDecorRef.current,
-            { opacity: 1, scale: 1 },
-            {
-              opacity: 0,
-              scale: 1.08,
-              duration: 0.24,
-              ease: 'power2.in',
-            },
-            0
-          );
-        }
 
         tl.fromTo(
           heroLayerRef.current,
@@ -684,9 +624,12 @@ export function LandingPage() {
         />
 
         <div className="sticky top-0 h-dvh w-full overflow-hidden bg-[#F3F4F1]">
+          {/* Animated Botanical & PanenPulse Bio-Wave Backdrop on the Outer White/Stone Canvas */}
+          <HeroBotanicalBackdrop paused={backdropPaused} />
+
           <div
             ref={morphFrameRef}
-            className="relative h-full w-full overflow-hidden bg-[#0B1711] will-change-[clip-path]"
+            className="relative z-10 h-full w-full overflow-hidden bg-[#0B1711] will-change-[clip-path]"
           >
             {/* Full-Screen 3D Tomato Farm Layer */}
             <div
@@ -721,59 +664,6 @@ export function LandingPage() {
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09140E] via-[#0C1C14]/72 to-[#0C1C14]/28" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09140E]/90 via-[#0C1C14]/52 to-transparent" />
-
-              {/* Ambient AR Botanical Canopy Reticle + Scroll-to-3D Cue */}
-              <div
-                ref={heroDecorRef}
-                className="pointer-events-none absolute inset-0 z-10 mx-auto w-full max-w-7xl px-6 lg:px-14 will-change-[opacity,transform]"
-              >
-                {/* Optical Leaf-Scanning Reticle over Greenhouse Tomato Canopy */}
-                <div
-                  ref={heroReticleRef}
-                  aria-hidden="true"
-                  className="hidden lg:flex absolute right-[88px] top-30 flex-col items-end gap-2.5 will-change-transform"
-                >
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-[#0A1811]/72 px-3 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B8E986] opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B8E986]" />
-                    </span>
-                    <span>Input Citra Daun · 224×224 RGB</span>
-                  </div>
-
-                  <div className="relative h-32 w-32 rounded-2xl border border-white/10 bg-[#0A1811]/18 backdrop-blur-[1px]">
-                    <span className="absolute left-0 top-0 h-4 w-4 rounded-tl-md border-l-2 border-t-2 border-[#B8E986]/90" />
-                    <span className="absolute right-0 top-0 h-4 w-4 rounded-tr-md border-r-2 border-t-2 border-[#B8E986]/90" />
-                    <span className="absolute bottom-0 left-0 h-4 w-4 rounded-bl-md border-b-2 border-l-2 border-[#B8E986]/90" />
-                    <span className="absolute bottom-0 right-0 h-4 w-4 rounded-br-md border-b-2 border-r-2 border-[#B8E986]/90" />
-
-                    {/* Optical Crosshair */}
-                    <div className="absolute left-1/2 top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 bg-white/40" />
-                    <div className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 -translate-y-1/2 bg-white/40" />
-
-                    {/* Sweeping GSAP Laser Scanline */}
-                    <div
-                      ref={heroScanBeamRef}
-                      className="absolute left-2.5 right-2.5 top-2.5 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#B8E986] to-transparent shadow-[0_0_12px_rgba(184,233,134,0.9)]"
-                    />
-
-                    <span className="absolute bottom-2 right-2.5 text-[9px] font-medium tracking-wider text-white/65">
-                      ONNX · V3
-                    </span>
-                  </div>
-                </div>
-
-                {/* Subtle Bottom-Center Scroll Cue into 3D Greenhouse */}
-                <div className="pointer-events-auto hidden xl:flex absolute bottom-10 left-1/2 -translate-x-1/2">
-                  <a
-                    href="#simulasi-3d"
-                    className="group inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0A1811]/60 px-3.5 py-1.5 text-[11px] font-medium text-white/75 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white"
-                  >
-                    <span>Gulir ke Kebun 3D</span>
-                    <ChevronDown className="h-3.5 w-3.5 animate-bounce text-[#B8E986]" />
-                  </a>
-                </div>
-              </div>
 
               <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-4 pb-6 sm:px-6 lg:px-8">
                 <div
