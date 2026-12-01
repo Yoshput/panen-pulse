@@ -70,18 +70,18 @@ export function Button({
 
     gsap.killTweensOf([lead, trail]);
     gsap.set(lead, { yPercent: 0, opacity: 1 });
-    gsap.set(trail, { yPercent: 0, opacity: 0.65 });
+    gsap.set(trail, { yPercent: 0, opacity: 0.62 });
 
     gsap.to(lead, {
-      yPercent: 92,
-      duration: 0.5,
-      ease: 'power3.out',
+      yPercent: 86,
+      duration: 0.56,
+      ease: 'expo.out',
     });
     gsap.to(trail, {
-      yPercent: 95,
-      duration: 0.6,
-      delay: 0.06,
-      ease: 'power3.out',
+      yPercent: 88,
+      duration: 0.64,
+      delay: 0.055,
+      ease: 'expo.out',
     });
   };
 
@@ -95,20 +95,20 @@ export function Button({
 
     gsap.killTweensOf([lead, trail]);
     gsap.to(lead, {
-      yPercent: 145,
+      yPercent: 162,
       opacity: 0,
-      duration: 0.42,
-      ease: 'power2.inOut',
+      duration: 0.56,
+      ease: 'expo.out',
       onComplete: () => {
         gsap.set(lead, { yPercent: 0 });
       },
     });
     gsap.to(trail, {
-      yPercent: 150,
+      yPercent: 166,
       opacity: 0,
-      duration: 0.48,
-      delay: 0.04,
-      ease: 'power2.inOut',
+      duration: 0.64,
+      delay: 0.055,
+      ease: 'expo.out',
       onComplete: () => {
         gsap.set(trail, { yPercent: 0 });
       },
@@ -128,7 +128,7 @@ export function Button({
       )}
       {...props}
     >
-      {/* GSAP Top-to-Bottom Wave Enter + Flowing Fade-Out Exit */}
+      {/* Symmetric GSAP Dual-Layer Liquid Wave (Curved Top & Bottom) */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
@@ -136,14 +136,14 @@ export function Button({
         <span
           ref={waveLeadRef}
           className={cn(
-            'absolute -left-[22%] bottom-full h-[220%] w-[144%] rounded-b-[48%] opacity-0 will-change-transform',
+            'absolute -left-[25%] bottom-full h-[230%] w-[150%] rounded-[48%] opacity-0 will-change-[transform,opacity]',
             waveClasses[variant]
           )}
         />
         <span
           ref={waveTrailRef}
           className={cn(
-            'absolute -left-[16%] bottom-full h-[210%] w-[132%] rounded-b-[45%] opacity-0 will-change-transform',
+            'absolute -left-[20%] bottom-full h-[225%] w-[140%] rounded-[46%] opacity-0 will-change-[transform,opacity]',
             waveClasses[variant]
           )}
         />
