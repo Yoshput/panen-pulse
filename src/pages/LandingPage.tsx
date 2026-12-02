@@ -8,10 +8,8 @@ import {
   ArrowUpRight,
   Cpu,
   CloudSun,
-  ShieldCheck,
   ScanLine,
   BookOpen,
-  Box,
   Sprout,
   AlertTriangle,
   ShieldAlert,
@@ -55,7 +53,7 @@ const HOW_IT_WORKS: Array<{
       step: '02',
       title: 'Analisis ONNX di Perangkat',
       description:
-        'Model MobileNetV3Small menormalisasi citra 224×224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
+        'Model MobileNetV3Small menormalisasi citra 224Ã—224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
       detail: 'Deteksi keyakinan rendah untuk mencegah tebakan semu',
       icon: Cpu,
       tone: 'indigo',
@@ -184,7 +182,8 @@ export function LandingPage() {
         );
       }
 
-      // 2. Hero Entrance Choreography (Eyebrow + SplitText Words + CTAs + Botanical HUD + Canopy Reticle)
+      // 2. Hero Entrance Choreography (SplitText Words + Lead + CTAs, preserved for scroll-up replay)
+      let heroSplitInstance: SplitText | null = null;
       if (!prefersReduced && heroHeadingRef.current) {
         const heroSplit = SplitText.create(heroHeadingRef.current, {
           type: 'words',
@@ -196,6 +195,7 @@ export function LandingPage() {
           el.style.marginBottom = '-0.18em';
         });
         splits.push(heroSplit);
+        heroSplitInstance = heroSplit;
 
         const introTl = gsap.timeline({ defaults: { ease: 'expo.out' } });
         introTl.fromTo(
@@ -206,7 +206,6 @@ export function LandingPage() {
             opacity: 1,
             duration: 0.9,
             stagger: 0.055,
-            onComplete: () => heroSplit.revert(),
           },
           0.08
         );
@@ -228,7 +227,7 @@ export function LandingPage() {
         }
       }
 
-      // 3. Halter /beef Scroll Choreography: Hero Zoom-In -> Full-Screen 3D Fade-In
+      // 3. Halter /beef Scroll Choreography: Hero Zoom-In <-> Full-Screen 3D Fade-In (Bidirectional)
       if (
         heroStageRef.current &&
         morphFrameRef.current &&
@@ -255,6 +254,8 @@ export function LandingPage() {
           setBackdropPaused(next);
         };
 
+        let heroExited = false;
+
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: heroStageRef.current,
@@ -274,6 +275,62 @@ export function LandingPage() {
               syncNavbarVisibility(p > 0.12 && !exitedBelow);
               set3DActiveSafe(p >= 0.22 && !exitedBelow);
               setBackdropPausedSafe(p >= 0.46 || exitedBelow);
+
+              // Replay staggered Hero word & CTA reveal when scrolling back up after Hero exited
+              if (p > 0.36) {
+                heroExited = true;
+              } else if (
+                heroExited &&
+                p < 0.16 &&
+                self.direction === -1 &&
+                !prefersReduced
+              ) {
+                heroExited = false;
+                if (heroSplitInstance) {
+                  gsap.fromTo(
+                    heroSplitInstance.words,
+                    { yPercent: -65, opacity: 0.2 },
+                    {
+                      yPercent: 0,
+                      opacity: 1,
+                      duration: 0.72,
+                      stagger: 0.038,
+                      ease: 'expo.out',
+                      overwrite: 'auto',
+                    }
+                  );
+                }
+                if (heroLeadRef.current) {
+                  gsap.fromTo(
+                    heroLeadRef.current,
+                    { y: -14, opacity: 0.2 },
+                    {
+                      y: 0,
+                      opacity: 1,
+                      duration: 0.65,
+                      delay: 0.08,
+                      ease: 'expo.out',
+                      overwrite: 'auto',
+                    }
+                  );
+                }
+                if (heroActionsRef.current) {
+                  gsap.fromTo(
+                    heroActionsRef.current.children,
+                    { y: -12, opacity: 0.2, scale: 0.98 },
+                    {
+                      y: 0,
+                      opacity: 1,
+                      scale: 1,
+                      duration: 0.62,
+                      stagger: 0.06,
+                      delay: 0.14,
+                      ease: 'expo.out',
+                      overwrite: 'auto',
+                    }
+                  );
+                }
+              }
             },
             onLeave: () => {
               syncNavbarVisibility(false);
@@ -355,7 +412,102 @@ export function LandingPage() {
       }
 
       if (!prefersReduced) {
-        // 4. SplitText Masked Word Reveals on Section Headings
+        // Bidirectional Scroll Reveal Helper:
+        // Plays in when scrolling down, exits cleanly when leaving top/bottom, and animates back in when scrolling up!
+        const bindBidirectionalGroup = (
+          targets: HTMLElement | HTMLElement[],
+          triggerEl: Element,
+          endTriggerEl: Element,
+          opts: {
+            yFrom?: number;
+            yExitTop?: number;
+            xFrom?: number;
+            scaleFrom?: number;
+            duration?: number;
+            stagger?: number;
+            start?: string;
+            end?: string;
+          } = {}
+        ) => {
+          const {
+            yFrom = 32,
+            yExitTop = -24,
+            xFrom = 0,
+            scaleFrom = 0.97,
+            duration = 0.78,
+            stagger = 0,
+            start = 'top 87%',
+            end = 'bottom 8%',
+          } = opts;
+
+          gsap.set(targets, {
+            opacity: 0,
+            y: yFrom,
+            x: xFrom,
+            scale: scaleFrom,
+          });
+
+          ScrollTrigger.create({
+            trigger: triggerEl,
+            endTrigger: endTriggerEl,
+            start,
+            end,
+            onEnter: () => {
+              gsap.to(targets, {
+                opacity: 1,
+                y: 0,
+                x: 0,
+                scale: 1,
+                duration,
+                stagger: stagger ? { each: stagger, from: 'start' } : 0,
+                ease: 'expo.out',
+                overwrite: 'auto',
+              });
+            },
+            onLeave: () => {
+              gsap.to(targets, {
+                opacity: 0,
+                y: yExitTop,
+                x: 0,
+                scale: scaleFrom,
+                duration: 0.42,
+                stagger: stagger ? { each: stagger * 0.5, from: 'start' } : 0,
+                ease: 'power2.in',
+                overwrite: 'auto',
+              });
+            },
+            onEnterBack: () => {
+              gsap.fromTo(
+                targets,
+                { opacity: 0, y: yExitTop, x: 0, scale: scaleFrom },
+                {
+                  opacity: 1,
+                  y: 0,
+                  x: 0,
+                  scale: 1,
+                  duration,
+                  stagger: stagger ? { each: stagger, from: 'end' } : 0,
+                  ease: 'expo.out',
+                  overwrite: 'auto',
+                }
+              );
+            },
+            onLeaveBack: () => {
+              gsap.to(targets, {
+                opacity: 0,
+                y: yFrom,
+                x: xFrom,
+                scale: scaleFrom,
+                duration: 0.45,
+                stagger: stagger ? { each: stagger * 0.5, from: 'end' } : 0,
+                ease: 'power2.out',
+                overwrite: 'auto',
+              });
+            },
+          });
+        };
+
+        // 4. Bidirectional SplitText Masked Word Reveals on Section Headings
         const headings = gsap.utils.toArray<HTMLElement>('[data-gsap-heading]');
         headings.forEach((heading) => {
           const split = SplitText.create(heading, {
@@ -369,71 +521,99 @@ export function LandingPage() {
           });
           splits.push(split);
 
-          gsap.fromTo(
-            split.words,
-            { yPercent: 110, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: 0.8,
-              stagger: 0.04,
-              ease: 'expo.out',
-              onComplete: () => split.revert(),
-              scrollTrigger: {
-                trigger: heading,
-                start: 'top 86%',
-                once: true,
-              },
-            }
-          );
+          gsap.set(split.words, { yPercent: 110, opacity: 0 });
+          const parentSection = heading.closest('section') ?? heading;
+
+          ScrollTrigger.create({
+            trigger: heading,
+            endTrigger: parentSection,
+            start: 'top 88%',
+            end: 'bottom 8%',
+            onEnter: () => {
+              gsap.to(split.words, {
+                yPercent: 0,
+                opacity: 1,
+                duration: 0.8,
+                stagger: 0.038,
+                ease: 'expo.out',
+                overwrite: 'auto',
+              });
+            },
+            onLeave: () => {
+              gsap.to(split.words, {
+                yPercent: -110,
+                opacity: 0,
+                duration: 0.4,
+                stagger: 0.018,
+                ease: 'power2.in',
+                overwrite: 'auto',
+              });
+            },
+            onEnterBack: () => {
+              gsap.fromTo(
+                split.words,
+                { yPercent: -110, opacity: 0 },
+                {
+                  yPercent: 0,
+                  opacity: 1,
+                  duration: 0.78,
+                  stagger: 0.035,
+                  ease: 'expo.out',
+                  overwrite: 'auto',
+                }
+              );
+            },
+            onLeaveBack: () => {
+              gsap.to(split.words, {
+                yPercent: 110,
+                opacity: 0,
+                duration: 0.42,
+                stagger: 0.02,
+                ease: 'power2.out',
+                overwrite: 'auto',
+              });
+            },
+          });
         });
 
-        // 5. Solution Pillar Cards + Checkmark Cascade
+        // 5. Solution Pillar Cards + Checkmark Cascade (Bidirectional)
         const solusiCards = gsap.utils.toArray<HTMLElement>('[data-solusi-card]');
-        if (solusiCards.length > 0) {
-          gsap.fromTo(
-            solusiCards,
-            { opacity: 0, y: 40, scale: 0.97 },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.85,
-              stagger: 0.14,
-              ease: 'expo.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: solusiCards[0],
-                start: 'top 84%',
-                once: true,
-              },
-            }
-          );
+        if (solusiCards.length > 0 && solusiCards[0]) {
+          const solusiGrid = solusiCards[0].parentElement ?? solusiCards[0];
+          const solusiSection =
+            solusiCards[0].closest('section') ?? solusiGrid;
+          bindBidirectionalGroup(solusiCards, solusiGrid, solusiSection, {
+            yFrom: 40,
+            yExitTop: -26,
+            scaleFrom: 0.97,
+            duration: 0.85,
+            stagger: 0.12,
+            start: 'top 86%',
+          });
         }
 
         const solusiChecks =
           gsap.utils.toArray<HTMLElement>('[data-solusi-check]');
-        if (solusiChecks.length > 0) {
-          gsap.fromTo(
+        if (solusiChecks.length > 0 && solusiChecks[0]) {
+          const solusiSection =
+            solusiChecks[0].closest('section') ?? solusiChecks[0];
+          bindBidirectionalGroup(
             solusiChecks,
-            { opacity: 0, x: -14 },
+            solusiChecks[0],
+            solusiSection,
             {
-              opacity: 1,
-              x: 0,
-              duration: 0.55,
-              stagger: 0.06,
-              ease: 'power2.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: solusiChecks[0],
-                start: 'top 88%',
-                once: true,
-              },
+              yFrom: 10,
+              yExitTop: -10,
+              xFrom: -14,
+              scaleFrom: 1,
+              duration: 0.58,
+              stagger: 0.05,
+              start: 'top 88%',
             }
           );
         }
 
-        // 6. How It Works: Live Scrubbed Vertical Pulse Beam + Step Card Illumination
+        // 6. How It Works: Live Scrubbed Vertical Pulse Beam + Bidirectional Step Cards
         if (stepsListRef.current && stepsBeamRef.current) {
           gsap.fromTo(
             stepsBeamRef.current,
@@ -454,23 +634,15 @@ export function LandingPage() {
         const stepCards = gsap.utils.toArray<HTMLElement>('[data-step-card]');
         stepCards.forEach((card) => {
           const numBadge = card.querySelector<HTMLElement>('[data-step-num]');
-          gsap.fromTo(
-            card,
-            { opacity: 0, x: 28, scale: 0.98 },
-            {
-              opacity: 1,
-              x: 0,
-              scale: 1,
-              duration: 0.75,
-              ease: 'expo.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top 84%',
-                once: true,
-              },
-            }
-          );
+          bindBidirectionalGroup(card, card, card, {
+            yFrom: 22,
+            yExitTop: -22,
+            xFrom: 26,
+            scaleFrom: 0.98,
+            duration: 0.75,
+            start: 'top 86%',
+            end: 'bottom 10%',
+          });
 
           if (numBadge) {
             gsap.fromTo(
@@ -490,71 +662,33 @@ export function LandingPage() {
           }
         });
 
-        // 7. Staggered Grid Cascades (6 Tomato Classes & 4 Tech Stack Cards)
+        // 7. Bidirectional Staggered Grid Cascades (6 Tomato Classes & 4 Tech Stack Cards)
         const diseaseCards =
           gsap.utils.toArray<HTMLElement>('[data-disease-card]');
-        if (diseaseCards.length > 0) {
-          gsap.fromTo(
-            diseaseCards,
-            { opacity: 0, y: 32, scale: 0.97 },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.75,
-              stagger: 0.07,
-              ease: 'expo.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: diseaseCards[0],
-                start: 'top 86%',
-                once: true,
-              },
-            }
-          );
+        if (diseaseCards.length > 0 && diseaseCards[0]) {
+          const diseaseGrid = diseaseCards[0].parentElement ?? diseaseCards[0];
+          bindBidirectionalGroup(diseaseCards, diseaseGrid, diseaseGrid, {
+            yFrom: 32,
+            yExitTop: -24,
+            scaleFrom: 0.97,
+            duration: 0.76,
+            stagger: 0.065,
+            start: 'top 87%',
+            end: 'bottom 8%',
+          });
         }
 
-        const techCards = gsap.utils.toArray<HTMLElement>('[data-tech-card]');
-        if (techCards.length > 0) {
-          gsap.fromTo(
-            techCards,
-            { opacity: 0, y: 30, scale: 0.97 },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.75,
-              stagger: 0.08,
-              ease: 'expo.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: techCards[0],
-                start: 'top 86%',
-                once: true,
-              },
-            }
-          );
-        }
-
-        // Generic reveal blocks
+        // Bidirectional Generic Reveal Blocks (Pre-Footer CTA)
         const blocks = gsap.utils.toArray<HTMLElement>('[data-scroll-reveal]');
         blocks.forEach((el) => {
-          gsap.fromTo(
-            el,
-            { opacity: 0, y: 26 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.75,
-              ease: 'expo.out',
-              clearProps: 'transform',
-              scrollTrigger: {
-                trigger: el,
-                start: 'top 86%',
-                once: true,
-              },
-            }
-          );
+          bindBidirectionalGroup(el, el, el, {
+            yFrom: 28,
+            yExitTop: -20,
+            scaleFrom: 0.985,
+            duration: 0.76,
+            start: 'top 88%',
+            end: 'bottom 6%',
+          });
         });
 
         // 8. Tactile GSAP quickTo Magnetic Hover on Primary CTA Wrappers
@@ -686,7 +820,7 @@ export function LandingPage() {
                       className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-white/80"
                     >
                       Skrining penyakit daun tomat langsung dari ponsel dan
-                      pantau risiko cuaca kebun secara real-time—tanpa perangkat
+                      pantau risiko cuaca kebun secara real-timeâ€”tanpa perangkat
                       keras tambahan maupun biaya server berbayar.
                     </p>
 
@@ -761,9 +895,6 @@ export function LandingPage() {
                     <ScanLine className="h-3.5 w-3.5" />
                     Skrining Visual Daun
                   </span>
-                  <span className="text-xs font-medium text-white/60">
-                    MobileNetV3Small · ONNX
-                  </span>
                 </div>
 
                 <h3 className="mt-6 font-display text-2xl sm:text-[28px] font-semibold leading-snug">
@@ -771,7 +902,7 @@ export function LandingPage() {
                 </h3>
 
                 <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
-                  Klasifikasi 6 kondisi daun tomat pada resolusi 224×224 RGB
+                  Klasifikasi 6 kondisi daun tomat pada resolusi 224Ã—224 RGB
                   tanpa mengunggah foto mentah ke server inferensi eksternal.
                 </p>
 
@@ -791,11 +922,7 @@ export function LandingPage() {
                 </ul>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/12 flex items-center justify-between">
-                <span className="text-xs text-white/65">
-                  Siap digunakan di browser modern
-                </span>
-                <div data-magnetic className="inline-block">
+              <div className="mt-8 pt-6 border-t border-white/12 flex items-center justify-end">                <div data-magnetic className="inline-block">
                   <Link to="/diagnosis">
                     <Button
                       size="sm"
@@ -819,9 +946,6 @@ export function LandingPage() {
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#E6F4EC] px-3.5 py-1 text-xs font-semibold text-[#174C38]">
                     <CloudSun className="h-3.5 w-3.5" />
                     Lingkungan & Catatan Kebun
-                  </span>
-                  <span className="text-xs font-medium text-[#718078]">
-                    Open-Meteo · BMKG · Supabase
                   </span>
                 </div>
 
@@ -851,11 +975,7 @@ export function LandingPage() {
                 </ul>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-[#DFE4DC] flex items-center justify-between">
-                <span className="text-xs text-[#718078]">
-                  Terintegrasi koordinat lokal & ADM4
-                </span>
-                <div data-magnetic className="inline-block">
+              <div className="mt-8 pt-6 border-t border-[#DFE4DC] flex items-center justify-end">                <div data-magnetic className="inline-block">
                   <Link to="/weather">
                     <Button
                       variant="outline"
@@ -1043,123 +1163,10 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 6. Halter-Style Deep Forest Tech Stack, Pre-Footer CTA & Structured Footer */}
+      {/* 6. Pre-Footer CTA & Structured Footer */}
       <div className="bg-[#0C1912] text-white">
-        <section className="mx-auto max-w-7xl px-4 pt-16 pb-12 sm:px-6 sm:pt-20 lg:px-8 lg:pt-24">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#B8E986]">
-              Arsitektur Modern
-            </p>
-            <h2
-              data-gsap-heading
-              className="mt-2.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-white"
-            >
-              Tech Stack & Keamanan Platform
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-white/70">
-              Dibangun dengan teknologi web yang ringan, animasi interaktif
-              berkinerja tinggi, dan kerahasiaan catatan tiap kebun.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div
-              data-tech-card
-              className="flex flex-col justify-between rounded-[24px] border border-white/10 bg-[#13261C] p-6 transition-colors hover:border-[#B8E986]/35"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <IconTile tone="glass" size="md">
-                    <Box className="h-5 w-5 text-[#B8E986]" />
-                  </IconTile>
-                  <span className="rounded-full border border-white/14 bg-white/6 px-2.5 py-1 text-[11px] font-medium text-[#B8E986]">
-                    Three.js · GSAP
-                  </span>
-                </div>
-                <h3 className="mt-5 font-display text-base font-semibold text-white">
-                  Simulasi 3D & Motion
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-white/70">
-                  Visualisasi kebun 3D berbasis Three.js yang dipadukan dengan
-                  koreografi animasi GSAP ScrollTrigger & SplitText 60fps.
-                </p>
-              </div>
-            </div>
-
-            <div
-              data-tech-card
-              className="flex flex-col justify-between rounded-[24px] border border-white/10 bg-[#13261C] p-6 transition-colors hover:border-[#B8E986]/35"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <IconTile tone="glass" size="md">
-                    <Cpu className="h-5 w-5 text-[#B8E986]" />
-                  </IconTile>
-                  <span className="rounded-full border border-white/14 bg-white/6 px-2.5 py-1 text-[11px] font-medium text-[#B8E986]">
-                    ONNX · WebGPU
-                  </span>
-                </div>
-                <h3 className="mt-5 font-display text-base font-semibold text-white">
-                  AI Tanpa Server Berbayar
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-white/70">
-                  Inferensi ONNX Runtime Web berjalan langsung di perangkat
-                  pengguna, menjaga privasi gambar dan menekan biaya
-                  operasional.
-                </p>
-              </div>
-            </div>
-
-            <div
-              data-tech-card
-              className="flex flex-col justify-between rounded-[24px] border border-white/10 bg-[#13261C] p-6 transition-colors hover:border-[#B8E986]/35"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <IconTile tone="glass" size="md">
-                    <CloudSun className="h-5 w-5 text-[#B8E986]" />
-                  </IconTile>
-                  <span className="rounded-full border border-white/14 bg-white/6 px-2.5 py-1 text-[11px] font-medium text-[#B8E986]">
-                    Open-Meteo · BMKG
-                  </span>
-                </div>
-                <h3 className="mt-5 font-display text-base font-semibold text-white">
-                  Cuaca & Risiko Lingkungan
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-white/70">
-                  Memantau suhu, kelembapan relatif, dan curah hujan dari sumber
-                  terverifikasi lengkap dengan stempel waktu observasi.
-                </p>
-              </div>
-            </div>
-
-            <div
-              data-tech-card
-              className="flex flex-col justify-between rounded-[24px] border border-white/10 bg-[#13261C] p-6 transition-colors hover:border-[#B8E986]/35"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <IconTile tone="glass" size="md">
-                    <ShieldCheck className="h-5 w-5 text-[#B8E986]" />
-                  </IconTile>
-                  <span className="rounded-full border border-white/14 bg-white/6 px-2.5 py-1 text-[11px] font-medium text-[#B8E986]">
-                    Supabase · RLS
-                  </span>
-                </div>
-                <h3 className="mt-5 font-display text-base font-semibold text-white">
-                  Keamanan Data Petani (RLS)
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-white/70">
-                  Catatan kebun dan riwayat diagnosis disimpan di Supabase
-                  PostgreSQL dengan Row Level Security per pengguna.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Pre-Footer CTA */}
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-16 pb-10 sm:px-6 sm:pt-20 lg:px-8">
           <div
             data-scroll-reveal
             className="rounded-[28px] border border-white/12 bg-gradient-to-br from-[#174C38] to-[#103527] p-8 sm:p-11"
@@ -1326,11 +1333,11 @@ export function LandingPage() {
 
             <div className="mt-10 border-t border-white/10 pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-white/50">
               <p>
-                © {new Date().getFullYear()} PANENPULSE. Seluruh hak cipta
+                Â© {new Date().getFullYear()} PANENPULSE. Seluruh hak cipta
                 dilindungi.
               </p>
               <p>
-                Alat bantu skrining awal tanaman tomat — bukan pengganti
+                Alat bantu skrining awal tanaman tomat â€” bukan pengganti
                 diagnosis laboratorium atau ahli agronomi.
               </p>
             </div>
