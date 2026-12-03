@@ -475,7 +475,7 @@ export function WeatherPage() {
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-12">
-              <Card className="lg:col-span-8">
+              <Card className="min-w-0 lg:col-span-8">
                 <CardHeader
                   title="Prakiraan Suhu & Kelembapan (12 Jam)"
                   description="Data prakiraan (forecast) — bukan pembacaan sensor fisik di lahan."
@@ -509,7 +509,7 @@ export function WeatherPage() {
               </Card>
 
               {risk && (
-                <Card className="lg:col-span-4">
+                <Card className="min-w-0 lg:col-span-4">
                   <CardHeader
                     title="Indikator Risiko Lingkungan"
                     description="Analisis aturan suhu & kelembapan."

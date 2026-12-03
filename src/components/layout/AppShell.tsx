@@ -151,7 +151,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
   return (
     <LayoutGroup id="panenpulse-shell-nav">
-      <div className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
+      <div className="min-h-screen w-full overflow-x-clip bg-[#F3F4F1] text-[#18231D]">
         {/* Desktop iOS-style Slim Icon Rail */}
         <aside
           className={cn(
@@ -388,11 +388,11 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
         {/* Main Canvas */}
         <div
           className={cn(
-            'transition-all duration-200 ease-out',
+            'min-w-0 w-full transition-all duration-200 ease-out',
             expanded ? 'lg:pl-[228px]' : 'lg:pl-[76px]'
           )}
         >
-          <main className="mx-auto max-w-[1440px] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
             {children}
           </main>
         </div>
@@ -400,7 +400,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
         {/* Mobile Dedicated Liquid-Glass Dock Navigation */}
         <nav
           aria-label="Navigasi Mobile"
-          className="fixed inset-x-3 bottom-2.5 z-40 flex items-center justify-around rounded-[24px] border border-white/85 bg-white/86 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_34px_rgba(16,36,26,0.14)] backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-2.5 bottom-2.5 z-40 flex items-center justify-between gap-1 rounded-[24px] border border-white/85 bg-white/86 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_34px_rgba(16,36,26,0.14)] backdrop-blur-xl lg:hidden"
         >
           {[
             {
@@ -427,7 +427,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 key={tab.to}
                 to={tab.to}
                 className={cn(
-                  'relative flex min-h-[46px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200',
+                  'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200',
                   active ? tab.activeText : 'text-[#4B5951]'
                 )}
               >
@@ -445,7 +445,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                     active ? 'scale-105' : tab.restIcon
                   )}
                 />
-                <span className="relative z-10">{tab.label}</span>
+                <span className="relative z-10 truncate max-w-full">{tab.label}</span>
               </Link>
             );
           })}
@@ -454,7 +454,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             to="/diagnosis"
             aria-label="AI Diagnosis"
             className={cn(
-              'relative flex -mt-5 h-13 w-13 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-[#1FA363] to-[#174C38] text-white shadow-[0_10px_24px_rgba(23,76,56,0.38)] transition-all duration-200 active:scale-95',
+              'relative flex shrink-0 -mt-5 mx-1 h-13 w-13 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-[#1FA363] to-[#174C38] text-white shadow-[0_10px_24px_rgba(23,76,56,0.38)] transition-all duration-200 active:scale-95',
               isDiagnosisActive && 'ring-3 ring-[#B8E986] scale-105'
             )}
           >
@@ -464,7 +464,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
           <Link
             to="/history"
             className={cn(
-              'relative flex min-h-[46px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200',
+              'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200',
               isRouteMatch(pathname, '/history') && !mobileMenuOpen
                 ? 'text-[#4338CA]'
                 : 'text-[#4B5951]'
@@ -486,14 +486,14 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                   : 'text-[#4F46E5]'
               )}
             />
-            <span className="relative z-10">Riwayat</span>
+            <span className="relative z-10 truncate max-w-full">Riwayat</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             className={cn(
-              'relative flex min-h-[46px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 cursor-pointer',
+              'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200 cursor-pointer',
               mobileMenuOpen ? 'text-[#B45309]' : 'text-[#4B5951]'
             )}
           >
@@ -511,7 +511,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 mobileMenuOpen ? 'scale-105 text-[#B45309]' : 'text-[#D97706]'
               )}
             />
-            <span className="relative z-10">Lainnya</span>
+            <span className="relative z-10 truncate max-w-full">Lainnya</span>
           </button>
         </nav>
 

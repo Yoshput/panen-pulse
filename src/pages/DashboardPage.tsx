@@ -267,15 +267,10 @@ export function DashboardPage() {
                 data-bento
                 tone="green"
                 interactive
-                className="flex flex-col justify-between p-4 sm:p-5"
+                className="min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MetricIllustration kind="farm" size="xs" />
-                    <span className="text-xs font-medium text-white/95">
-                      Kondisi Sehat
-                    </span>
-                  </div>
+                  <MetricIllustration kind="farm" size="xs" />
                   <Link
                     to="/diagnosis"
                     aria-label="Mulai AI Diagnosis"
@@ -284,8 +279,11 @@ export function DashboardPage() {
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-                <div className="mt-4">
-                  <p className="font-display text-3xl font-semibold tabular-nums">
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-white/95">
+                    Kondisi Sehat
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
                     {stats.total > 0 ? `${stats.healthyPct}%` : '—'}
                   </p>
                   <p className="mt-1 text-xs leading-snug text-white/85">
@@ -299,15 +297,10 @@ export function DashboardPage() {
               <Card
                 data-bento
                 interactive
-                className="flex flex-col justify-between p-4 sm:p-5"
+                className="min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MetricIllustration kind="leaf-scan" size="xs" />
-                    <span className="text-xs font-medium text-[#5E6D64]">
-                      Total Diagnosis
-                    </span>
-                  </div>
+                  <MetricIllustration kind="leaf-scan" size="xs" />
                   <Link
                     to="/history"
                     aria-label="Lihat Riwayat"
@@ -316,8 +309,11 @@ export function DashboardPage() {
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </div>
-                <div className="mt-4">
-                  <p className="font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-[#5E6D64]">
+                    Total Diagnosis
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
                     {stats.total}
                   </p>
                   <p className="mt-1 text-xs text-[#66766D]">
@@ -331,18 +327,16 @@ export function DashboardPage() {
               <Card
                 data-bento
                 interactive
-                className="flex flex-col justify-between p-4 sm:p-5"
+                className="min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MetricIllustration kind="analytics" size="xs" />
-                    <span className="text-xs font-medium text-[#5E6D64]">
-                      Dugaan Gejala
-                    </span>
-                  </div>
+                  <MetricIllustration kind="analytics" size="xs" />
                 </div>
-                <div className="mt-4">
-                  <p className="font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-[#5E6D64]">
+                    Dugaan Gejala
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
                     {stats.suspected}
                   </p>
                   <p className="mt-1 text-xs text-[#66766D]">
@@ -354,24 +348,19 @@ export function DashboardPage() {
               <Card
                 data-bento
                 interactive
-                className="flex flex-col justify-between p-4 sm:p-5"
+                className="min-w-0 flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MetricIllustration
-                      kind={
-                        riskTone === 'coral'
-                          ? 'shield-alert'
-                          : riskTone === 'amber'
-                            ? 'shield-warn'
-                            : 'shield-safe'
-                      }
-                      size="xs"
-                    />
-                    <span className="text-xs font-medium text-[#5E6D64]">
-                      Risiko Cuaca
-                    </span>
-                  </div>
+                  <MetricIllustration
+                    kind={
+                      riskTone === 'coral'
+                        ? 'shield-alert'
+                        : riskTone === 'amber'
+                          ? 'shield-warn'
+                          : 'shield-safe'
+                    }
+                    size="xs"
+                  />
                   <Link
                     to="/weather"
                     aria-label="Detail Cuaca"
@@ -380,8 +369,11 @@ export function DashboardPage() {
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </div>
-                <div className="mt-4">
-                  <p className="font-display text-xl font-semibold uppercase text-[#18231D]">
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-[#5E6D64]">
+                    Risiko Cuaca
+                  </p>
+                  <p className="mt-1 font-display text-xl font-semibold uppercase text-[#18231D]">
                     {risk ? risk.level : '—'}
                   </p>
                   <p className="mt-1 text-xs text-[#66766D]">
@@ -395,7 +387,7 @@ export function DashboardPage() {
           </div>
 
           {/* Right Column */}
-          <div className="lg:col-span-5 flex flex-col gap-4">
+          <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
             <Card data-bento padded={false} className="overflow-hidden p-2">
               <div className="relative h-56 sm:h-64 overflow-hidden rounded-[18px]">
                 <img
@@ -492,7 +484,7 @@ export function DashboardPage() {
 
         {/* Bottom Bento Row */}
         <div className="mt-4 grid gap-4 lg:grid-cols-12">
-          <Card data-bento className="lg:col-span-5 p-5">
+          <Card data-bento className="min-w-0 lg:col-span-5 p-5">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-base font-semibold text-[#18231D]">
@@ -542,7 +534,7 @@ export function DashboardPage() {
                   Data prakiraan belum tersedia.
                 </p>
               )}
-              <div className="mt-3 flex items-center justify-between text-xs text-[#808F86]">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] sm:text-xs text-[#808F86]">
                 <span>Sekarang</span>
                 <span>Hijau &lt;75% · Kuning 75–84% · Merah ≥85%</span>
                 <span>+18 Jam</span>
@@ -552,7 +544,7 @@ export function DashboardPage() {
 
           <Card
             data-bento
-            className="lg:col-span-3 flex flex-col justify-between p-5 text-center"
+            className="min-w-0 lg:col-span-3 flex flex-col justify-between p-5 text-center"
           >
             <div className="text-left">
               <h3 className="text-base font-semibold text-[#18231D]">
@@ -601,7 +593,7 @@ export function DashboardPage() {
 
           <Card
             data-bento
-            className="lg:col-span-4 flex flex-col justify-between p-5"
+            className="min-w-0 lg:col-span-4 flex flex-col justify-between p-5"
           >
             <div className="flex items-center justify-between">
               <div>

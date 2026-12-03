@@ -108,6 +108,7 @@ function AppRoutes() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.996 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full min-w-0 overflow-x-clip"
             >
               <Routes location={location}>
                 <Route path="/dashboard" element={<DashboardPage />} />
