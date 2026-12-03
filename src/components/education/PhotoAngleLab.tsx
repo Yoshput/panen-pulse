@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, AlertTriangle, Camera } from 'lucide-react';
+import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 
 type PhotoMode = 'optimal' | 'backlight' | 'too-far';
@@ -50,13 +50,12 @@ export function PhotoAngleLab() {
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38]">
-              <Camera className="h-3 w-3 text-[#1D9A5C]" />
-              Simulasi Pemotretan
-            </span>
-            <h2 className="mt-2 font-display text-lg font-semibold text-[#18231D]">
+            <h2 className="font-display text-lg font-semibold text-[#18231D]">
               Cara Memfoto Daun Agar Akurat
             </h2>
+            <p className="mt-0.5 text-xs text-[#66766D]">
+              Pilih kondisi pemotretan untuk melihat efek cahaya &amp; jarak.
+            </p>
           </div>
 
           <span

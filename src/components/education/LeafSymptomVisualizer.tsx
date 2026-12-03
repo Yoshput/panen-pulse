@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, FlipHorizontal2 } from 'lucide-react';
+import { FlipHorizontal2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
@@ -65,13 +65,12 @@ export function LeafSymptomVisualizer() {
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38]">
-              <Eye className="h-3 w-3 text-[#1D9A5C]" />
-              Kenali Ciri Visual
-            </span>
-            <h2 className="mt-2 font-display text-lg font-semibold text-[#18231D]">
+            <h2 className="font-display text-lg font-semibold text-[#18231D]">
               Pola Gejala 6 Kondisi Daun
             </h2>
+            <p className="mt-0.5 text-xs text-[#66766D]">
+              Ketuk kelas atau balik daun untuk melihat ciri bawah daun.
+            </p>
           </div>
 
           <button

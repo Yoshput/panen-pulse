@@ -19,13 +19,12 @@ export function WateringPruningLab() {
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38]">
-              <Scissors className="h-3 w-3 text-[#1D9A5C]" />
-              Praktik Perawatan Kebun
-            </span>
-            <h2 className="mt-2 font-display text-lg font-semibold text-[#18231D]">
+            <h2 className="font-display text-lg font-semibold text-[#18231D]">
               Teknik Siram &amp; Pangkas Daun Bawah
             </h2>
+            <p className="mt-0.5 text-xs text-[#66766D]">
+              Bandingkan efek percikan spora tanah ke daun bawah.
+            </p>
           </div>
 
           <span

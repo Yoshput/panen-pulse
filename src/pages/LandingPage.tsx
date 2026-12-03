@@ -9,7 +9,9 @@ import {
   ScanLine,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { PublicNavbar } from '@/components/layout/PublicNavbar';
 import { HeroBotanicalBackdrop } from '@/components/layout/HeroBotanicalBackdrop';
 import { BrandLogo } from '@/components/layout/BrandLogo';
@@ -20,7 +22,8 @@ import {
   type MetricIllustrationKind,
 } from '@/components/ui/MetricIllustration';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
-import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
+import { LandingEducationShowcase } from '@/components/education/LandingEducationShowcase';
+import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
@@ -42,24 +45,24 @@ const HOW_IT_WORKS: Array<{
       step: '01',
       title: 'Ambil atau Unggah Foto Daun',
       description:
-        'Foto permukaan daun tomat langsung dari kamera ponsel di kebun atau unggah berkas JPEG, PNG, maupun WebP.',
-      detail: 'Validasi ukuran & resolusi otomatis sebelum pemrosesan',
+        'Foto daun tomat langsung dari ponsel atau unggah berkas gambar.',
+      detail: 'Sistem otomatis memeriksa resolusi agar bercak daun terbaca tajam sebelum diproses.',
       kind: 'leaf-scan',
     },
     {
       step: '02',
       title: 'Analisis ONNX di Perangkat',
       description:
-        'Model MobileNetV3Small menormalisasi citra 224×224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
-      detail: 'Deteksi keyakinan rendah untuk mencegah tebakan semu',
+        'Inferensi MobileNetV3Small berjalan lokal di browser via WebGPU atau WASM.',
+      detail: 'Dilengkapi deteksi keyakinan rendah untuk mencegah tebakan semu saat foto buram.',
       kind: 'analytics',
     },
     {
       step: '03',
       title: 'Pantau Cuaca & Riwayat Kebun',
       description:
-        'Padukan hasil skrining visual dengan observasi cuaca Open-Meteo & BMKG serta catat perkembangan tiap blok kebun di Supabase.',
-      detail: 'Data kebun terlindungi per akun dengan Row Level Security',
+        'Padukan skrining daun dengan data cuaca Open-Meteo & BMKG per kebun.',
+      detail: 'Simpan perkembangan tiap blok lahan dengan aman di akun Anda.',
       kind: 'rain',
     },
   ];
@@ -82,6 +85,8 @@ export function LandingPage() {
   const [mount3D, setMount3D] = useState(false);
   const [is3DActive, setIs3DActive] = useState(false);
   const [backdropPaused, setBackdropPaused] = useState(false);
+  const [activeStep, setActiveStep] = useState<string | null>(null);
+  const [activeDisease, setActiveDisease] = useState<TomatoDiseaseClass | null>(null);
 
   // Defer heavy Three.js WebGL initialization until browser idle or first scroll interaction
   useEffect(() => {
@@ -1049,21 +1054,35 @@ export function LandingPage() {
                 />
               </div>
 
-              {HOW_IT_WORKS.map((item) => (
+              {HOW_IT_WORKS.map((item) => {
+                const isOpen = activeStep === item.step;
+                return (
                   <Card
                     key={item.step}
                     data-step-card
                     interactive
-                    className="rounded-[24px] p-6 sm:p-8"
+                    onMouseEnter={() => setActiveStep(item.step)}
+                    onMouseLeave={() => setActiveStep((cur) => (cur === item.step ? null : cur))}
+                    onClick={() =>
+                      setActiveStep((cur) => (cur === item.step ? null : item.step))
+                    }
+                    className="rounded-[24px] p-6 sm:p-8 cursor-pointer select-none"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <MetricIllustration kind={item.kind} size="md" />
-                      <span
-                        data-step-num
-                        className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#D0D7CE] tabular-nums transition-colors"
-                      >
-                        {item.step}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          data-step-num
+                          className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#D0D7CE] tabular-nums transition-colors"
+                        >
+                          {item.step}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 text-[#808F86] transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-[#174C38]' : ''
+                          }`}
+                        />
+                      </div>
                     </div>
                     <h3 className="mt-5 font-display text-xl font-semibold text-[#18231D]">
                       {item.title}
@@ -1071,18 +1090,34 @@ export function LandingPage() {
                     <p className="mt-2 text-sm sm:text-base leading-relaxed text-[#5E6D64]">
                       {item.description}
                     </p>
-                    <p className="mt-4 inline-block rounded-full border border-[#DCE3D9] bg-[#F3F5F1] px-3.5 py-1 text-xs font-medium text-[#174C38]">
-                      {item.detail}
-                    </p>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <p className="mt-3 border-t border-[#E6E8E3] pt-3 text-xs sm:text-sm leading-relaxed text-[#174C38] font-medium">
+                            {item.detail}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </Card>
-                ))}
+                );
+              })}
             </div>
           </div>
         </div>
       </section>
 
+      {/* 4B. Lightweight Animated Interactive Education Section */}
+      <LandingEducationShowcase />
+
       {/* 5. Supported Tomato Leaf Classes */}
-      <section className="border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24">
+      <section className="border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
@@ -1093,15 +1128,14 @@ export function LandingPage() {
                 6 Kondisi Daun Tomat yang Didukung
               </h2>
               <p className="mt-2.5 text-base text-[#5E6D64]">
-                Pemetaan kelas persis sesuai label pelatihan MobileNetV3Small
-                beserta referensi gejala agronomi.
+                Arahkan kursor atau ketuk kartu untuk melihat ringkasan gejala tiap kelas.
               </p>
             </div>
             <Link to="/diseases">
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full bg-[#F7F8F5] px-5 font-semibold"
+                className="rounded-full bg-white px-5 font-semibold"
                 leftIcon={<BookOpen className="h-4 w-4 text-[#174C38]" />}
               >
                 Lihat Panduan Lengkap
@@ -1112,6 +1146,7 @@ export function LandingPage() {
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TOMATO_DISEASE_CLASSES.map((cls) => {
               const guide = DISEASE_GUIDES[cls];
+              const isOpen = activeDisease === cls;
               const illKind: MetricIllustrationKind =
                 guide.severity === 'healthy'
                   ? 'farm'
@@ -1124,7 +1159,14 @@ export function LandingPage() {
                   key={cls}
                   data-disease-card
                   interactive
-                  className="flex flex-col justify-between rounded-[24px] p-6"
+                  onMouseEnter={() => setActiveDisease(cls)}
+                  onMouseLeave={() =>
+                    setActiveDisease((cur) => (cur === cls ? null : cur))
+                  }
+                  onClick={() =>
+                    setActiveDisease((cur) => (cur === cls ? null : cls))
+                  }
+                  className="flex flex-col justify-between rounded-[24px] p-5 sm:p-6 cursor-pointer select-none"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -1134,16 +1176,33 @@ export function LandingPage() {
                           {cls}
                         </span>
                       </div>
-                      <span className="text-xs italic text-[#718078]">
-                        {guide.scientificName.split('(')[0]?.trim()}
-                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-[#808F86] transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#174C38]' : ''
+                        }`}
+                      />
                     </div>
-                    <h3 className="mt-4 font-display text-lg font-semibold text-[#18231D]">
+                    <h3 className="mt-3.5 font-display text-lg font-semibold text-[#18231D]">
                       {guide.indonesianName}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#5E6D64]">
-                      {guide.shortDescription}
+                    <p className="mt-1 text-xs italic text-[#718078]">
+                      {guide.scientificName.split('(')[0]?.trim()}
                     </p>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <p className="mt-3 border-t border-[#E6E8E3] pt-3 text-xs sm:text-sm leading-relaxed text-[#5E6D64]">
+                            {guide.shortDescription}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </Card>
               );
@@ -1242,6 +1301,14 @@ export function LandingPage() {
                       className="hover:text-[#B8E986] transition-colors"
                     >
                       Cara Kerja
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#edukasi"
+                      className="hover:text-[#B8E986] transition-colors"
+                    >
+                      Edukasi Visual
                     </a>
                   </li>
                 </ul>

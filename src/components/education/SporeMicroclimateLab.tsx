@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Wind, Droplets } from 'lucide-react';
+import { Wind } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 
 type SpacingMode = 'wide' | 'dense';
@@ -56,13 +56,12 @@ export function SporeMicroclimateLab() {
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38]">
-              <Droplets className="h-3 w-3 text-[#2563EB]" />
-              Simulator Mikro-Iklim
-            </span>
-            <h2 className="mt-2 font-display text-lg font-semibold text-[#18231D]">
+            <h2 className="font-display text-lg font-semibold text-[#18231D]">
               Kenapa Kelembapan &gt;80% Berbahaya?
             </h2>
+            <p className="mt-0.5 text-xs text-[#66766D]">
+              Geser persentase kelembapan &amp; bandingkan jarak tanam.
+            </p>
           </div>
 
           <span
