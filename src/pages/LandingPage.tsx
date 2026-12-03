@@ -790,7 +790,7 @@ export function LandingPage() {
             >
               <img
                 ref={heroImgRef}
-                src="/images/tomato-greenhouse.jpg"
+                src="/images/tomato-greenhouse.webp"
                 alt="Tanaman tomat sehat di dalam rumah kaca"
                 fetchPriority="high"
                 decoding="async"

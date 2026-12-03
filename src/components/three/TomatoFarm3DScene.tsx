@@ -1055,7 +1055,7 @@ export function TomatoFarm3DScene({
         )}
       >
         <img
-          src="/images/tomato-greenhouse.jpg"
+          src="/images/tomato-greenhouse.webp"
           alt="Kebun tomat PANENPULSE"
           className="h-full w-full object-cover"
         />

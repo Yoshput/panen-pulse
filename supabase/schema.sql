@@ -425,3 +425,38 @@ set title = excluded.title,
     prevention_steps = excluded.prevention_steps,
     management_steps = excluded.management_steps,
     reference_source = excluded.reference_source;
+
+-- ----------------------------------------------------------------------------
+-- 10. SEED MEASURED MODEL VERSION METADATA (MobileNetV3Small v1.0.0)
+-- ----------------------------------------------------------------------------
+insert into public.model_versions (
+  version,
+  architecture,
+  input_size,
+  classes,
+  test_accuracy,
+  macro_f1,
+  model_size_mb,
+  notes,
+  is_active
+)
+values (
+  'v1.0.0',
+  'MobileNetV3Small',
+  224,
+  '["Healthy","Early Blight","Late Blight","Bacterial Spot","Leaf Mold","Target Spot"]'::jsonb,
+  0.9852,
+  0.9851,
+  5.82,
+  'Trained on Project-AgML/tomato_leaf_disease (600 images/class, stratified 70/15/15 split, evaluated on 540 held-out test images).',
+  true
+)
+on conflict (version) do update
+set architecture = excluded.architecture,
+    input_size = excluded.input_size,
+    classes = excluded.classes,
+    test_accuracy = excluded.test_accuracy,
+    macro_f1 = excluded.macro_f1,
+    model_size_mb = excluded.model_size_mb,
+    notes = excluded.notes,
+    is_active = excluded.is_active;

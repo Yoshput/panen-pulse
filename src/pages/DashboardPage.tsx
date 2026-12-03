@@ -407,7 +407,7 @@ export function DashboardPage() {
             <Card data-bento padded={false} className="overflow-hidden p-2">
               <div className="relative h-52 sm:h-64 overflow-hidden rounded-[16px]">
                 <img
-                  src="/images/tomato-greenhouse.jpg"
+                  src="/images/tomato-greenhouse.webp"
                   alt="Area tanaman tomat"
                   className="h-full w-full object-cover"
                 />
