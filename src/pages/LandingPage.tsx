@@ -141,13 +141,12 @@ export function LandingPage() {
     };
     root.addEventListener('click', onAnchorClick);
 
-    const getInitialClip = () => {
-      const cw = document.documentElement.clientWidth;
-      const pad = cw >= 1024 ? 32 : cw >= 640 ? 24 : 16;
-      const boxW = Math.min(cw, 1280) - pad * 2;
-      const side = Math.max(16, (cw - boxW) / 2);
-      const radius = cw >= 640 ? 36 : 28;
-      return `inset(84px ${side}px 24px ${side}px round ${radius}px)`;
+    const getInitialFrameMetrics = () => {
+      const vw = document.documentElement.clientWidth;
+      const scale = vw >= 1024 ? 0.935 : vw >= 640 ? 0.945 : 0.95;
+      const y = vw >= 640 ? 30 : 28;
+      const radius = vw >= 640 ? 32 : 26;
+      return { scale, y, radius };
     };
 
     let navHidden = false;
@@ -227,7 +226,7 @@ export function LandingPage() {
         }
       }
 
-      // 3. Halter /beef Scroll Choreography: Hero Zoom-In <-> Full-Screen 3D Fade-In (Bidirectional)
+      // 3. Pure GPU-Composited Scroll Choreography: Hero Zoom-In <-> Full-Screen 3D Fade-In (60fps Desktop & Mobile)
       if (
         heroStageRef.current &&
         morphFrameRef.current &&
@@ -236,9 +235,15 @@ export function LandingPage() {
         heroContentRef.current &&
         threeLayerRef.current
       ) {
-        gsap.set(morphFrameRef.current, { clipPath: getInitialClip() });
-        gsap.set(heroImgRef.current, { scale: 1.03 });
-        gsap.set(threeLayerRef.current, { opacity: 0, scale: 1.05 });
+        const init = getInitialFrameMetrics();
+        gsap.set(morphFrameRef.current, {
+          scale: init.scale,
+          y: init.y,
+          borderRadius: init.radius,
+          transformOrigin: '50% 66%',
+        });
+        gsap.set(heroImgRef.current, { scale: 1 });
+        gsap.set(threeLayerRef.current, { opacity: 0, scale: 1.02 });
 
         let prev3DActive = false;
         const set3DActiveSafe = (next: boolean) => {
@@ -261,27 +266,27 @@ export function LandingPage() {
             trigger: heroStageRef.current,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.22,
+            scrub: 0.14,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               const p = self.progress;
               if (heroLayerRef.current) {
                 heroLayerRef.current.style.pointerEvents =
-                  p > 0.52 ? 'none' : 'auto';
+                  p > 0.45 ? 'none' : 'auto';
               }
               const stageBottom =
                 heroStageRef.current?.getBoundingClientRect().bottom ?? 9999;
               const exitedBelow = stageBottom <= window.innerHeight * 0.22;
-              syncNavbarVisibility(p > 0.12 && !exitedBelow);
-              set3DActiveSafe(p >= 0.22 && !exitedBelow);
-              setBackdropPausedSafe(p >= 0.46 || exitedBelow);
+              syncNavbarVisibility(p > 0.1 && !exitedBelow);
+              set3DActiveSafe(p >= 0.16 && !exitedBelow);
+              setBackdropPausedSafe(p >= 0.42 || exitedBelow);
 
               // Replay staggered Hero word & CTA reveal when scrolling back up after Hero exited
-              if (p > 0.36) {
+              if (p > 0.34) {
                 heroExited = true;
               } else if (
                 heroExited &&
-                p < 0.16 &&
+                p < 0.14 &&
                 self.direction === -1 &&
                 !prefersReduced
               ) {
@@ -352,34 +357,39 @@ export function LandingPage() {
 
         tl.fromTo(
           morphFrameRef.current,
-          { clipPath: () => getInitialClip() },
           {
-            clipPath: 'inset(0px 0px 0px 0px round 0px)',
-            duration: 0.46,
-            ease: 'power2.inOut',
+            scale: () => getInitialFrameMetrics().scale,
+            y: () => getInitialFrameMetrics().y,
+            borderRadius: () => getInitialFrameMetrics().radius,
+          },
+          {
+            scale: 1,
+            y: 0,
+            borderRadius: 0,
+            duration: 0.42,
+            ease: 'power2.out',
           },
           0
         );
 
         tl.fromTo(
           heroImgRef.current,
-          { scale: 1.03 },
+          { scale: 1 },
           {
-            scale: 1.68,
-            duration: 0.64,
-            ease: 'power2.in',
+            scale: 1.18,
+            duration: 0.52,
+            ease: 'power1.inOut',
           },
           0
         );
 
         tl.fromTo(
           heroContentRef.current,
-          { opacity: 1, y: 0, scale: 1 },
+          { opacity: 1, y: 0 },
           {
             opacity: 0,
-            y: -36,
-            scale: 1.04,
-            duration: 0.28,
+            y: -28,
+            duration: 0.24,
             ease: 'power2.in',
           },
           0
@@ -390,25 +400,25 @@ export function LandingPage() {
           { opacity: 1 },
           {
             opacity: 0,
-            duration: 0.32,
+            duration: 0.28,
             ease: 'power2.inOut',
           },
-          0.36
+          0.26
         );
 
         tl.fromTo(
           threeLayerRef.current,
-          { opacity: 0, scale: 1.05 },
+          { opacity: 0, scale: 1.02 },
           {
             opacity: 1,
             scale: 1,
-            duration: 0.36,
+            duration: 0.3,
             ease: 'power2.out',
           },
-          0.34
+          0.24
         );
 
-        tl.to({}, { duration: 0.3 }, 0.7);
+        tl.to({}, { duration: 0.4 }, 0.6);
       }
 
       if (!prefersReduced) {
@@ -749,12 +759,12 @@ export function LandingPage() {
         <PublicNavbar className="relative top-0 pt-3" />
       </div>
 
-      {/* 1 & 2. Halter /beef Scroll Choreography: Hero Zoom-In -> Full-Screen 3D Fade-In */}
-      <div ref={heroStageRef} className="relative h-[280vh]">
+      {/* 1 & 2. Pure GPU Scroll Choreography: Hero Zoom-In -> Full-Screen 3D Fade-In */}
+      <div ref={heroStageRef} className="relative h-[215vh] sm:h-[245vh]">
         <div
           id="simulasi-3d"
           aria-hidden="true"
-          className="pointer-events-none absolute top-[148vh] left-0 h-px w-px"
+          className="pointer-events-none absolute top-[118vh] sm:top-[132vh] left-0 h-px w-px"
         />
 
         <div className="sticky top-0 h-dvh w-full overflow-hidden bg-[#F3F4F1]">
@@ -763,7 +773,7 @@ export function LandingPage() {
 
           <div
             ref={morphFrameRef}
-            className="relative z-10 h-full w-full overflow-hidden bg-[#0B1711] will-change-[clip-path]"
+            className="relative z-10 h-full w-full overflow-hidden border border-white/60 bg-[#0B1711] shadow-[0_24px_64px_-16px_rgba(16,36,26,0.28)] will-change-transform"
           >
             {/* Full-Screen 3D Tomato Farm Layer */}
             <div
@@ -796,18 +806,19 @@ export function LandingPage() {
                 decoding="async"
                 className="pointer-events-none absolute inset-0 h-full w-full origin-[50%_52%] object-cover object-center will-change-transform"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09140E] via-[#0C1C14]/72 to-[#0C1C14]/28" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09140E]/90 via-[#0C1C14]/52 to-transparent" />
+              {/* Clean luminous bottom-left protective vignette keeping upper/right HD glasshouse crystal clear */}
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(8,22,14,0.84)_0%,rgba(8,22,14,0.36)_46%,transparent_80%)]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08150E]/72 via-transparent to-transparent" />
 
               <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-4 pb-6 sm:px-6 lg:px-8">
                 <div
                   ref={heroContentRef}
-                  className="flex flex-col gap-8 px-6 pb-6 sm:px-10 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:px-14 lg:pb-12 will-change-[opacity,transform]"
+                  className="flex flex-col gap-6 px-4 pb-5 sm:px-10 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:px-14 lg:pb-12 will-change-[opacity,transform]"
                 >
                   <div className="max-w-2xl">
                     <h1
                       ref={heroHeadingRef}
-                      className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-[58px] lg:leading-[1.05]"
+                      className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl lg:text-[58px] lg:leading-[1.05]"
                     >
                       Understand Your Crops.{' '}
                       <span className="text-[#B8E986]">
@@ -817,7 +828,7 @@ export function LandingPage() {
 
                     <p
                       ref={heroLeadRef}
-                      className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-white/80"
+                      className="mt-4 sm:mt-5 max-w-xl text-sm sm:text-lg leading-relaxed text-white/88"
                     >
                       Skrining penyakit daun tomat langsung dari ponsel dan
                       pantau risiko cuaca kebun secara real-time—tanpa perangkat
@@ -826,13 +837,13 @@ export function LandingPage() {
 
                     <div
                       ref={heroActionsRef}
-                      className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+                      className="mt-6 sm:mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
                     >
                       <div data-magnetic className="inline-block">
                         <Link to="/diagnosis">
                           <Button
                             size="lg"
-                            className="w-full sm:w-auto rounded-full bg-[#B8E986] text-[#0C1C14] hover:bg-[#c8f29d] font-semibold px-7 shadow-none"
+                            className="w-full sm:w-auto rounded-full bg-[#B8E986] text-[#0C1C14] hover:bg-[#c8f29d] font-semibold px-7 shadow-[0_10px_28px_rgba(184,233,134,0.3)]"
                             rightIcon={
                               <ArrowUpRight className="h-4 w-4 text-[#0C1C14]" />
                             }
@@ -846,7 +857,7 @@ export function LandingPage() {
                           <Button
                             variant="outline"
                             size="lg"
-                            className="w-full sm:w-auto rounded-full border-white/30 bg-white/10 text-white hover:bg-white/18 backdrop-blur-md px-7"
+                            className="w-full sm:w-auto rounded-full border-white/40 bg-white/14 text-white hover:bg-white/22 backdrop-blur-xl px-7"
                           >
                             Pelajari PANENPULSE
                           </Button>
@@ -868,65 +879,65 @@ export function LandingPage() {
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#174C38]">
-              Ekosistem Terpadu
-            </p>
             <h2
               data-gsap-heading
-              className="mt-2.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
+              className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
             >
               Dua Pendekatan untuk Menjaga Produktivitas Kebun
             </h2>
-            <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#5E6D64]">
+            <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#5E6D64]">
               Menggabungkan pengenalan gejala visual daun di tingkat tanaman
               dengan kewaspadaan mikroklimat di tingkat lahan.
             </p>
           </div>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            {/* Pillar 1: Dark Forest Editorial Card */}
+            {/* Pillar 1: Dark Forest Liquid Glass Card */}
             <div
               data-solusi-card
-              className="flex flex-col justify-between rounded-[28px] bg-[#10241A] p-7 sm:p-9 text-white transition-shadow duration-300 hover:shadow-[0_20px_50px_rgba(16,36,26,0.18)]"
+              className="flex flex-col justify-between rounded-[28px] border border-[#2C6C4F]/50 bg-gradient-to-br from-[#132C1F] to-[#0D1E15] p-7 sm:p-9 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_50px_-12px_rgba(16,36,26,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_24px_60px_-10px_rgba(16,36,26,0.38)]"
             >
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-medium text-[#B8E986]">
-                    <ScanLine className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md">
+                    <ScanLine className="h-5 w-5 text-[#B8E986]" />
+                  </div>
+                  <span className="text-sm font-semibold text-[#B8E986]">
                     Skrining Visual Daun
                   </span>
                 </div>
 
-                <h3 className="mt-6 font-display text-2xl sm:text-[28px] font-semibold leading-snug">
+                <h3 className="mt-5 font-display text-2xl sm:text-[28px] font-semibold leading-snug">
                   Deteksi Dini Gejala Daun Langsung dari Kamera Ponsel
                 </h3>
 
-                <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                <p className="mt-3 text-sm sm:text-base leading-relaxed text-white/80">
                   Klasifikasi 6 kondisi daun tomat pada resolusi 224×224 RGB
                   tanpa mengunggah foto mentah ke server inferensi eksternal.
                 </p>
 
-                <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-white/85">
+                <ul className="mt-6 space-y-3 text-sm sm:text-[15px] text-white/90">
                   <li data-solusi-check className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B8E986]" />
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
                     <span>Eksekusi WebGPU cepat dengan fallback WASM</span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B8E986]" />
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
                     <span>Peringatan jujur saat keyakinan model rendah</span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B8E986]" />
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
                     <span>Panduan pencegahan & penanganan awal terstruktur</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/12 flex items-center justify-end">                <div data-magnetic className="inline-block">
+              <div className="mt-8 pt-6 border-t border-white/12 flex items-center justify-end">
+                <div data-magnetic className="inline-block">
                   <Link to="/diagnosis">
                     <Button
                       size="sm"
-                      className="rounded-full bg-[#B8E986] text-[#0C1C14] hover:bg-[#c8f29d] font-semibold px-4.5"
+                      className="rounded-full bg-[#B8E986] text-[#0C1C14] hover:bg-[#c8f29d] font-semibold px-5"
                       rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
                     >
                       Buka AI Diagnosis
@@ -936,51 +947,54 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Pillar 2: Warm Tactile Stone Card */}
+            {/* Pillar 2: Luminous Bento Card with Stroke & Layered Shadow */}
             <div
               data-solusi-card
-              className="flex flex-col justify-between rounded-[28px] border border-[#E2E6DE] bg-[#F5F7F3] p-7 sm:p-9 text-[#18231D] transition-shadow duration-300 hover:shadow-[0_20px_50px_rgba(16,36,26,0.08)]"
+              className="flex flex-col justify-between rounded-[28px] border border-[#D4DDD0] bg-gradient-to-br from-[#FFFFFF] to-[#F3F6F0] p-7 sm:p-9 text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_18px_46px_-12px_rgba(20,38,28,0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_22px_54px_-10px_rgba(20,38,28,0.14)]"
             >
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[#E6F4EC] px-3.5 py-1 text-xs font-semibold text-[#174C38]">
-                    <CloudSun className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-3">
+                  <IconTile tone="sky" size="md">
+                    <CloudSun className="h-5 w-5" />
+                  </IconTile>
+                  <span className="text-sm font-semibold text-[#174C38]">
                     Lingkungan & Catatan Kebun
                   </span>
                 </div>
 
-                <h3 className="mt-6 font-display text-2xl sm:text-[28px] font-semibold leading-snug text-[#18231D]">
+                <h3 className="mt-5 font-display text-2xl sm:text-[28px] font-semibold leading-snug text-[#18231D]">
                   Antisipasi Risiko Jamur & Bakteri dari Data Cuaca Nyata
                 </h3>
 
-                <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#5E6D64]">
+                <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#5E6D64]">
                   Kelembapan tinggi dan suhu lembap mempercepat penyebaran hawar
                   daun. Pantau kondisi aktual serta prakiraan jam-jaman untuk
                   setiap lokasi kebun Anda.
                 </p>
 
-                <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-[#18231D]">
+                <ul className="mt-6 space-y-3 text-sm sm:text-[15px] text-[#18231D]">
                   <li data-solusi-check className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#1D9A5C]" />
                     <span>Pemisahan tegas antara observasi & prakiraan cuaca</span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#1D9A5C]" />
                     <span>Indikator kewaspadaan penyakit berbasis suhu & RH</span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#1D9A5C]" />
                     <span>Manajemen multi-kebun dan riwayat skrining terpusat</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-[#DFE4DC] flex items-center justify-end">                <div data-magnetic className="inline-block">
+              <div className="mt-8 pt-6 border-t border-[#DFE4DC] flex items-center justify-end">
+                <div data-magnetic className="inline-block">
                   <Link to="/weather">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="rounded-full bg-white px-4.5 font-semibold"
+                      className="rounded-full bg-white px-5 font-semibold"
                       rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
                     >
                       Pantau Cuaca
@@ -1001,16 +1015,13 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#174C38]">
-                Cara Kerja Sistem
-              </p>
               <h2
                 data-gsap-heading
-                className="mt-2.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
+                className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
               >
                 Dari Foto Daun ke Keputusan Lapangan yang Lebih Terarah
               </h2>
-              <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#5E6D64]">
+              <p className="mt-4 text-base leading-relaxed text-[#5E6D64]">
                 Alur tiga langkah yang dirancang agar ringkas digunakan langsung
                 di tengah kebun, baik melalui ponsel maupun desktop.
               </p>
@@ -1051,7 +1062,8 @@ export function LandingPage() {
                   <Card
                     key={item.step}
                     data-step-card
-                    className="rounded-[24px] border border-[#E2E6DE] bg-white p-6 sm:p-8"
+                    interactive
+                    className="rounded-[24px] p-6 sm:p-8"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <IconTile tone={item.tone} size="lg">
@@ -1064,13 +1076,13 @@ export function LandingPage() {
                         {item.step}
                       </span>
                     </div>
-                    <h3 className="mt-5 font-display text-lg sm:text-xl font-semibold text-[#18231D]">
+                    <h3 className="mt-5 font-display text-xl font-semibold text-[#18231D]">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#5E6D64]">
+                    <p className="mt-2 text-sm sm:text-base leading-relaxed text-[#5E6D64]">
                       {item.description}
                     </p>
-                    <p className="mt-4 inline-block rounded-full bg-[#F3F5F1] px-3 py-1 text-xs font-medium text-[#174C38]">
+                    <p className="mt-4 inline-block rounded-full border border-[#DCE3D9] bg-[#F3F5F1] px-3.5 py-1 text-xs font-medium text-[#174C38]">
                       {item.detail}
                     </p>
                   </Card>
@@ -1086,16 +1098,13 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#174C38]">
-                Cakupan Klasifikasi
-              </p>
               <h2
                 data-gsap-heading
-                className="mt-2.5 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
+                className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
               >
                 6 Kondisi Daun Tomat yang Didukung
               </h2>
-              <p className="mt-2 text-sm sm:text-base text-[#5E6D64]">
+              <p className="mt-2.5 text-base text-[#5E6D64]">
                 Pemetaan kelas persis sesuai label pelatihan MobileNetV3Small
                 beserta referensi gejala agronomi.
               </p>
@@ -1104,7 +1113,7 @@ export function LandingPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full bg-[#F7F8F5] px-4.5 font-semibold"
+                className="rounded-full bg-[#F7F8F5] px-5 font-semibold"
                 leftIcon={<BookOpen className="h-4 w-4 text-[#174C38]" />}
               >
                 Lihat Panduan Lengkap
@@ -1133,26 +1142,26 @@ export function LandingPage() {
                   key={cls}
                   data-disease-card
                   interactive
-                  className="flex flex-col justify-between rounded-[22px] border border-[#E4E8E0] bg-[#FAFBF9] p-6 hover:bg-white"
+                  className="flex flex-col justify-between rounded-[24px] p-6"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-2.5">
-                        <IconTile tone={tileTone} size="xs">
-                          <Icon className="h-3.5 w-3.5" />
+                        <IconTile tone={tileTone} size="sm">
+                          <Icon className="h-4 w-4" />
                         </IconTile>
-                        <span className="text-xs font-semibold text-[#18231D]">
+                        <span className="text-sm font-semibold text-[#18231D]">
                           {cls}
                         </span>
                       </div>
-                      <span className="text-[11px] italic text-[#8A968E]">
+                      <span className="text-xs italic text-[#718078]">
                         {guide.scientificName.split('(')[0]?.trim()}
                       </span>
                     </div>
-                    <h3 className="mt-4 font-display text-base sm:text-lg font-semibold text-[#18231D]">
+                    <h3 className="mt-4 font-display text-lg font-semibold text-[#18231D]">
                       {guide.indonesianName}
                     </h3>
-                    <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[#5E6D64]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#5E6D64]">
                       {guide.shortDescription}
                     </p>
                   </div>

@@ -78,8 +78,8 @@ export function VirtualAnalogStick({
       onPointerUp={handleRelease}
       onPointerCancel={handleRelease}
       className={cn(
-        'relative flex h-20 w-20 sm:h-24 sm:w-24 touch-none select-none items-center justify-center rounded-full border border-[#E6E8E3] bg-white/82 backdrop-blur-md shadow-[0_8px_24px_rgba(24,35,29,0.12)] transition-transform',
-        isActive && 'scale-[1.03] border-[#174C38]/40',
+        'relative flex h-[76px] w-[76px] sm:h-24 sm:w-24 touch-none select-none items-center justify-center rounded-full border border-white/70 bg-white/78 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_28px_rgba(16,36,26,0.16)] transition-transform',
+        isActive && 'scale-[1.04] border-[#1D9A5C]/60',
         className
       )}
     >

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CloudSun,
   Droplets,
-  Thermometer,
   Wind,
   RefreshCw,
   MapPin,
@@ -26,6 +25,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { IconTile } from '@/components/ui/IconTile';
+import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { listFarms } from '@/services/farmService';
 import {
@@ -415,15 +415,18 @@ export function WeatherPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card tone="green">
                 <div className="flex items-center justify-between text-white/95">
-                  <span className="text-xs font-medium">Suhu Udara</span>
-                  <IconTile tone="glass" size="xs">
-                    <Thermometer className="h-3.5 w-3.5" />
-                  </IconTile>
+                  <div>
+                    <span className="text-xs font-medium text-white/85">Suhu Udara</span>
+                    <p className="mt-2 font-display text-3xl font-semibold tabular-nums">
+                      {weather.current.temperatureC}°C
+                    </p>
+                  </div>
+                  <WeatherIllustration
+                    conditionLabel={weather.current.conditionLabel}
+                    size="md"
+                  />
                 </div>
-                <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
-                  {weather.current.temperatureC}°C
-                </p>
-                <p className="mt-1 text-xs text-white/80">
+                <p className="mt-2 text-xs font-medium text-white/90">
                   {weather.current.conditionLabel}
                 </p>
               </Card>

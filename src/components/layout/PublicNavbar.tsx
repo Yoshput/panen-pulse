@@ -11,7 +11,7 @@ export function PublicNavbar({ className }: { className?: string }) {
   return (
     <header className={cn('sticky top-0 z-40 pt-3', className)}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-15 items-center justify-between rounded-full bg-white/95 px-4 sm:px-5 shadow-[0_4px_20px_rgba(16,35,26,0.06)] backdrop-blur-xs">
+        <div className="flex h-15 items-center justify-between rounded-full border border-white/75 bg-white/78 px-4 sm:px-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_30px_-8px_rgba(16,36,26,0.12)] backdrop-blur-xl">
           <BrandLogo to="/" />
 
           <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#5E6D64]">

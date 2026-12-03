@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ScanLine,
-  CloudSun,
   Sprout,
   Activity,
   Droplets,
@@ -19,6 +18,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { IconTile } from '@/components/ui/IconTile';
+import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -206,32 +206,33 @@ export function DashboardPage() {
               ) : weather ? (
                 <div className="grid gap-5 sm:grid-cols-12 sm:items-center">
                   <div className="sm:col-span-5 flex flex-col justify-between">
-                    <div className="flex items-center justify-between sm:justify-start sm:gap-2.5">
-                      <span className="text-sm font-medium text-[#18231D]">
+                    <div className="flex items-center justify-between sm:flex-col sm:items-start gap-2">
+                      <span className="text-base font-semibold text-[#18231D]">
                         {weather.current.conditionLabel}
                       </span>
-                      <IconTile tone="amber" size="sm">
-                        <CloudSun className="h-4 w-4" />
-                      </IconTile>
+                      <WeatherIllustration
+                        conditionLabel={weather.current.conditionLabel}
+                        size="lg"
+                      />
                     </div>
 
-                    <div className="mt-4">
+                    <div className="mt-2 sm:mt-3">
                       <p className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D] tabular-nums">
                         {weather.current.temperatureC}°C
                       </p>
-                      <p className="mt-1 text-xs text-[#718078]">
+                      <p className="mt-1 text-xs font-medium text-[#5E6D64]">
                         {todayFormatted}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#9AA49D]">
-                        Sumber: {weather.current.source} ·{' '}
+                      <p className="mt-0.5 text-xs text-[#808F86]">
+                        {weather.current.source} ·{' '}
                         {formatIndonesianDate(weather.current.observedAt)}
                       </p>
                     </div>
                   </div>
 
                   <div className="sm:col-span-7 space-y-2.5">
-                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3.5 py-2">
-                      <span className="inline-flex items-center gap-2.5 text-xs text-[#718078]">
+                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                      <span className="inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-[#5E6D64]">
                         <IconTile tone="amber" size="xs">
                           <Thermometer className="h-3.5 w-3.5" />
                         </IconTile>
@@ -242,8 +243,8 @@ export function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3.5 py-2">
-                      <span className="inline-flex items-center gap-2.5 text-xs text-[#718078]">
+                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                      <span className="inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-[#5E6D64]">
                         <IconTile tone="teal" size="xs">
                           <Wind className="h-3.5 w-3.5" />
                         </IconTile>
@@ -254,8 +255,8 @@ export function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-full bg-[#F6F7F4] px-3.5 py-2">
-                      <span className="inline-flex items-center gap-2.5 text-xs text-[#718078]">
+                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                      <span className="inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-[#5E6D64]">
                         <IconTile tone="sky" size="xs">
                           <Droplets className="h-3.5 w-3.5" />
                         </IconTile>
@@ -302,7 +303,7 @@ export function DashboardPage() {
                   <p className="font-display text-3xl font-semibold tabular-nums">
                     {stats.total > 0 ? `${stats.healthyPct}%` : '—'}
                   </p>
-                  <p className="mt-1 text-[11px] leading-snug text-white/80">
+                  <p className="mt-1 text-xs leading-snug text-white/85">
                     {stats.total > 0
                       ? `${stats.healthy} dari ${stats.total} pemindaian sehat.`
                       : 'Belum ada pemindaian tersimpan.'}
@@ -319,7 +320,7 @@ export function DashboardPage() {
                     <IconTile tone="indigo" size="xs">
                       <FileCheck2 className="h-3.5 w-3.5" />
                     </IconTile>
-                    <span className="text-xs font-medium text-[#718078]">
+                    <span className="text-xs font-medium text-[#5E6D64]">
                       Total Diagnosis
                     </span>
                   </div>
@@ -335,7 +336,7 @@ export function DashboardPage() {
                   <p className="font-display text-3xl font-semibold text-[#18231D] tabular-nums">
                     {stats.total}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#718078]">
+                  <p className="mt-1 text-xs text-[#66766D]">
                     {user && isConfigured
                       ? 'Rekaman akun Anda'
                       : 'Masuk untuk menyimpan'}
@@ -352,7 +353,7 @@ export function DashboardPage() {
                     <IconTile tone="amber" size="xs">
                       <Activity className="h-3.5 w-3.5" />
                     </IconTile>
-                    <span className="text-xs font-medium text-[#718078]">
+                    <span className="text-xs font-medium text-[#5E6D64]">
                       Dugaan Gejala
                     </span>
                   </div>
@@ -361,7 +362,7 @@ export function DashboardPage() {
                   <p className="font-display text-3xl font-semibold text-[#18231D] tabular-nums">
                     {stats.suspected}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#718078]">
+                  <p className="mt-1 text-xs text-[#66766D]">
                     Kasus perlu perhatian
                   </p>
                 </div>
@@ -376,7 +377,7 @@ export function DashboardPage() {
                     <IconTile tone={riskTone} size="xs">
                       <ShieldAlert className="h-3.5 w-3.5" />
                     </IconTile>
-                    <span className="text-xs font-medium text-[#718078]">
+                    <span className="text-xs font-medium text-[#5E6D64]">
                       Risiko Cuaca
                     </span>
                   </div>
@@ -392,7 +393,7 @@ export function DashboardPage() {
                   <p className="font-display text-xl font-semibold uppercase text-[#18231D]">
                     {risk ? risk.level : '—'}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#718078]">
+                  <p className="mt-1 text-xs text-[#66766D]">
                     {weather
                       ? `RH ${weather.current.relativeHumidity}% · ${weather.current.precipitationMm} mm`
                       : 'Memuat data cuaca'}
@@ -405,24 +406,25 @@ export function DashboardPage() {
           {/* Right Column */}
           <div className="lg:col-span-5 flex flex-col gap-4">
             <Card data-bento padded={false} className="overflow-hidden p-2">
-              <div className="relative h-52 sm:h-64 overflow-hidden rounded-[16px]">
+              <div className="relative h-56 sm:h-64 overflow-hidden rounded-[18px]">
                 <img
                   src="/images/tomato-greenhouse.webp"
                   alt="Area tanaman tomat"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-2xl bg-[#18231D]/78 px-4 py-3 text-white backdrop-blur-md">
-                  <div>
-                    <p className="text-xs font-semibold">
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C1D13]/55 via-transparent to-transparent" />
+                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl border border-white/30 bg-[#10261A]/65 px-4 py-3.5 text-white backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_16px_36px_rgba(0,0,0,0.3)]">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">
                       Pemindai Daun MobileNetV3Small
                     </p>
-                    <p className="text-[11px] text-white/75">
+                    <p className="mt-0.5 text-xs text-white/85 truncate">
                       6 Kelas · Inferensi Client-Side ONNX
                     </p>
                   </div>
                   <Link
                     to="/diagnosis"
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#18231D] hover:bg-[#F3F4F1]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/40 bg-white px-3.5 py-2 text-xs font-semibold text-[#18231D] shadow-sm hover:bg-[#B8E986] transition-colors"
                   >
                     <span>Pindai</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -432,13 +434,13 @@ export function DashboardPage() {
             </Card>
 
             <Card data-bento className="flex-1 p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-[15px] font-semibold text-[#18231D]">
+              <div className="flex items-center justify-between mb-3.5">
+                <h3 className="text-base font-semibold text-[#18231D]">
                   Langkah Monitoring Kebun
                 </h3>
                 <Link
                   to="/diseases"
-                  className="text-xs font-medium text-[#174C38] hover:underline"
+                  className="text-xs font-semibold text-[#174C38] hover:underline"
                 >
                   Panduan
                 </Link>
@@ -446,13 +448,13 @@ export function DashboardPage() {
               <div className="space-y-2.5">
                 <Link
                   to="/diagnosis"
-                  className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-3.5 py-3 hover:bg-[#EFF1EC] transition-colors"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all"
                 >
                   <div className="min-w-0 pr-3">
-                    <p className="text-xs font-semibold text-[#18231D]">
+                    <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
                       1. Pindai Foto Daun Tomat
                     </p>
-                    <p className="text-[11px] text-[#718078] truncate">
+                    <p className="mt-0.5 text-xs text-[#66766D] truncate">
                       Unggah foto daun dengan cahaya merata
                     </p>
                   </div>
@@ -463,13 +465,13 @@ export function DashboardPage() {
 
                 <Link
                   to="/weather"
-                  className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-3.5 py-3 hover:bg-[#EFF1EC] transition-colors"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all"
                 >
                   <div className="min-w-0 pr-3">
-                    <p className="text-xs font-semibold text-[#18231D]">
+                    <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
                       2. Cek Kelembapan & Curah Hujan
                     </p>
-                    <p className="text-[11px] text-[#718078] truncate">
+                    <p className="mt-0.5 text-xs text-[#66766D] truncate">
                       Waspadai spora saat kelembapan &gt; 80%
                     </p>
                   </div>
@@ -480,13 +482,13 @@ export function DashboardPage() {
 
                 <Link
                   to={user ? '/farms' : '/login'}
-                  className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-3.5 py-3 hover:bg-[#EFF1EC] transition-colors"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all"
                 >
                   <div className="min-w-0 pr-3">
-                    <p className="text-xs font-semibold text-[#18231D]">
+                    <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
                       3. Kelola Lahan & Riwayat
                     </p>
-                    <p className="text-[11px] text-[#718078] truncate">
+                    <p className="mt-0.5 text-xs text-[#66766D] truncate">
                       {farms.length > 0
                         ? `${farms.length} kebun terdaftar di akun Anda`
                         : user
@@ -508,10 +510,10 @@ export function DashboardPage() {
           <Card data-bento className="lg:col-span-5 p-5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-[15px] font-semibold text-[#18231D]">
+                <h3 className="text-base font-semibold text-[#18231D]">
                   Prakiraan Kelembapan 18 Jam
                 </h3>
-                <p className="text-xs text-[#718078]">
+                <p className="mt-0.5 text-xs text-[#66766D]">
                   Data prakiraan Open-Meteo (bukan sensor fisik)
                 </p>
               </div>
@@ -551,11 +553,11 @@ export function DashboardPage() {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-[#718078]">
+                <p className="text-xs text-[#66766D]">
                   Data prakiraan belum tersedia.
                 </p>
               )}
-              <div className="mt-3 flex items-center justify-between text-[11px] text-[#9AA49D]">
+              <div className="mt-3 flex items-center justify-between text-xs text-[#808F86]">
                 <span>Sekarang</span>
                 <span>Hijau &lt;75% · Kuning 75–84% · Merah ≥85%</span>
                 <span>+18 Jam</span>
@@ -568,10 +570,10 @@ export function DashboardPage() {
             className="lg:col-span-3 flex flex-col justify-between p-5 text-center"
           >
             <div className="text-left">
-              <h3 className="text-[15px] font-semibold text-[#18231D]">
+              <h3 className="text-base font-semibold text-[#18231D]">
                 Rasio Daun Sehat
               </h3>
-              <p className="text-xs text-[#718078]">
+              <p className="mt-0.5 text-xs text-[#66766D]">
                 Dihitung dari rekaman tersimpan
               </p>
             </div>
@@ -601,12 +603,12 @@ export function DashboardPage() {
               <p className="-mt-11 font-display text-2xl font-semibold text-[#18231D] tabular-nums">
                 {stats.total > 0 ? `${stats.healthyPct}%` : '0%'}
               </p>
-              <p className="mt-1 text-[11px] text-[#718078]">
+              <p className="mt-1 text-xs text-[#66766D]">
                 {stats.healthy} dari {stats.total} diagnosis
               </p>
             </div>
 
-            <div className="flex justify-between border-t border-[#E6E8E3] pt-3 text-[11px] text-[#718078]">
+            <div className="flex justify-between border-t border-[#E6E8E3] pt-3 text-xs text-[#66766D]">
               <span>Sehat: {stats.healthy}</span>
               <span>Terduga: {stats.suspected}</span>
             </div>
@@ -618,41 +620,41 @@ export function DashboardPage() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-[15px] font-semibold text-[#18231D]">
+                <h3 className="text-base font-semibold text-[#18231D]">
                   Diagnosis Terbaru
                 </h3>
-                <p className="text-xs text-[#718078]">Riwayat akun pribadi</p>
+                <p className="mt-0.5 text-xs text-[#66766D]">Riwayat akun pribadi</p>
               </div>
               <Link
                 to="/history"
                 aria-label="Riwayat Diagnosis"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#718078] hover:bg-[#F3F4F1]"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8DF] bg-[#F7F9F6] text-[#5E6D64] hover:bg-[#174C38] hover:text-white transition-colors"
               >
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
 
             {latestDiagnosis ? (
-              <div className="my-4 rounded-2xl bg-[#F6F7F4] p-4 space-y-1.5">
+              <div className="my-4 rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] p-4 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#18231D]">
+                  <span className="text-sm font-semibold text-[#18231D]">
                     {latestDiagnosis.predictedClass}
                   </span>
                   <span className="text-xs font-semibold text-[#174C38] tabular-nums">
                     {formatConfidencePercent(latestDiagnosis.confidence)}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#718078]">
+                <p className="text-xs text-[#66766D]">
                   {latestDiagnosis.farmName ?? 'Tanpa kebun'} ·{' '}
                   {formatIndonesianDate(latestDiagnosis.createdAt)}
                 </p>
               </div>
             ) : (
-              <div className="my-4 rounded-2xl bg-[#F6F7F4] p-4 text-center">
-                <p className="text-xs font-medium text-[#18231D]">
+              <div className="my-4 rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] p-4 text-center">
+                <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
                   Belum Ada Riwayat Tersimpan
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#718078]">
+                <p className="mt-1 text-xs leading-relaxed text-[#66766D]">
                   Jalankan pemindaian daun pertama Anda untuk mencatat kondisi
                   tanaman secara berkala.
                 </p>

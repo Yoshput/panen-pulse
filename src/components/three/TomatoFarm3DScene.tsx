@@ -128,9 +128,7 @@ export function TomatoFarm3DScene({
     activeRef.current = active || isFullscreen;
     syncLoopRef.current?.();
   }, [active, isFullscreen]);
-  const [showAnalog, setShowAnalog] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 1024 : true
-  );
+  const [showAnalog, setShowAnalog] = useState(false);
   const [hoveredStation, setHoveredStation] = useState<number | null>(null);
   const [nearbyStationIdx, setNearbyStationIdx] = useState<number | null>(null);
   const [infoCardOpen, setInfoCardOpen] = useState(false);
@@ -206,7 +204,13 @@ export function TomatoFarm3DScene({
       selectedStationIdxRef.current = null;
       scanOpenedForIdxRef.current = null;
       setInfoCardOpen(false);
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setShowAnalog(true);
+      }
     } else if (nextMode === 'auto') {
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setShowAnalog(false);
+      }
       const nextIdx = ((selectedStationIdxRef.current ?? -1) + 1) % 6;
       const station = stationsRef.current[nextIdx];
       if (station) {
@@ -293,7 +297,13 @@ export function TomatoFarm3DScene({
       return;
     }
 
-    const maxDpr = inlineFullscreenRef.current ? 1.35 : 1.6;
+    const isMobileViewport =
+      typeof window !== 'undefined' && window.innerWidth < 768;
+    const maxDpr = isMobileViewport
+      ? 1.25
+      : inlineFullscreenRef.current
+        ? 1.35
+        : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(
       container.clientWidth,
@@ -536,7 +546,10 @@ export function TomatoFarm3DScene({
       const dt = Math.min(0.05, clock.getDelta());
       const nowTime = clock.elapsedTime;
       const elapsed = prefersReducedMotion ? 2.5 : nowTime;
-      let desiredFov = 44;
+      const isPortrait = camera.aspect < 0.85;
+      const baseFov = isPortrait ? 54 : 44;
+      const phoneFov = isPortrait ? 40 : 33;
+      let desiredFov = baseFov;
 
       // Sync real Open-Meteo weather into 3D greenhouse atmosphere & telemetry board
       const liveW = weatherRef.current;
@@ -782,10 +795,10 @@ export function TomatoFarm3DScene({
 
           const outward = new THREE.Vector3(posOnTrail.x, 0, posOnTrail.z)
             .normalize()
-            .multiplyScalar(2.6);
+            .multiplyScalar(isPortrait ? 3.2 : 2.6);
           desiredCamPos.set(
             posOnTrail.x + outward.x - tangentOnTrail.x * 1.8,
-            2.25,
+            isPortrait ? 2.45 : 2.25,
             posOnTrail.z + outward.z - tangentOnTrail.z * 1.8
           );
           desiredTarget.set(posOnTrail.x * 0.55, 0.95, posOnTrail.z * 0.55);
@@ -937,7 +950,7 @@ export function TomatoFarm3DScene({
             povBlendRef.current
           );
           desiredTarget.copy(leafPos).add(new THREE.Vector3(0, 0.015, 0));
-          desiredFov = THREE.MathUtils.lerp(44, 33, povBlendRef.current);
+          desiredFov = THREE.MathUtils.lerp(baseFov, phoneFov, povBlendRef.current);
         }
       }
 
@@ -958,7 +971,7 @@ export function TomatoFarm3DScene({
       }
 
       const activePovLerp = povBlendRef.current > 0.15;
-      const effectiveFov = userOrbitingRef.current ? 44 : desiredFov;
+      const effectiveFov = userOrbitingRef.current ? baseFov : desiredFov;
       if (Math.abs(camera.fov - effectiveFov) > 0.04) {
         camera.fov = THREE.MathUtils.lerp(camera.fov, effectiveFov, 0.12);
         camera.updateProjectionMatrix();
@@ -1104,7 +1117,7 @@ export function TomatoFarm3DScene({
       {/* Top HUD Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-2">
-          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-[#E6E8E3] bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#18231D] shadow-xs">
+          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-white/65 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_rgba(16,36,26,0.1)] backdrop-blur-xl">
             <span className="truncate">{phaseCaption}</span>
           </div>
 
@@ -1113,12 +1126,12 @@ export function TomatoFarm3DScene({
               type="button"
               onClick={toggleAtmosphere}
               title="Ganti suasana Cerah / Cuaca Nyata Open-Meteo"
-              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-white/88 px-2.5 py-1 text-[10px] font-medium text-[#718078] hover:text-[#18231D] cursor-pointer"
+              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-white/60 bg-white/78 px-3 py-1 text-[11px] sm:text-xs font-medium text-[#5E6D64] hover:text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_16px_rgba(16,36,26,0.08)] backdrop-blur-xl cursor-pointer"
             >
               {atmosphere === 'live-weather' ? (
-                <CloudRain className="h-3 w-3 shrink-0 text-[#5588C8]" />
+                <CloudRain className="h-3.5 w-3.5 shrink-0 text-[#5588C8]" />
               ) : (
-                <Sun className="h-3 w-3 shrink-0 text-[#D99A35]" />
+                <Sun className="h-3.5 w-3.5 shrink-0 text-[#D99A35]" />
               )}
               <span className="truncate">
                 {atmosphere === 'live-weather'
@@ -1138,10 +1151,10 @@ export function TomatoFarm3DScene({
                 title="Ganti POV Handphone / Kamera Eksternal [V]"
                 aria-label="Ganti POV Pemindaian"
                 className={cn(
-                  'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium cursor-pointer transition-colors',
+                  'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium cursor-pointer transition-all backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.1)]',
                   povMode === 'phone'
-                    ? 'border-[#174C38] bg-[#174C38] text-white'
-                    : 'border-[#E6E8E3] bg-white/92 text-[#18231D]'
+                    ? 'border-[#27A666]/60 bg-[#174C38]/92 text-white'
+                    : 'border-white/65 bg-white/80 text-[#18231D]'
                 )}
               >
                 {povMode === 'phone' ? (
@@ -1161,10 +1174,10 @@ export function TomatoFarm3DScene({
               title="Tampilkan / Sembunyikan Analog 3D"
               aria-label="Toggle Analog Kontrol"
               className={cn(
-                'inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium cursor-pointer transition-colors',
+                'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium cursor-pointer transition-all backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.1)]',
                 showAnalog
-                  ? 'border-[#174C38] bg-[#174C38] text-white'
-                  : 'border-[#E6E8E3] bg-white/92 text-[#18231D]'
+                  ? 'border-[#27A666]/60 bg-[#174C38]/92 text-white'
+                  : 'border-white/65 bg-white/80 text-[#18231D]'
               )}
             >
               <Gamepad2 className="h-3.5 w-3.5" />
@@ -1174,7 +1187,7 @@ export function TomatoFarm3DScene({
             {continueHref && !isFullscreen && (
               <a
                 href={continueHref}
-                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-[#18231D] px-3 text-[11px] font-medium text-white hover:bg-[#174C38] transition-colors"
+                className="inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#10241A]/90 px-3 text-xs font-medium text-white hover:bg-[#174C38] transition-colors backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.18)]"
               >
                 <span className="hidden sm:inline">Lanjut Gulir</span>
                 <span className="sm:hidden">Lanjut</span>
@@ -1186,7 +1199,7 @@ export function TomatoFarm3DScene({
               <button
                 type="button"
                 onClick={() => setIsFullscreen((prev) => !prev)}
-                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E6E8E3] bg-[#18231D] px-3 text-[11px] font-medium text-white hover:bg-[#174C38] transition-colors cursor-pointer"
+                className="inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#10241A]/90 px-3 text-xs font-medium text-white hover:bg-[#174C38] transition-colors cursor-pointer backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.18)]"
               >
                 {isFullscreen ? (
                   <>
@@ -1248,30 +1261,28 @@ export function TomatoFarm3DScene({
       </AnimatePresence>
 
       {/* Bottom Interactive Dock */}
-      <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 sm:bottom-5 sm:left-5 sm:right-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-full border border-[#E6E8E3] bg-white/92 p-1 shadow-xs">
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('auto')}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${mode === 'auto'
-                ? 'bg-[#18231D] text-white'
-                : 'text-[#718078] hover:text-[#18231D]'
-                }`}
-            >
-              Tur Otomatis
-            </button>
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('free')}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${mode === 'free'
-                ? 'bg-[#18231D] text-white'
-                : 'text-[#718078] hover:text-[#18231D]'
-                }`}
-            >
-              Jalan Bebas (WASD)
-            </button>
-          </div>
+      <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex items-center justify-center sm:justify-start sm:bottom-5 sm:left-5 sm:right-5">
+        <div className="pointer-events-auto inline-flex rounded-full border border-white/65 bg-white/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_28px_rgba(16,36,26,0.14)] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => handleModeSwitch('auto')}
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'auto'
+              ? 'bg-[#18231D] text-white shadow-xs'
+              : 'text-[#5E6D64] hover:text-[#18231D]'
+              }`}
+          >
+            Tur Otomatis
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeSwitch('free')}
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'free'
+              ? 'bg-[#18231D] text-white shadow-xs'
+              : 'text-[#5E6D64] hover:text-[#18231D]'
+              }`}
+          >
+            Jalan Bebas<span className="hidden sm:inline"> (WASD)</span>
+          </button>
         </div>
       </div>
     </div>

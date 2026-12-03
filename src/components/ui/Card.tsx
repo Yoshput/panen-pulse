@@ -7,7 +7,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   padded?: boolean;
   interactive?: boolean;
-  tone?: 'default' | 'green' | 'soft';
+  tone?: 'default' | 'green' | 'soft' | 'glass';
 }
 
 export function Card({
@@ -20,10 +20,12 @@ export function Card({
 }: CardProps) {
   const toneClasses =
     tone === 'green'
-      ? 'border-[#16844E] bg-[#1D9A5C] text-white shadow-[0_2px_10px_rgba(23,76,56,0.14)]'
+      ? 'border-[#34B876]/50 bg-gradient-to-br from-[#1FA363] to-[#167A4A] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_14px_30px_-8px_rgba(22,122,74,0.32)]'
       : tone === 'soft'
-        ? 'border-[#E6E8E3] bg-[#F6F7F4]'
-        : 'border-[#E6E8E3] bg-white shadow-[0_1px_2px_rgba(24,35,29,0.03)]';
+        ? 'border-[#DCE3D9] bg-[#F5F7F3]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_6px_20px_-6px_rgba(20,38,28,0.06)]'
+        : tone === 'glass'
+          ? 'border-white/65 bg-white/74 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_16px_40px_-10px_rgba(16,36,26,0.12)]'
+          : 'border-[#D5DDD2] bg-white/95 backdrop-blur-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_10px_28px_-8px_rgba(20,38,28,0.08),0_2px_6px_rgba(20,38,28,0.04)]';
 
   return (
     <div
@@ -32,7 +34,7 @@ export function Card({
         toneClasses,
         padded && 'p-5',
         interactive &&
-          'transition-all duration-200 ease-out hover:border-[#CFD5CB] hover:shadow-[0_4px_14px_rgba(24,35,29,0.05)]',
+          'transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-[#B9C8BA] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_18px_36px_-8px_rgba(20,38,28,0.13)]',
         className
       )}
       {...props}
@@ -58,11 +60,11 @@ export function CardHeader({
   return (
     <div className={cn('flex items-start justify-between gap-3 mb-4', className)}>
       <div className="min-w-0">
-        <h3 className="text-[15px] sm:text-base font-semibold tracking-tight">
+        <h3 className="text-base sm:text-[17px] font-semibold tracking-tight text-[#18231D]">
           {title}
         </h3>
         {description && (
-          <p className="mt-0.5 text-xs text-[#718078] leading-relaxed">
+          <p className="mt-1 text-xs sm:text-[13px] text-[#66766D] leading-relaxed">
             {description}
           </p>
         )}
@@ -73,7 +75,7 @@ export function CardHeader({
         <Link
           to={to}
           aria-label={`Buka ${title}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#718078] transition-colors hover:bg-[#F3F4F1] hover:text-[#18231D]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8DF] bg-[#F7F9F6] text-[#5E6D64] transition-colors hover:bg-[#174C38] hover:text-white"
         >
           <ArrowUpRight className="h-4 w-4" />
         </Link>
