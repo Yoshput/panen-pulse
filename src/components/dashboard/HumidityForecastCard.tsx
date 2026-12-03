@@ -73,22 +73,22 @@ export function HumidityForecastCard({
 
   return (
     <Card data-bento className="min-w-0 lg:col-span-5 flex flex-col justify-between p-5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <MetricIllustration kind="humidity" size="sm" />
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <MetricIllustration kind="humidity" size="xs" className="sm:h-9 sm:w-9" />
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-[#18231D] truncate">
-              Kelembapan 18 Jam
+            <h3 className="text-[15px] sm:text-base font-semibold text-[#18231D] leading-tight">
+              Kelembapan
             </h3>
-            <p className="mt-0.5 text-xs text-[#66766D] truncate">
-              {weather?.current.source ?? 'Prakiraan per jam'}
+            <p className="mt-0.5 text-[11px] sm:text-xs text-[#66766D] truncate">
+              18 jam · {weather?.current.source ?? 'Prakiraan'}
             </p>
           </div>
         </div>
 
         {currentRh !== null && currentStatus ? (
           <span
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ${currentStatus.badgeClass}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] sm:text-xs font-semibold tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ${currentStatus.badgeClass}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${currentStatus.dotClass}`} />
             {currentRh}% · {currentStatus.shortLabel}
@@ -125,17 +125,17 @@ export function HumidityForecastCard({
             <div className="relative pt-1">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 flex items-center"
+                className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
                 style={{ bottom: '80%' }}
               >
-                <div className="w-full border-t border-dashed border-[#D97706]/45" />
-                <span className="ml-1 shrink-0 rounded bg-[#FFFBEB]/90 px-1 text-[9px] font-semibold text-[#B45309] tabular-nums">
+                <div className="w-full border-t border-dashed border-[#D97706]/55" />
+                <span className="ml-1.5 shrink-0 rounded-md border border-[#F3DEB4] bg-[#FFFBEB] px-1.5 py-0.5 text-[9px] font-semibold leading-none text-[#B45309] tabular-nums shadow-2xs">
                   80%
                 </span>
               </div>
 
               <div
-                className="relative z-10 grid grid-cols-18 gap-1 sm:gap-1.5 items-end h-20"
+                className="relative z-10 grid grid-cols-18 gap-1 sm:gap-1.5 items-end h-20 pr-9"
                 role="listbox"
                 aria-label="Prakiraan kelembapan per jam"
               >
