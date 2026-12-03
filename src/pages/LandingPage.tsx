@@ -53,7 +53,7 @@ const HOW_IT_WORKS: Array<{
       step: '02',
       title: 'Analisis ONNX di Perangkat',
       description:
-        'Model MobileNetV3Small menormalisasi citra 224Ã—224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
+        'Model MobileNetV3Small menormalisasi citra 224×224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
       detail: 'Deteksi keyakinan rendah untuk mencegah tebakan semu',
       icon: Cpu,
       tone: 'indigo',
@@ -820,7 +820,7 @@ export function LandingPage() {
                       className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-white/80"
                     >
                       Skrining penyakit daun tomat langsung dari ponsel dan
-                      pantau risiko cuaca kebun secara real-timeâ€”tanpa perangkat
+                      pantau risiko cuaca kebun secara real-time—tanpa perangkat
                       keras tambahan maupun biaya server berbayar.
                     </p>
 
@@ -902,7 +902,7 @@ export function LandingPage() {
                 </h3>
 
                 <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
-                  Klasifikasi 6 kondisi daun tomat pada resolusi 224Ã—224 RGB
+                  Klasifikasi 6 kondisi daun tomat pada resolusi 224×224 RGB
                   tanpa mengunggah foto mentah ke server inferensi eksternal.
                 </p>
 
@@ -1333,11 +1333,11 @@ export function LandingPage() {
 
             <div className="mt-10 border-t border-white/10 pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-white/50">
               <p>
-                Â© {new Date().getFullYear()} PANENPULSE. Seluruh hak cipta
+                © {new Date().getFullYear()} PANENPULSE. Seluruh hak cipta
                 dilindungi.
               </p>
               <p>
-                Alat bantu skrining awal tanaman tomat â€” bukan pengganti
+                Alat bantu skrining awal tanaman tomat — bukan pengganti
                 diagnosis laboratorium atau ahli agronomi.
               </p>
             </div>
