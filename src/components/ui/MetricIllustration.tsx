@@ -150,6 +150,7 @@ export function MetricIllustration({
             fill={`url(#${uid}-sky)`}
             stroke="rgba(255,255,255,0.85)"
             strokeWidth="1.3"
+            className="pp-anim-float"
           />
           <ellipse
             cx="28"
@@ -159,18 +160,20 @@ export function MetricIllustration({
             transform="rotate(-14 28 37)"
             fill="#FFFFFF"
             opacity="0.48"
+            className="pp-anim-float"
           />
           <path
             d="M17 20c0 0-6 7.4-6 11.4a6 6 0 0 0 12 0C23 27.4 17 20 17 20Z"
             fill="#93C5FD"
             stroke="rgba(255,255,255,0.85)"
             strokeWidth="1"
+            className="pp-anim-sway"
           />
         </g>
       )}
 
       {kind === 'wind' && (
-        <g filter={`url(#${uid}-shadow)`}>
+        <g filter={`url(#${uid}-shadow)`} className="pp-anim-float">
           <path
             d="M10 24h27c4.4 0 8-3.4 8-7.5S41.4 9 37 9c-3.6 0-6.7 2.4-7.6 5.6"
             stroke={`url(#${uid}-teal)`}
@@ -213,19 +216,23 @@ export function MetricIllustration({
             fill={`url(#${uid}-glass)`}
             stroke="rgba(255,255,255,0.9)"
             strokeWidth="1.2"
+            className="pp-anim-float"
           />
-          <ellipse cx="30" cy="15" rx="8" ry="3.2" fill="#FFFFFF" opacity="0.65" />
+          <ellipse cx="30" cy="15" rx="8" ry="3.2" fill="#FFFFFF" opacity="0.65" className="pp-anim-float" />
           <path
             d="M21 43c0 0-3.2 4.6-3.2 6.8a3.2 3.2 0 0 0 6.4 0C24.2 47.6 21 43 21 43Z"
             fill={`url(#${uid}-sky)`}
+            className="pp-anim-rain-1"
           />
           <path
             d="M33 45c0 0-3.4 4.9-3.4 7.3a3.4 3.4 0 0 0 6.8 0c0-2.4-3.4-7.3-3.4-7.3Z"
             fill={`url(#${uid}-indigo)`}
+            className="pp-anim-rain-2"
           />
           <path
             d="M45 43c0 0-3.2 4.6-3.2 6.8a3.2 3.2 0 0 0 6.4 0C48.2 47.6 45 43 45 43Z"
             fill={`url(#${uid}-sky)`}
+            className="pp-anim-rain-3"
           />
         </g>
       )}
@@ -258,9 +265,9 @@ export function MetricIllustration({
             x2="49"
             y2="32"
             stroke="#FFFFFF"
-            strokeWidth="1.8"
+            strokeWidth="2"
             strokeLinecap="round"
-            opacity="0.7"
+            className="pp-anim-scan"
           />
         </g>
       )}
@@ -273,24 +280,26 @@ export function MetricIllustration({
             stroke="rgba(255,255,255,0.65)"
             strokeWidth="1.2"
           />
-          <path
-            d="M32 42V24"
-            stroke="#174C38"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M32 28c0-9 7-15 16-15 0 9-6 15-16 15Z"
-            fill={`url(#${uid}-teal)`}
-            stroke="rgba(255,255,255,0.7)"
-            strokeWidth="1"
-          />
-          <path
-            d="M32 32c0-8-6.5-13-15-13 0 8 5.5 13 15 13Z"
-            fill={`url(#${uid}-emerald)`}
-            stroke="rgba(255,255,255,0.7)"
-            strokeWidth="1"
-          />
+          <g className="pp-anim-sway">
+            <path
+              d="M32 42V24"
+              stroke="#174C38"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M32 28c0-9 7-15 16-15 0 9-6 15-16 15Z"
+              fill={`url(#${uid}-teal)`}
+              stroke="rgba(255,255,255,0.7)"
+              strokeWidth="1"
+            />
+            <path
+              d="M32 32c0-8-6.5-13-15-13 0 8 5.5 13 15 13Z"
+              fill={`url(#${uid}-emerald)`}
+              stroke="rgba(255,255,255,0.7)"
+              strokeWidth="1"
+            />
+          </g>
         </g>
       )}
 
@@ -306,9 +315,9 @@ export function MetricIllustration({
             stroke="rgba(255,255,255,0.7)"
             strokeWidth="1.3"
           />
-          <rect x="19" y="31" width="6" height="14" rx="3" fill="#FFFFFF" opacity="0.78" />
-          <rect x="29" y="21" width="6" height="24" rx="3" fill="#FFFFFF" />
-          <rect x="39" y="26" width="6" height="19" rx="3" fill="#B8E986" />
+          <rect x="19" y="31" width="6" height="14" rx="3" fill="#FFFFFF" opacity="0.78" className="pp-anim-bar-1" />
+          <rect x="29" y="21" width="6" height="24" rx="3" fill="#FFFFFF" className="pp-anim-bar-2" />
+          <rect x="39" y="26" width="6" height="19" rx="3" fill="#B8E986" className="pp-anim-bar-3" />
         </g>
       )}
 

@@ -84,13 +84,14 @@ export function WeatherIllustration({
       </defs>
 
       {isClearOnly ? (
-        <g>
+        <g className="pp-anim-float">
           <circle
             cx="40"
             cy="40"
             r="24"
             fill="#FFD452"
             opacity="0.22"
+            className="pp-anim-sun"
           />
           <circle cx="40" cy="40" r="17" fill={`url(#${uid}-sun)`} />
           <ellipse
@@ -114,6 +115,7 @@ export function WeatherIllustration({
                 r="14.5"
                 fill="#FFD65A"
                 opacity="0.24"
+                className="pp-anim-sun"
               />
               <circle cx="26" cy="27" r="11" fill={`url(#${uid}-sun)`} />
               <ellipse
@@ -129,7 +131,7 @@ export function WeatherIllustration({
           )}
 
           {/* Volumetric 3D Plump Cloud */}
-          <g filter={`url(#${uid}-soft)`}>
+          <g filter={`url(#${uid}-soft)`} className="pp-anim-float">
             <path
               d="M23.5 54h34.2c6.8 0 12.3-5.3 12.3-11.9 0-6.1-4.6-11.1-10.6-11.8-1.5-8-8.6-14.1-17.1-14.1-8.1 0-14.9 5.5-16.8 13-0.7-.1-1.3-.2-2-.2-6.9 0-12.5 5.6-12.5 12.5C11 48.4 16.6 54 23.5 54Z"
               fill={
@@ -160,14 +162,17 @@ export function WeatherIllustration({
               <path
                 d="M28 58c0 0-3.2 4.6-3.2 6.8a3.2 3.2 0 0 0 6.4 0C31.2 62.6 28 58 28 58Z"
                 fill={`url(#${uid}-drop)`}
+                className="pp-anim-rain-1"
               />
               <path
                 d="M41 60.5c0 0-3.4 4.8-3.4 7.1a3.4 3.4 0 0 0 6.8 0c0-2.3-3.4-7.1-3.4-7.1Z"
                 fill={`url(#${uid}-drop)`}
+                className="pp-anim-rain-2"
               />
               <path
                 d="M54 58c0 0-3.2 4.6-3.2 6.8a3.2 3.2 0 0 0 6.4 0C57.2 62.6 54 58 54 58Z"
                 fill={`url(#${uid}-drop)`}
+                className="pp-anim-rain-3"
               />
             </g>
           )}
@@ -181,17 +186,19 @@ export function WeatherIllustration({
                 stroke="#FFFFFF"
                 strokeWidth="0.7"
                 strokeLinejoin="round"
+                className="pp-anim-float"
               />
               <path
                 d="M27 58.5c0 0-2.8 4-2.8 5.9a2.8 2.8 0 0 0 5.6 0c0-1.9-2.8-5.9-2.8-5.9Z"
                 fill={`url(#${uid}-drop)`}
+                className="pp-anim-rain-1"
               />
             </g>
           )}
 
           {/* Soft Mist Layers */}
           {isFog && (
-            <g opacity="0.8">
+            <g opacity="0.8" className="pp-anim-float">
               <rect x="18" y="59" width="44" height="3.5" rx="1.75" fill="#C7D5E2" />
               <rect x="24" y="65" width="32" height="3.5" rx="1.75" fill="#D8E3ED" />
             </g>
