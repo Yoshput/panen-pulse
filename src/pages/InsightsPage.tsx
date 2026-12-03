@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, Download, CloudSun } from 'lucide-react';
+import { Download, CloudSun } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -17,6 +17,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { listDiagnoses } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
@@ -163,8 +164,8 @@ export function InsightsPage() {
       ) : filteredRecords.length === 0 ? (
         <Card>
           <div className="flex flex-col items-center justify-center py-14 text-center">
-            <BarChart3 className="h-10 w-10 text-[#174C38]" />
-            <h3 className="mt-3 text-base font-semibold text-[#18231D]">
+            <MetricIllustration kind="analytics" size="lg" />
+            <h3 className="mt-4 text-base font-semibold text-[#18231D]">
               Belum Ada Data untuk Analitik
             </h3>
             <p className="mt-1 max-w-md text-xs leading-relaxed text-[#718078]">

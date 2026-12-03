@@ -15,7 +15,6 @@ import {
   Trash2,
   RefreshCw,
   Save,
-  CloudSun,
   ArrowUpRight,
   Sparkles,
 } from 'lucide-react';
@@ -25,7 +24,8 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
-import { IconTile } from '@/components/ui/IconTile';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
+import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { LiveCameraModal } from '@/components/diagnosis/LiveCameraModal';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -385,9 +385,7 @@ export function DiagnosisPage() {
                   : 'border-[#D7DDD2] bg-[#F6F7F4]'
               }`}
             >
-              <IconTile tone="emerald" size="lg">
-                <Upload className="h-5 w-5" />
-              </IconTile>
+              <MetricIllustration kind="leaf-scan" size="lg" />
               <p className="mt-4 text-sm font-semibold text-[#18231D]">
                 Tarik & lepas foto daun di sini
               </p>
@@ -524,9 +522,7 @@ export function DiagnosisPage() {
 
           {!result ? (
             <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F6F7F4] px-6 py-16 text-center">
-              <IconTile tone="indigo" size="lg">
-                <Cpu className="h-5 w-5" />
-              </IconTile>
+              <MetricIllustration kind="analytics" size="lg" />
               <p className="mt-3 text-sm font-medium text-[#18231D]">
                 Belum Ada Hasil Analisis
               </p>
@@ -691,8 +687,11 @@ export function DiagnosisPage() {
               {weatherContext && weatherRisk && (
                 <div className="rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]/70 p-4 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18231D]">
-                      <CloudSun className="h-4 w-4 text-[#D97706]" />
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18231D]">
+                      <WeatherIllustration
+                        conditionLabel={weatherContext.current.conditionLabel}
+                        size="sm"
+                      />
                       Konteks Cuaca ({weatherContext.locationName})
                     </span>
                     <Badge

@@ -6,13 +6,8 @@ import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { SplitText } from 'gsap/SplitText';
 import {
   ArrowUpRight,
-  Cpu,
-  CloudSun,
   ScanLine,
   BookOpen,
-  Sprout,
-  AlertTriangle,
-  ShieldAlert,
   CheckCircle2,
 } from 'lucide-react';
 import { PublicNavbar } from '@/components/layout/PublicNavbar';
@@ -20,7 +15,11 @@ import { HeroBotanicalBackdrop } from '@/components/layout/HeroBotanicalBackdrop
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { IconTile, type IconTone } from '@/components/ui/IconTile';
+import {
+  MetricIllustration,
+  type MetricIllustrationKind,
+} from '@/components/ui/MetricIllustration';
+import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
 
@@ -37,8 +36,7 @@ const HOW_IT_WORKS: Array<{
   title: string;
   description: string;
   detail: string;
-  icon: typeof ScanLine;
-  tone: IconTone;
+  kind: MetricIllustrationKind;
 }> = [
     {
       step: '01',
@@ -46,8 +44,7 @@ const HOW_IT_WORKS: Array<{
       description:
         'Foto permukaan daun tomat langsung dari kamera ponsel di kebun atau unggah berkas JPEG, PNG, maupun WebP.',
       detail: 'Validasi ukuran & resolusi otomatis sebelum pemrosesan',
-      icon: ScanLine,
-      tone: 'emerald',
+      kind: 'leaf-scan',
     },
     {
       step: '02',
@@ -55,8 +52,7 @@ const HOW_IT_WORKS: Array<{
       description:
         'Model MobileNetV3Small menormalisasi citra 224×224 RGB dan menjalankan inferensi langsung di browser via WebGPU atau WASM.',
       detail: 'Deteksi keyakinan rendah untuk mencegah tebakan semu',
-      icon: Cpu,
-      tone: 'indigo',
+      kind: 'analytics',
     },
     {
       step: '03',
@@ -64,8 +60,7 @@ const HOW_IT_WORKS: Array<{
       description:
         'Padukan hasil skrining visual dengan observasi cuaca Open-Meteo & BMKG serta catat perkembangan tiap blok kebun di Supabase.',
       detail: 'Data kebun terlindungi per akun dengan Row Level Security',
-      icon: CloudSun,
-      tone: 'sky',
+      kind: 'rain',
     },
   ];
 
@@ -954,9 +949,7 @@ export function LandingPage() {
             >
               <div>
                 <div className="flex items-center gap-3">
-                  <IconTile tone="sky" size="md">
-                    <CloudSun className="h-5 w-5" />
-                  </IconTile>
+                  <WeatherIllustration conditionLabel="Cerah Berawan" size="sm" />
                   <span className="text-sm font-semibold text-[#174C38]">
                     Lingkungan & Catatan Kebun
                   </span>
@@ -1056,9 +1049,7 @@ export function LandingPage() {
                 />
               </div>
 
-              {HOW_IT_WORKS.map((item) => {
-                const Icon = item.icon;
-                return (
+              {HOW_IT_WORKS.map((item) => (
                   <Card
                     key={item.step}
                     data-step-card
@@ -1066,9 +1057,7 @@ export function LandingPage() {
                     className="rounded-[24px] p-6 sm:p-8"
                   >
                     <div className="flex items-start justify-between gap-4">
-                      <IconTile tone={item.tone} size="lg">
-                        <Icon className="h-5 w-5" />
-                      </IconTile>
+                      <MetricIllustration kind={item.kind} size="md" />
                       <span
                         data-step-num
                         className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#D0D7CE] tabular-nums transition-colors"
@@ -1086,8 +1075,7 @@ export function LandingPage() {
                       {item.detail}
                     </p>
                   </Card>
-                );
-              })}
+                ))}
             </div>
           </div>
         </div>
@@ -1124,18 +1112,12 @@ export function LandingPage() {
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TOMATO_DISEASE_CLASSES.map((cls) => {
               const guide = DISEASE_GUIDES[cls];
-              const tileTone: IconTone =
+              const illKind: MetricIllustrationKind =
                 guide.severity === 'healthy'
-                  ? 'emerald'
+                  ? 'farm'
                   : guide.severity === 'danger'
-                    ? 'coral'
-                    : 'amber';
-              const Icon =
-                guide.severity === 'healthy'
-                  ? Sprout
-                  : guide.severity === 'danger'
-                    ? ShieldAlert
-                    : AlertTriangle;
+                    ? 'shield-alert'
+                    : 'shield-warn';
 
               return (
                 <Card
@@ -1147,9 +1129,7 @@ export function LandingPage() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-2.5">
-                        <IconTile tone={tileTone} size="sm">
-                          <Icon className="h-4 w-4" />
-                        </IconTile>
+                        <MetricIllustration kind={illKind} size="xs" />
                         <span className="text-sm font-semibold text-[#18231D]">
                           {cls}
                         </span>

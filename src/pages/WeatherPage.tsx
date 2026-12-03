@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CloudSun,
-  Droplets,
-  Wind,
   RefreshCw,
   MapPin,
   Search,
@@ -24,8 +21,8 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { IconTile } from '@/components/ui/IconTile';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { listFarms } from '@/services/farmService';
 import {
@@ -413,7 +410,7 @@ export function WeatherPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Card tone="green">
+              <Card tone="green" interactive>
                 <div className="flex items-center justify-between text-white/95">
                   <div>
                     <span className="text-xs font-medium text-white/85">Suhu Udara</span>
@@ -431,43 +428,49 @@ export function WeatherPage() {
                 </p>
               </Card>
 
-              <Card>
-                <div className="flex items-center justify-between text-[#718078]">
-                  <span className="text-xs font-medium">Kelembapan Relatif</span>
-                  <IconTile tone="sky" size="xs">
-                    <Droplets className="h-3.5 w-3.5" />
-                  </IconTile>
+              <Card interactive>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-medium text-[#5E6D64]">
+                      Kelembapan Relatif
+                    </span>
+                    <p className="mt-2 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                      {weather.current.relativeHumidity}%
+                    </p>
+                    <p className="mt-1.5 text-xs text-[#66766D]">Pengamatan saat ini</p>
+                  </div>
+                  <MetricIllustration kind="humidity" size="md" />
                 </div>
-                <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
-                  {weather.current.relativeHumidity}%
-                </p>
-                <p className="mt-1 text-xs text-[#718078]">Pengamatan saat ini</p>
               </Card>
 
-              <Card>
-                <div className="flex items-center justify-between text-[#718078]">
-                  <span className="text-xs font-medium">Curah Hujan</span>
-                  <IconTile tone="indigo" size="xs">
-                    <CloudSun className="h-3.5 w-3.5" />
-                  </IconTile>
+              <Card interactive>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-medium text-[#5E6D64]">
+                      Curah Hujan
+                    </span>
+                    <p className="mt-2 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                      {weather.current.precipitationMm} mm
+                    </p>
+                    <p className="mt-1.5 text-xs text-[#66766D]">Presipitasi aktual</p>
+                  </div>
+                  <MetricIllustration kind="rain" size="md" />
                 </div>
-                <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
-                  {weather.current.precipitationMm} mm
-                </p>
-                <p className="mt-1 text-xs text-[#718078]">Presipitasi aktual</p>
               </Card>
 
-              <Card>
-                <div className="flex items-center justify-between text-[#718078]">
-                  <span className="text-xs font-medium">Kecepatan Angin</span>
-                  <IconTile tone="teal" size="xs">
-                    <Wind className="h-3.5 w-3.5" />
-                  </IconTile>
+              <Card interactive>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-medium text-[#5E6D64]">
+                      Kecepatan Angin
+                    </span>
+                    <p className="mt-2 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                      {weather.current.windSpeedKmh} km/j
+                    </p>
+                    <p className="mt-1.5 text-xs text-[#66766D]">Ketinggian 10 m</p>
+                  </div>
+                  <MetricIllustration kind="wind" size="md" />
                 </div>
-                <p className="mt-3 font-display text-3xl font-semibold tabular-nums">
-                  {weather.current.windSpeedKmh} km/j
-                </p>
-                <p className="mt-1 text-xs text-[#718078]">Ketinggian 10 m</p>
               </Card>
             </div>
 

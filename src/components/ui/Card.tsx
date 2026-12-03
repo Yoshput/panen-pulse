@@ -34,7 +34,7 @@ export function Card({
         toneClasses,
         padded && 'p-5',
         interactive &&
-          'transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-[#B9C8BA] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_18px_36px_-8px_rgba(20,38,28,0.13)]',
+          'transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-[#B9C8BA] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_18px_36px_-8px_rgba(20,38,28,0.13)] active:scale-[0.992]',
         className
       )}
       {...props}

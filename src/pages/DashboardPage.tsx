@@ -2,23 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ScanLine,
-  Sprout,
-  Activity,
-  Droplets,
-  Thermometer,
-  Wind,
   ArrowUpRight,
-  CheckCircle2,
   MapPin,
-  ShieldAlert,
-  FileCheck2,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { IconTile } from '@/components/ui/IconTile';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -231,11 +223,9 @@ export function DashboardPage() {
                   </div>
 
                   <div className="sm:col-span-7 space-y-2.5">
-                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-3.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all hover:border-[#C5D1C1] hover:bg-white">
                       <span className="inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-[#5E6D64]">
-                        <IconTile tone="amber" size="xs">
-                          <Thermometer className="h-3.5 w-3.5" />
-                        </IconTile>
+                        <MetricIllustration kind="thermometer" size="xs" />
                         Suhu Udara
                       </span>
                       <span className="text-sm font-semibold text-[#18231D] tabular-nums">
@@ -243,11 +233,9 @@ export function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-3.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all hover:border-[#C5D1C1] hover:bg-white">
                       <span className="inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-[#5E6D64]">
-                        <IconTile tone="teal" size="xs">
-                          <Wind className="h-3.5 w-3.5" />
-                        </IconTile>
+                        <MetricIllustration kind="wind" size="xs" />
                         Kecepatan Angin
                       </span>
                       <span className="text-sm font-semibold text-[#18231D] tabular-nums">
@@ -255,11 +243,9 @@ export function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                    <div className="flex items-center justify-between rounded-full border border-[#E2E8DF] bg-[#F7F9F6] px-3.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all hover:border-[#C5D1C1] hover:bg-white">
                       <span className="inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-medium text-[#5E6D64]">
-                        <IconTile tone="sky" size="xs">
-                          <Droplets className="h-3.5 w-3.5" />
-                        </IconTile>
+                        <MetricIllustration kind="humidity" size="xs" />
                         Kelembapan
                       </span>
                       <span className="text-sm font-semibold text-[#18231D] tabular-nums">
@@ -280,13 +266,12 @@ export function DashboardPage() {
               <Card
                 data-bento
                 tone="green"
+                interactive
                 className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconTile tone="glass" size="xs">
-                      <Sprout className="h-3.5 w-3.5" />
-                    </IconTile>
+                    <MetricIllustration kind="farm" size="xs" />
                     <span className="text-xs font-medium text-white/95">
                       Kondisi Sehat
                     </span>
@@ -313,13 +298,12 @@ export function DashboardPage() {
 
               <Card
                 data-bento
+                interactive
                 className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconTile tone="indigo" size="xs">
-                      <FileCheck2 className="h-3.5 w-3.5" />
-                    </IconTile>
+                    <MetricIllustration kind="leaf-scan" size="xs" />
                     <span className="text-xs font-medium text-[#5E6D64]">
                       Total Diagnosis
                     </span>
@@ -346,13 +330,12 @@ export function DashboardPage() {
 
               <Card
                 data-bento
+                interactive
                 className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconTile tone="amber" size="xs">
-                      <Activity className="h-3.5 w-3.5" />
-                    </IconTile>
+                    <MetricIllustration kind="analytics" size="xs" />
                     <span className="text-xs font-medium text-[#5E6D64]">
                       Dugaan Gejala
                     </span>
@@ -370,13 +353,21 @@ export function DashboardPage() {
 
               <Card
                 data-bento
+                interactive
                 className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconTile tone={riskTone} size="xs">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                    </IconTile>
+                    <MetricIllustration
+                      kind={
+                        riskTone === 'coral'
+                          ? 'shield-alert'
+                          : riskTone === 'amber'
+                            ? 'shield-warn'
+                            : 'shield-safe'
+                      }
+                      size="xs"
+                    />
                     <span className="text-xs font-medium text-[#5E6D64]">
                       Risiko Cuaca
                     </span>
@@ -448,7 +439,7 @@ export function DashboardPage() {
               <div className="space-y-2.5">
                 <Link
                   to="/diagnosis"
-                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all active:scale-[0.99]"
                 >
                   <div className="min-w-0 pr-3">
                     <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
@@ -458,14 +449,12 @@ export function DashboardPage() {
                       Unggah foto daun dengan cahaya merata
                     </p>
                   </div>
-                  <IconTile tone="emerald" size="sm">
-                    <ScanLine className="h-4 w-4" />
-                  </IconTile>
+                  <MetricIllustration kind="leaf-scan" size="sm" />
                 </Link>
 
                 <Link
                   to="/weather"
-                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all active:scale-[0.99]"
                 >
                   <div className="min-w-0 pr-3">
                     <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
@@ -475,14 +464,12 @@ export function DashboardPage() {
                       Waspadai spora saat kelembapan &gt; 80%
                     </p>
                   </div>
-                  <IconTile tone="sky" size="sm">
-                    <CheckCircle2 className="h-4 w-4" />
-                  </IconTile>
+                  <MetricIllustration kind="humidity" size="sm" />
                 </Link>
 
                 <Link
                   to={user ? '/farms' : '/login'}
-                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all"
+                  className="flex items-center justify-between rounded-2xl border border-[#E5EAE2] bg-[#F7F9F6] px-4 py-3 hover:border-[#C5D1C1] hover:bg-white transition-all active:scale-[0.99]"
                 >
                   <div className="min-w-0 pr-3">
                     <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
@@ -496,9 +483,7 @@ export function DashboardPage() {
                           : 'Masuk untuk mengaktifkan riwayat pribadi'}
                     </p>
                   </div>
-                  <IconTile tone="teal" size="sm">
-                    <Sprout className="h-4 w-4" />
-                  </IconTile>
+                  <MetricIllustration kind="farm" size="sm" />
                 </Link>
               </div>
             </Card>

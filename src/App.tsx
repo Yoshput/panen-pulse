@@ -6,6 +6,7 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider } from '@/hooks/AuthProvider';
 import { LandingPage } from '@/pages/LandingPage';
 
@@ -72,16 +73,26 @@ function AppRoutes() {
   if (!isChromeRoute) {
     return (
       <Suspense fallback={<RouteFallback />}>
-        <Routes location={location}>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<AuthPage mode="login" />} />
-          <Route path="/register" element={<AuthPage mode="register" />} />
-          <Route
-            path="/forgot-password"
-            element={<AuthPage mode="forgot" />}
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Routes location={location}>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<AuthPage mode="login" />} />
+              <Route path="/register" element={<AuthPage mode="register" />} />
+              <Route
+                path="/forgot-password"
+                element={<AuthPage mode="forgot" />}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </motion.div>
+        </AnimatePresence>
       </Suspense>
     );
   }
@@ -90,16 +101,26 @@ function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <PersistentAppChrome>
         <Suspense fallback={<RouteFallback />}>
-          <Routes location={location}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/diagnosis" element={<DiagnosisPage />} />
-            <Route path="/diseases" element={<DiseasesPage />} />
-            <Route path="/weather" element={<WeatherPage />} />
-            <Route path="/farms" element={<FarmsPage />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/insights" element={<InsightsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Routes>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 12, scale: 0.994 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.996 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Routes location={location}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/diagnosis" element={<DiagnosisPage />} />
+                <Route path="/diseases" element={<DiseasesPage />} />
+                <Route path="/weather" element={<WeatherPage />} />
+                <Route path="/farms" element={<FarmsPage />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/insights" element={<InsightsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Routes>
+            </motion.div>
+          </AnimatePresence>
         </Suspense>
       </PersistentAppChrome>
     </Suspense>

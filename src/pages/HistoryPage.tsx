@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  History,
   Search,
   Trash2,
   ArrowUpRight,
@@ -16,6 +15,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import {
   deleteDiagnosisRecord,
@@ -274,8 +274,8 @@ export function HistoryPage() {
           ) : filtered.length === 0 ? (
             <Card>
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <History className="h-10 w-10 text-[#174C38]" />
-                <h3 className="mt-3 text-base font-semibold text-[#18231D]">
+                <MetricIllustration kind="leaf-scan" size="lg" />
+                <h3 className="mt-4 text-base font-semibold text-[#18231D]">
                   {records.length === 0
                     ? 'Belum Ada Riwayat Tersimpan'
                     : 'Tidak Ada Data yang Cocok'}

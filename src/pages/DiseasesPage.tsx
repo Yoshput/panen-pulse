@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Sprout, AlertTriangle, ShieldAlert, Search, Database } from 'lucide-react';
+import { Search, Database } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { IconTile } from '@/components/ui/IconTile';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { listSupabaseRecommendations } from '@/services/referenceService';
 import {
@@ -126,27 +126,19 @@ export function DiseasesPage() {
               : guide.severity === 'danger'
                 ? 'danger'
                 : 'warning';
-          const tileTone =
+          const illKind =
             guide.severity === 'healthy'
-              ? 'emerald'
+              ? 'farm'
               : guide.severity === 'danger'
-                ? 'coral'
-                : 'amber';
-          const Icon =
-            guide.severity === 'healthy'
-              ? Sprout
-              : guide.severity === 'danger'
-                ? ShieldAlert
-                : AlertTriangle;
+                ? 'shield-alert'
+                : 'shield-warn';
 
           return (
-            <Card key={cls} className="flex flex-col justify-between">
+            <Card key={cls} interactive className="flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <IconTile tone={tileTone} size="xs">
-                      <Icon className="h-3.5 w-3.5" />
-                    </IconTile>
+                  <div className="flex items-center gap-2.5">
+                    <MetricIllustration kind={illKind} size="xs" />
                     <Badge tone={tone}>{cls}</Badge>
                   </div>
                   <span className="text-xs italic text-[#718078]">

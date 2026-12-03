@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Sprout, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { Plus, MapPin, Pencil, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
-import { IconTile } from '@/components/ui/IconTile';
+import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -158,9 +158,7 @@ export function FarmsPage() {
           ) : farms.length === 0 ? (
             <Card data-bento>
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6F7F4] text-[#174C38]">
-                  <Sprout className="h-6 w-6" />
-                </div>
+                <MetricIllustration kind="farm" size="lg" />
                 <h3 className="mt-4 text-base font-semibold text-[#18231D]">
                   Belum Ada Kebun Terdaftar
                 </h3>
@@ -189,9 +187,7 @@ export function FarmsPage() {
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <IconTile tone="emerald" size="md">
-                        <Sprout className="h-5 w-5" />
-                      </IconTile>
+                      <MetricIllustration kind="farm" size="md" />
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
