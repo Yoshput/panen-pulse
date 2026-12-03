@@ -1,5 +1,5 @@
 import { supabase } from '@/services/supabase';
-import type { UserProfile, WeatherSnapshot } from '@/types/domain';
+import type { UserProfile, WeatherRecord, WeatherSnapshot } from '@/types/domain';
 
 interface ProfileRow {
   id: string;
@@ -7,6 +7,25 @@ interface ProfileRow {
   default_location: string | null;
   created_at: string;
   updated_at: string;
+}
+
+interface WeatherRow {
+  id: string;
+  user_id: string;
+  farm_id: string | null;
+  location_name: string;
+  latitude: number;
+  longitude: number;
+  temperature_c: number;
+  relative_humidity: number;
+  precipitation_mm: number;
+  wind_speed_kmh: number;
+  condition_label: string;
+  source: string;
+  data_type: string;
+  observed_at: string;
+  created_at: string;
+  farms?: { name: string } | null;
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
@@ -20,6 +39,41 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   if (error) throw new Error(error.message);
   if (!data) return null;
 
+  const row = data as ProfileRow;
+  return {
+    id: row.id,
+    fullName: row.full_name ?? '',
+    defaultLocation: row.default_location ?? 'Lembang, Jawa Barat',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/**
+ * Ensures a farmer_profiles row exists on first authenticated session without overwriting custom edits.
+ */
+export async function ensureFarmerProfile(
+  userId: string,
+  fallbackFullName?: string
+): Promise<UserProfile | null> {
+  if (!supabase) return null;
+  const existing = await getUserProfile(userId);
+  if (existing) return existing;
+
+  const { data, error } = await supabase
+    .from('farmer_profiles')
+    .upsert(
+      {
+        id: userId,
+        full_name: fallbackFullName?.trim() || null,
+        default_location: 'Lembang, Jawa Barat',
+      },
+      { onConflict: 'id', ignoreDuplicates: true }
+    )
+    .select()
+    .maybeSingle();
+
+  if (error || !data) return null;
   const row = data as ProfileRow;
   return {
     id: row.id,
@@ -78,5 +132,72 @@ export async function saveWeatherRecord(
     observed_at: snapshot.current.observedAt,
   });
 
+  if (error) throw new Error(error.message);
+}
+
+export async function listWeatherRecords(
+  limit = 20,
+  farmId?: string
+): Promise<WeatherRecord[]> {
+  if (!supabase) return [];
+
+  let query = supabase
+    .from('weather_records')
+    .select(
+      `
+      id,
+      user_id,
+      farm_id,
+      location_name,
+      latitude,
+      longitude,
+      temperature_c,
+      relative_humidity,
+      precipitation_mm,
+      wind_speed_kmh,
+      condition_label,
+      source,
+      data_type,
+      observed_at,
+      created_at,
+      farms ( name )
+    `
+    )
+    .order('observed_at', { ascending: false })
+    .limit(limit);
+
+  if (farmId) {
+    query = query.eq('farm_id', farmId);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  return ((data ?? []) as unknown as WeatherRow[]).map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    farmId: row.farm_id,
+    farmName: row.farms?.name ?? null,
+    locationName: row.location_name,
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    temperatureC: Number(row.temperature_c),
+    relativeHumidity: Number(row.relative_humidity),
+    precipitationMm: Number(row.precipitation_mm),
+    windSpeedKmh: Number(row.wind_speed_kmh),
+    conditionLabel: row.condition_label,
+    source: row.source,
+    dataType: row.data_type,
+    observedAt: row.observed_at,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function deleteWeatherRecord(recordId: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
+  const { error } = await supabase
+    .from('weather_records')
+    .delete()
+    .eq('id', recordId);
   if (error) throw new Error(error.message);
 }

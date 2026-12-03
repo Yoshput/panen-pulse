@@ -147,8 +147,9 @@ export async function saveDiagnosisRecord(params: {
       });
 
     if (uploadErr) {
+      await supabase.from('diagnoses').delete().eq('id', diagnosisRow.id);
       throw new Error(
-        `Catatan diagnosis tersimpan, namun unggah foto gagal: ${uploadErr.message}`
+        `Gagal mengunggah foto daun ke penyimpanan privat (${uploadErr.message}). Data diagnosis dibatalkan agar tetap konsisten.`
       );
     }
 
@@ -163,7 +164,11 @@ export async function saveDiagnosisRecord(params: {
     });
 
     if (imgRowErr) {
-      throw new Error(imgRowErr.message);
+      await supabase.storage.from(LEAF_BUCKET).remove([storagePath]);
+      await supabase.from('diagnoses').delete().eq('id', diagnosisRow.id);
+      throw new Error(
+        `Gagal mencatat metadata gambar (${imgRowErr.message}). Perubahan dibatalkan.`
+      );
     }
   }
 
@@ -189,7 +194,12 @@ export async function deleteDiagnosisRecord(record: DiagnosisRecord): Promise<vo
   if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
 
   if (record.imagePath) {
-    await supabase.storage.from(LEAF_BUCKET).remove([record.imagePath]);
+    const { error: storageErr } = await supabase.storage
+      .from(LEAF_BUCKET)
+      .remove([record.imagePath]);
+    if (storageErr) {
+      throw new Error(`Gagal menghapus file gambar: ${storageErr.message}`);
+    }
   }
 
   const { error } = await supabase

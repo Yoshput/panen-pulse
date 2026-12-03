@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
@@ -6,18 +6,26 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { useAuth } from '@/hooks/useAuth';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
 export type AuthMode = 'login' | 'register' | 'forgot';
 
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoading && user && mode !== 'forgot') {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [user, isLoading, mode, navigate]);
 
   const title =
     mode === 'login'

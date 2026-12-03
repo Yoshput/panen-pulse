@@ -15,6 +15,8 @@ import {
   Trash2,
   RefreshCw,
   Save,
+  CloudSun,
+  ArrowUpRight,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -22,6 +24,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { IconTile } from '@/components/ui/IconTile';
+import { LiveCameraModal } from '@/components/diagnosis/LiveCameraModal';
 import { useAuth } from '@/hooks/useAuth';
 import {
   loadOnnxModel,
@@ -31,7 +34,11 @@ import {
 import { checkImageQuality } from '@/services/ai/preprocessing';
 import { saveDiagnosisRecord } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
-import type { Farm, InferenceResult } from '@/types/domain';
+import {
+  assessEnvironmentalDiseaseRisk,
+  fetchWeatherForLocationName,
+} from '@/services/weatherService';
+import type { Farm, InferenceResult, WeatherSnapshot } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
 
@@ -65,6 +72,10 @@ export function DiagnosisPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [weatherContext, setWeatherContext] = useState<WeatherSnapshot | null>(
+    null
+  );
 
   const initModel = () => {
     setModelState({ status: 'loading' });
@@ -93,6 +104,19 @@ export function DiagnosisPage() {
       .then((data) => setFarms(data))
       .catch(() => {});
   }, [user, isConfigured]);
+
+  useEffect(() => {
+    let active = true;
+    const activeFarm = farms.find((f) => f.id === selectedFarmId);
+    fetchWeatherForLocationName(activeFarm?.location ?? '')
+      .then((snap) => {
+        if (active) setWeatherContext(snap);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [farms, selectedFarmId]);
 
   useEffect(() => {
     return () => {
@@ -224,8 +248,17 @@ export function DiagnosisPage() {
     setInferenceError(null);
     setSaveMessage(null);
     setSaveError(null);
+    setNotes('');
     setResult(null);
   };
+
+  const weatherRisk = weatherContext
+    ? assessEnvironmentalDiseaseRisk(
+        weatherContext.current.temperatureC,
+        weatherContext.current.relativeHumidity,
+        weatherContext.current.precipitationMm
+      )
+    : null;
 
   const guide = result ? DISEASE_GUIDES[result.predictedClass] : null;
 
@@ -325,7 +358,7 @@ export function DiagnosisPage() {
                   variant="outline"
                   size="sm"
                   className="rounded-full bg-white px-5"
-                  onClick={() => cameraInputRef.current?.click()}
+                  onClick={() => setCameraOpen(true)}
                   leftIcon={<Camera className="h-4 w-4" />}
                 >
                   Kamera
@@ -555,6 +588,40 @@ export function DiagnosisPage() {
                 )}
               </div>
 
+              {weatherContext && weatherRisk && (
+                <div className="rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]/70 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18231D]">
+                      <CloudSun className="h-4 w-4 text-[#D97706]" />
+                      Konteks Cuaca ({weatherContext.locationName})
+                    </span>
+                    <Badge
+                      tone={
+                        weatherRisk.level === 'tinggi'
+                          ? 'danger'
+                          : weatherRisk.level === 'sedang'
+                            ? 'warning'
+                            : 'healthy'
+                      }
+                    >
+                      Risiko {weatherRisk.level.toUpperCase()}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-[#718078]">
+                    Suhu {weatherContext.current.temperatureC}°C · Kelembapan{' '}
+                    {weatherContext.current.relativeHumidity}% ·{' '}
+                    {weatherRisk.summary}
+                  </p>
+                  <Link
+                    to="/weather"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#174C38] hover:underline"
+                  >
+                    Buka Pemantauan Cuaca Lengkap
+                    <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              )}
+
               <Alert tone="info">
                 Prediksi AI merupakan hasil skrining awal dan bukan diagnosis
                 pasti. Konsultasikan dengan penyuluh pertanian atau ahli tanaman
@@ -564,6 +631,13 @@ export function DiagnosisPage() {
           )}
         </Card>
       </div>
+
+      <LiveCameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCaptureFile={handleSelectedFile}
+        onFallbackFilePick={() => cameraInputRef.current?.click()}
+      />
     </AppShell>
   );
 }

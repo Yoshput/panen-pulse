@@ -1,20 +1,125 @@
-import { Sprout, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Sprout, AlertTriangle, ShieldAlert, Search, Database } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { IconTile } from '@/components/ui/IconTile';
 import { DISEASE_GUIDES } from '@/data/diseases';
-import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
+import { listSupabaseRecommendations } from '@/services/referenceService';
+import {
+  TOMATO_DISEASE_CLASSES,
+  type SupabaseRecommendation,
+  type TomatoDiseaseClass,
+} from '@/types/domain';
+
+type SeverityFilter = 'all' | 'healthy' | 'warning' | 'danger';
 
 export function DiseasesPage() {
+  const [search, setSearch] = useState('');
+  const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
+  const [dbRecommendations, setDbRecommendations] = useState<
+    Partial<Record<TomatoDiseaseClass, SupabaseRecommendation>>
+  >({});
+  const [isSyncedFromDb, setIsSyncedFromDb] = useState(false);
+
+  useEffect(() => {
+    listSupabaseRecommendations()
+      .then((rows) => {
+        if (rows.length === 0) return;
+        const map: Partial<Record<TomatoDiseaseClass, SupabaseRecommendation>> =
+          {};
+        for (const row of rows) {
+          map[row.diseaseClass] = row;
+        }
+        setDbRecommendations(map);
+        setIsSyncedFromDb(true);
+      })
+      .catch(() => {
+        // Keep verified local agronomic reference fallback
+      });
+  }, []);
+
+  const filteredClasses = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return TOMATO_DISEASE_CLASSES.filter((cls) => {
+      const guide = DISEASE_GUIDES[cls];
+      if (severityFilter !== 'all' && guide.severity !== severityFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const dbRec = dbRecommendations[cls];
+      const hay = [
+        cls,
+        guide.indonesianName,
+        guide.scientificName,
+        dbRec?.summary ?? guide.shortDescription,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [search, severityFilter, dbRecommendations]);
+
   return (
     <AppShell
       title="Informasi Penyakit Daun Tomat"
       subtitle="Referensi agronomi untuk 6 kondisi daun tomat yang didukung oleh model PANENPULSE."
+      headerRight={
+        isSyncedFromDb ? (
+          <div className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#174C38]">
+            <Database className="h-3.5 w-3.5 text-[#1D9A5C]" />
+            <span>Tersinkronisasi Supabase</span>
+          </div>
+        ) : undefined
+      }
     >
+      <Card className="mb-5 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9AA49D]" />
+            <input
+              type="search"
+              placeholder="Cari nama penyakit, gejala, atau patogen..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] pl-10 pr-4 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'Semua (6)' },
+                { id: 'healthy', label: 'Sehat' },
+                { id: 'warning', label: 'Waspada' },
+                { id: 'danger', label: 'Kritis' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSeverityFilter(opt.id)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  severityFilter === opt.id
+                    ? 'bg-[#18231D] text-white'
+                    : 'bg-[#F6F7F4] text-[#718078] hover:text-[#18231D]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
       <div className="grid gap-6 md:grid-cols-2">
-        {TOMATO_DISEASE_CLASSES.map((cls) => {
+        {filteredClasses.map((cls) => {
           const guide = DISEASE_GUIDES[cls];
+          const dbRec = dbRecommendations[cls];
+          const prevention =
+            dbRec?.preventionSteps.length ? dbRec.preventionSteps : guide.prevention;
+          const management =
+            dbRec?.managementSteps.length ? dbRec.managementSteps : guide.management;
           const tone =
             guide.severity === 'healthy'
               ? 'healthy'
@@ -50,10 +155,10 @@ export function DiseasesPage() {
                 </div>
 
                 <h2 className="mt-3 text-lg font-semibold text-[#18231D]">
-                  {guide.indonesianName}
+                  {dbRec?.title ?? guide.indonesianName}
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#718078]">
-                  {guide.shortDescription}
+                  {dbRec?.summary ?? guide.shortDescription}
                 </p>
 
                 <div className="mt-4 space-y-3 text-xs text-[#18231D]">
@@ -69,7 +174,7 @@ export function DiseasesPage() {
                   <div>
                     <p className="font-semibold text-[#174C38]">Pencegahan</p>
                     <ul className="mt-1 list-disc pl-4 space-y-1 text-[#718078]">
-                      {guide.prevention.map((p, idx) => (
+                      {prevention.map((p, idx) => (
                         <li key={idx}>{p}</li>
                       ))}
                     </ul>
@@ -78,7 +183,7 @@ export function DiseasesPage() {
                   <div>
                     <p className="font-semibold text-[#174C38]">Penanganan</p>
                     <ul className="mt-1 list-disc pl-4 space-y-1 text-[#718078]">
-                      {guide.management.map((m, idx) => (
+                      {management.map((m, idx) => (
                         <li key={idx}>{m}</li>
                       ))}
                     </ul>
@@ -91,6 +196,9 @@ export function DiseasesPage() {
                   Referensi:
                 </p>
                 <ul className="mt-1 space-y-0.5 text-[11px] text-[#9AA49D]">
+                  {dbRec?.referenceSource && (
+                    <li>{dbRec.referenceSource}</li>
+                  )}
                   {guide.references.map((ref, idx) => (
                     <li key={idx}>
                       {ref.title} — {ref.source}

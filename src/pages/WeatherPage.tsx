@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   CloudSun,
   Droplets,
@@ -6,6 +6,9 @@ import {
   Wind,
   RefreshCw,
   MapPin,
+  Search,
+  Save,
+  Trash2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -23,23 +26,63 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { IconTile } from '@/components/ui/IconTile';
+import { useAuth } from '@/hooks/useAuth';
+import { listFarms } from '@/services/farmService';
+import {
+  deleteWeatherRecord,
+  listWeatherRecords,
+  saveWeatherRecord,
+} from '@/services/profileService';
 import {
   assessEnvironmentalDiseaseRisk,
   DEFAULT_BMKG_ADM4,
   fetchBmkgWeather,
   fetchOpenMeteoWeather,
+  fetchWeatherForLocationName,
 } from '@/services/weatherService';
-import type { WeatherSnapshot } from '@/types/domain';
+import type { Farm, WeatherRecord, WeatherSnapshot } from '@/types/domain';
 import { formatIndonesianDate } from '@/lib/utils';
 
 type WeatherProviderMode = 'open-meteo' | 'bmkg';
 
 export function WeatherPage() {
+  const { user, isConfigured } = useAuth();
   const [provider, setProvider] = useState<WeatherProviderMode>('open-meteo');
   const [adm4Input, setAdm4Input] = useState(DEFAULT_BMKG_ADM4);
+  const [locationQuery, setLocationQuery] = useState('');
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [savedLogs, setSavedLogs] = useState<WeatherRecord[]>([]);
+  const [isSavingLog, setIsSavingLog] = useState(false);
+  const [logMessage, setLogMessage] = useState<string | null>(null);
+
+  const loadWeatherLogs = useCallback(async () => {
+    if (!user || !isConfigured) {
+      setSavedLogs([]);
+      return;
+    }
+    try {
+      const logs = await listWeatherRecords(8, selectedFarmId || undefined);
+      setSavedLogs(logs);
+    } catch {
+      // Ignore silent fetch errors
+    }
+  }, [user, isConfigured, selectedFarmId]);
+
+  useEffect(() => {
+    if (!user || !isConfigured) return;
+    listFarms()
+      .then((list) => setFarms(list))
+      .catch(() => {});
+  }, [user, isConfigured]);
+
+  useEffect(() => {
+    loadWeatherLogs();
+  }, [loadWeatherLogs]);
 
   const loadOpenMeteo = (lat?: number, lon?: number, name?: string) => {
     setIsLoading(true);
@@ -99,6 +142,74 @@ export function WeatherPage() {
         setError('Izin lokasi ditolak. Menampilkan lokasi default.');
       }
     );
+  };
+
+  const handleSelectFarm = (farmId: string) => {
+    setSelectedFarmId(farmId);
+    setLogMessage(null);
+    if (!farmId) {
+      setProvider('open-meteo');
+      loadOpenMeteo();
+      return;
+    }
+    const targetFarm = farms.find((f) => f.id === farmId);
+    if (!targetFarm) return;
+    setProvider('open-meteo');
+    setIsLoading(true);
+    setError(null);
+    fetchWeatherForLocationName(targetFarm.location)
+      .then((res) => setWeather(res))
+      .catch((err) =>
+        setError(
+          err instanceof Error ? err.message : 'Gagal memuat cuaca kebun.'
+        )
+      )
+      .finally(() => setIsLoading(false));
+  };
+
+  const handleSearchLocation = () => {
+    const q = locationQuery.trim();
+    if (!q) return;
+    setProvider('open-meteo');
+    setIsLoading(true);
+    setError(null);
+    setLogMessage(null);
+    fetchWeatherForLocationName(q)
+      .then((res) => setWeather(res))
+      .catch((err) =>
+        setError(
+          err instanceof Error ? err.message : 'Gagal mencari lokasi cuaca.'
+        )
+      )
+      .finally(() => setIsLoading(false));
+  };
+
+  const handleSaveSnapshot = async () => {
+    if (!weather || !user || !isConfigured) return;
+    setIsSavingLog(true);
+    setLogMessage(null);
+    try {
+      await saveWeatherRecord(weather, selectedFarmId || null);
+      setLogMessage('Snapshot cuaca berhasil dicatat ke Supabase.');
+      await loadWeatherLogs();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Gagal menyimpan catatan cuaca.'
+      );
+    } finally {
+      setIsSavingLog(false);
+    }
+  };
+
+  const handleDeleteLog = async (id: string) => {
+    try {
+      await deleteWeatherRecord(id);
+      setSavedLogs((prev) => prev.filter((item) => item.id !== id));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Gagal menghapus catatan cuaca.'
+      );
+    }
   };
 
   const risk = weather
@@ -180,6 +291,71 @@ export function WeatherPage() {
         </>
       }
     >
+      {provider === 'open-meteo' && (
+        <Card className="mb-4 p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative flex-1 min-w-[200px] max-w-sm">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9AA49D]" />
+                <input
+                  type="search"
+                  value={locationQuery}
+                  onChange={(e) => setLocationQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSearchLocation();
+                  }}
+                  placeholder="Cari kota/kecamatan (cth: Batu, Garut, Brastagi)..."
+                  className="h-9 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] pl-9 pr-3.5 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <Button
+                size="sm"
+                className="h-9 rounded-full px-4"
+                onClick={handleSearchLocation}
+              >
+                Cari Cuaca
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {farms.length > 0 && (
+                <select
+                  aria-label="Cuaca Kebun Saya"
+                  value={selectedFarmId}
+                  onChange={(e) => handleSelectFarm(e.target.value)}
+                  className="h-9 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                >
+                  <option value="">Lokasi Default / Pencarian</option>
+                  {farms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      Kebun: {f.name} ({f.location})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {user && isConfigured && weather && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 rounded-full bg-white px-4"
+                  isLoading={isSavingLog}
+                  onClick={handleSaveSnapshot}
+                  leftIcon={<Save className="h-3.5 w-3.5 text-[#1D9A5C]" />}
+                >
+                  Simpan Log Cuaca
+                </Button>
+              )}
+            </div>
+          </div>
+          {logMessage && (
+            <Alert tone="healthy" className="mt-3">
+              {logMessage}
+            </Alert>
+          )}
+        </Card>
+      )}
+
       {provider === 'bmkg' && (
         <Card className="mb-4 p-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -354,6 +530,53 @@ export function WeatherPage() {
                 </Card>
               )}
             </div>
+
+            {user && isConfigured && savedLogs.length > 0 && (
+              <Card className="mt-4">
+                <CardHeader
+                  title="Riwayat Snapshot Cuaca Tersimpan"
+                  description="Rekaman pengamatan cuaca pribadi yang disimpan ke Supabase."
+                />
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {savedLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex flex-col justify-between rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]/60 p-3.5 text-xs"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-semibold text-[#18231D] truncate">
+                            {log.farmName ?? log.locationName}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Hapus log cuaca"
+                            onClick={() => handleDeleteLog(log.id)}
+                            className="text-[#9AA49D] hover:text-[#D65B58] cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#718078] truncate">
+                          {log.locationName}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex items-baseline justify-between">
+                        <span className="font-display text-lg font-semibold text-[#174C38] tabular-nums">
+                          {log.temperatureC}°C · {log.relativeHumidity}%
+                        </span>
+                        <span className="text-[10px] text-[#9AA49D]">
+                          {log.source}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-[#9AA49D]">
+                        {formatIndonesianDate(log.observedAt)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
           </>
         )
       )}

@@ -23,10 +23,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
   assessEnvironmentalDiseaseRisk,
-  fetchOpenMeteoWeather,
+  fetchWeatherForLocationName,
 } from '@/services/weatherService';
 import { listDiagnoses } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
+import { getUserProfile } from '@/services/profileService';
 import type { DiagnosisRecord, Farm, WeatherSnapshot } from '@/types/domain';
 import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
 
@@ -42,11 +43,40 @@ export function DashboardPage() {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [selectedFarmId, setSelectedFarmId] = useState<string>('all');
   const [diagnoses, setDiagnoses] = useState<DiagnosisRecord[]>([]);
+  const [profileLocation, setProfileLocation] = useState<string>('');
+
+  useEffect(() => {
+    if (!user || !isConfigured) {
+      setFarms([]);
+      setDiagnoses([]);
+      setProfileLocation('');
+      return;
+    }
+
+    let active = true;
+    Promise.all([listFarms(), listDiagnoses(100), getUserProfile(user.id)])
+      .then(([farmList, diagList, profile]) => {
+        if (!active) return;
+        setFarms(farmList);
+        setDiagnoses(diagList);
+        setProfileLocation(profile?.defaultLocation ?? '');
+      })
+      .catch(() => {
+        // Keep empty arrays safely when tables aren't initialized yet
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, isConfigured]);
 
   useEffect(() => {
     let active = true;
+    const selectedFarm = farms.find((f) => f.id === selectedFarmId);
+    const targetLocation = selectedFarm?.location || profileLocation || '';
+
     setWeatherLoading(true);
-    fetchOpenMeteoWeather()
+    fetchWeatherForLocationName(targetLocation)
       .then((snapshot) => {
         if (active) {
           setWeather(snapshot);
@@ -67,30 +97,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
-
-  useEffect(() => {
-    if (!user || !isConfigured) {
-      setFarms([]);
-      setDiagnoses([]);
-      return;
-    }
-
-    let active = true;
-    Promise.all([listFarms(), listDiagnoses(100)])
-      .then(([farmList, diagList]) => {
-        if (!active) return;
-        setFarms(farmList);
-        setDiagnoses(diagList);
-      })
-      .catch(() => {
-        // Keep empty arrays safely when tables aren't initialized yet
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [user, isConfigured]);
+  }, [farms, selectedFarmId, profileLocation]);
 
   const filteredDiagnoses = useMemo(() => {
     if (selectedFarmId === 'all') return diagnoses;

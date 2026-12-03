@@ -1,4 +1,8 @@
-import type { WeatherForecastPoint, WeatherSnapshot } from '@/types/domain';
+import type {
+  GeocodedLocation,
+  WeatherForecastPoint,
+  WeatherSnapshot,
+} from '@/types/domain';
 
 const DEFAULT_LAT = Number(import.meta.env.VITE_DEFAULT_LAT ?? -6.8117);
 const DEFAULT_LON = Number(import.meta.env.VITE_DEFAULT_LON ?? 107.6175);
@@ -6,6 +10,8 @@ const DEFAULT_LOCATION_NAME =
   import.meta.env.VITE_DEFAULT_LOCATION_NAME ?? 'Lembang, Jawa Barat';
 export const DEFAULT_BMKG_ADM4 =
   import.meta.env.VITE_DEFAULT_BMKG_ADM4 ?? '32.17.01.2001';
+
+const geocodeCache = new Map<string, GeocodedLocation>();
 
 interface OpenMeteoResponse {
   current?: {
@@ -256,4 +262,80 @@ export function assessEnvironmentalDiseaseRisk(
       'Indikator lingkungan menunjukkan kewaspadaan penyakit daun. Data cuaca bukan diagnosis pasti — periksa kondisi daun secara langsung.',
     factors,
   };
+}
+
+interface OpenMeteoGeocodeResponse {
+  results?: Array<{
+    name: string;
+    admin1?: string;
+    country?: string;
+    latitude: number;
+    longitude: number;
+  }>;
+}
+
+export async function geocodeLocation(
+  query: string
+): Promise<GeocodedLocation[]> {
+  const cleaned = query.trim();
+  if (cleaned.length < 2) return [];
+
+  const cached = geocodeCache.get(cleaned.toLowerCase());
+  if (cached) return [cached];
+
+  const runSearch = async (term: string) => {
+    const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    url.searchParams.set('name', term);
+    url.searchParams.set('count', '5');
+    url.searchParams.set('language', 'id');
+    url.searchParams.set('format', 'json');
+
+    const res = await fetch(url.toString());
+    if (!res.ok) return [];
+    const data = (await res.json()) as OpenMeteoGeocodeResponse;
+    return (data.results ?? []).map((r) => ({
+      name: r.name,
+      admin1: r.admin1,
+      country: r.country,
+      latitude: r.latitude,
+      longitude: r.longitude,
+      displayName: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
+    }));
+  };
+
+  let results = await runSearch(cleaned);
+  if (results.length === 0 && cleaned.includes(',')) {
+    const firstPart = cleaned.split(',')[0]?.trim();
+    if (firstPart && firstPart.length >= 2) {
+      results = await runSearch(firstPart);
+    }
+  }
+
+  if (results[0]) {
+    geocodeCache.set(cleaned.toLowerCase(), results[0]);
+  }
+  return results;
+}
+
+export async function fetchWeatherForLocationName(
+  locationName: string
+): Promise<WeatherSnapshot> {
+  const cleaned = locationName.trim();
+  if (!cleaned) {
+    return fetchOpenMeteoWeather();
+  }
+
+  const matches = await geocodeLocation(cleaned);
+  const preferred =
+    matches.find((m) => m.country?.toLowerCase() === 'indonesia') ?? matches[0];
+
+  if (!preferred) {
+    return fetchOpenMeteoWeather(DEFAULT_LAT, DEFAULT_LON, `${cleaned} (Koordinat Default)`);
+  }
+
+  return fetchOpenMeteoWeather(
+    preferred.latitude,
+    preferred.longitude,
+    preferred.displayName
+  );
 }

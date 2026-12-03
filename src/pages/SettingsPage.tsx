@@ -8,7 +8,14 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserProfile, upsertUserProfile } from '@/services/profileService';
-import { TOMATO_DISEASE_CLASSES } from '@/types/domain';
+import { getActiveModelVersion } from '@/services/referenceService';
+import { loadOnnxModel } from '@/services/ai/onnxService';
+import {
+  TOMATO_DISEASE_CLASSES,
+  type ModelMetadata,
+  type ModelVersionRecord,
+} from '@/types/domain';
+import { formatConfidencePercent } from '@/lib/utils';
 
 export function SettingsPage() {
   const { user, isConfigured, signOut } = useAuth();
@@ -17,6 +24,24 @@ export function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [activeModel, setActiveModel] = useState<ModelVersionRecord | null>(
+    null
+  );
+  const [localMetadata, setLocalMetadata] = useState<ModelMetadata | null>(
+    null
+  );
+
+  useEffect(() => {
+    loadOnnxModel()
+      .then(({ metadata }) => setLocalMetadata(metadata))
+      .catch(() => setLocalMetadata(null));
+
+    if (isConfigured) {
+      getActiveModelVersion()
+        .then((rec) => setActiveModel(rec))
+        .catch(() => setActiveModel(null));
+    }
+  }, [isConfigured]);
 
   useEffect(() => {
     if (!user || !isConfigured) return;
@@ -152,6 +177,26 @@ export function SettingsPage() {
                 WebGPU dengan Fallback WASM
               </span>
             </div>
+            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
+              <span className="text-[#718078]">Status Berkas Model</span>
+              <Badge tone={localMetadata ? 'healthy' : 'warning'}>
+                {localMetadata
+                  ? `Aktif (${localMetadata.modelVersion})`
+                  : 'AI Model Not Available'}
+              </Badge>
+            </div>
+            {(activeModel || localMetadata?.evaluationSummary) && (
+              <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
+                <span className="text-[#718078]">Evaluasi Terukur</span>
+                <span className="font-semibold text-[#18231D] tabular-nums">
+                  {activeModel?.testAccuracy != null
+                    ? `Acc ${formatConfidencePercent(activeModel.testAccuracy)}${activeModel.macroF1 != null ? ` · F1 ${formatConfidencePercent(activeModel.macroF1)}` : ''}`
+                    : localMetadata?.evaluationSummary?.testAccuracy != null
+                      ? `Acc ${formatConfidencePercent(localMetadata.evaluationSummary.testAccuracy)}`
+                      : 'Belum ada laporan evaluasi'}
+                </span>
+              </div>
+            )}
             <div className="rounded-2xl bg-[#F6F7F4] px-4 py-3">
               <p className="text-[#718078] mb-2">6 Kelas Target:</p>
               <div className="flex flex-wrap gap-1.5">

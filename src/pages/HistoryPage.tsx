@@ -6,6 +6,8 @@ import {
   Trash2,
   ArrowUpRight,
   ImageOff,
+  Download,
+  Printer,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
@@ -19,24 +21,32 @@ import {
   deleteDiagnosisRecord,
   listDiagnoses,
 } from '@/services/diagnosisService';
+import { listFarms } from '@/services/farmService';
 import {
   TOMATO_DISEASE_CLASSES,
   type DiagnosisRecord,
+  type Farm,
   type TomatoDiseaseClass,
 } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
-import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
+import {
+  downloadCsv,
+  formatConfidencePercent,
+  formatIndonesianDate,
+} from '@/lib/utils';
 
 type DateRangeFilter = 'all' | '7d' | '30d';
 
 export function HistoryPage() {
   const { user, isConfigured } = useAuth();
   const [records, setRecords] = useState<DiagnosisRecord[]>([]);
+  const [farms, setFarms] = useState<Farm[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [classFilter, setClassFilter] = useState<'all' | TomatoDiseaseClass>('all');
+  const [farmFilter, setFarmFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<DateRangeFilter>('all');
   const [selectedRecord, setSelectedRecord] = useState<DiagnosisRecord | null>(
     null
@@ -47,8 +57,12 @@ export function HistoryPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await listDiagnoses(100);
-      setRecords(data);
+      const [diagData, farmData] = await Promise.all([
+        listDiagnoses(100),
+        listFarms(),
+      ]);
+      setRecords(diagData);
+      setFarms(farmData);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Gagal memuat riwayat diagnosis.'
@@ -70,6 +84,10 @@ export function HistoryPage() {
       if (classFilter !== 'all' && item.predictedClass !== classFilter) {
         return false;
       }
+      if (farmFilter !== 'all') {
+        if (farmFilter === 'none' && item.farmId) return false;
+        if (farmFilter !== 'none' && item.farmId !== farmFilter) return false;
+      }
       if (dateFilter !== 'all') {
         const ageDays = (now - new Date(item.createdAt).getTime()) / 86_400_000;
         if (dateFilter === '7d' && ageDays > 7) return false;
@@ -88,7 +106,34 @@ export function HistoryPage() {
       }
       return true;
     });
-  }, [records, classFilter, dateFilter, searchQuery]);
+  }, [records, classFilter, farmFilter, dateFilter, searchQuery]);
+
+  const handleExportCsv = () => {
+    if (filtered.length === 0) return;
+    downloadCsv(
+      `panenpulse_riwayat_${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        'Tanggal',
+        'Kebun',
+        'Kelas Prediksi',
+        'Nama Penyakit',
+        'Keyakinan (%)',
+        'Status Ragu',
+        'Versi Model',
+        'Catatan',
+      ],
+      filtered.map((item) => [
+        item.createdAt,
+        item.farmName ?? 'Tanpa kebun',
+        item.predictedClass,
+        DISEASE_GUIDES[item.predictedClass]?.indonesianName ?? item.predictedClass,
+        (item.confidence * 100).toFixed(1),
+        item.isUncertain ? 'Ya' : 'Tidak',
+        item.modelVersion,
+        item.notes ?? '',
+      ])
+    );
+  };
 
   const handleDelete = async (record: DiagnosisRecord) => {
     try {
@@ -107,11 +152,35 @@ export function HistoryPage() {
       title="Riwayat Diagnosis"
       subtitle="Rekaman hasil pemindaian daun tomat pribadi yang dilindungi Supabase RLS."
       headerRight={
-        <Link to="/diagnosis">
-          <Button size="sm" className="h-10 rounded-full px-4">
-            Pindai Daun Baru
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {filtered.length > 0 && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-10 rounded-full bg-white px-4"
+                onClick={handleExportCsv}
+                leftIcon={<Download className="h-3.5 w-3.5" />}
+              >
+                Ekspor CSV
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-10 rounded-full bg-white px-4"
+                onClick={() => window.print()}
+                leftIcon={<Printer className="h-3.5 w-3.5" />}
+              >
+                Cetak
+              </Button>
+            </>
+          )}
+          <Link to="/diagnosis">
+            <Button size="sm" className="h-10 rounded-full px-4">
+              Pindai Daun Baru
+            </Button>
+          </Link>
+        </div>
       }
     >
       {!isConfigured ? (
@@ -132,9 +201,9 @@ export function HistoryPage() {
           {error && <Alert tone="danger">{error}</Alert>}
 
           {/* Filter Toolbar */}
-          <Card className="p-4">
+          <Card className="p-4 print:hidden">
             <div className="grid gap-3 sm:grid-cols-12">
-              <div className="sm:col-span-5 relative">
+              <div className="sm:col-span-4 relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9AA49D]" />
                 <input
                   type="search"
@@ -145,7 +214,7 @@ export function HistoryPage() {
                 />
               </div>
 
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-3">
                 <select
                   aria-label="Filter kelas penyakit"
                   value={classFilter}
@@ -165,6 +234,23 @@ export function HistoryPage() {
 
               <div className="sm:col-span-3">
                 <select
+                  aria-label="Filter kebun"
+                  value={farmFilter}
+                  onChange={(e) => setFarmFilter(e.target.value)}
+                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                >
+                  <option value="all">Semua Kebun</option>
+                  <option value="none">Tanpa Kebun</option>
+                  {farms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <select
                   aria-label="Filter rentang waktu"
                   value={dateFilter}
                   onChange={(e) =>
@@ -172,9 +258,9 @@ export function HistoryPage() {
                   }
                   className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
                 >
-                  <option value="all">Semua Tanggal</option>
-                  <option value="7d">7 Hari Terakhir</option>
-                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="all">Semua</option>
+                  <option value="7d">7 Hari</option>
+                  <option value="30d">30 Hari</option>
                 </select>
               </div>
             </div>

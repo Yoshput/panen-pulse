@@ -2,9 +2,52 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['images/logos/logo-p-daun-minimalis.png'],
+      manifest: {
+        name: 'PANENPULSE — Grow Smarter. Harvest Better.',
+        short_name: 'PANENPULSE',
+        description:
+          'Platform kecerdasan tanaman tomat berbasis AI ONNX on-device dan pemantauan risiko cuaca untuk petani Indonesia.',
+        theme_color: '#174C38',
+        background_color: '#F3F4F1',
+        display: 'standalone',
+        lang: 'id',
+        icons: [
+          {
+            src: '/images/logos/logo-p-daun-minimalis.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+        ],
+      },
+      workbox: {
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,png,svg,webp,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/models\/.*\.(onnx|json)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'panenpulse-onnx-models',
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -21,6 +64,7 @@ export default defineConfig({
     exclude: ['onnxruntime-web'],
   },
   build: {
+    chunkSizeWarningLimit: 650,
     rollupOptions: {
       output: {
         manualChunks: {
