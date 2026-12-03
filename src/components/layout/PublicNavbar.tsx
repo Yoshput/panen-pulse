@@ -34,6 +34,12 @@ export function PublicNavbar({ className }: { className?: string }) {
               Info Penyakit
             </Link>
             <Link
+              to="/education"
+              className="hover:text-[#18231D] transition-colors"
+            >
+              Edukasi
+            </Link>
+            <Link
               to="/weather"
               className="hover:text-[#18231D] transition-colors"
             >

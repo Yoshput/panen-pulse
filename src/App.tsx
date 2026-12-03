@@ -27,6 +27,9 @@ const DiagnosisPage = lazy(() =>
 const DiseasesPage = lazy(() =>
   import('@/pages/DiseasesPage').then((m) => ({ default: m.DiseasesPage }))
 );
+const EducationPage = lazy(() =>
+  import('@/pages/EducationPage').then((m) => ({ default: m.EducationPage }))
+);
 const WeatherPage = lazy(() =>
   import('@/pages/WeatherPage').then((m) => ({ default: m.WeatherPage }))
 );
@@ -47,6 +50,7 @@ const CHROME_PREFIXES = [
   '/dashboard',
   '/diagnosis',
   '/diseases',
+  '/education',
   '/weather',
   '/farms',
   '/history',
@@ -114,6 +118,7 @@ function AppRoutes() {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/diagnosis" element={<DiagnosisPage />} />
                 <Route path="/diseases" element={<DiseasesPage />} />
+                <Route path="/education" element={<EducationPage />} />
                 <Route path="/weather" element={<WeatherPage />} />
                 <Route path="/farms" element={<FarmsPage />} />
                 <Route path="/history" element={<HistoryPage />} />

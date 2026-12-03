@@ -417,10 +417,10 @@ export function DashboardPage() {
                   Langkah Monitoring Kebun
                 </h3>
                 <Link
-                  to="/diseases"
+                  to="/education"
                   className="text-xs font-semibold text-[#174C38] hover:underline"
                 >
-                  Panduan
+                  Edukasi Visual
                 </Link>
               </div>
               <div className="space-y-2.5">

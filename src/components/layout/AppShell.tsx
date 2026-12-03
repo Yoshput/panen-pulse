@@ -13,6 +13,7 @@ import {
   History,
   BarChart3,
   BookOpen,
+  GraduationCap,
   Settings,
   LogOut,
   User,
@@ -98,6 +99,15 @@ const PRIMARY_NAV: NavItem[] = [
     activeText: 'text-[#FCA5A5]',
     mobileBg: 'bg-[#FDECEC]',
     mobileAccent: 'text-[#DC2626]',
+  },
+  {
+    to: '/education',
+    label: 'Edukasi',
+    icon: GraduationCap,
+    activeBadge: 'bg-[#10B981]/28 text-[#6EE7B7]',
+    activeText: 'text-[#6EE7B7]',
+    mobileBg: 'bg-[#E6F7EE]',
+    mobileAccent: 'text-[#15803D]',
   },
 ];
 
@@ -543,6 +553,13 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 icon: BookOpen,
                 activeBg: 'bg-[#FDECEC] border-[#DC2626]/30 text-[#991B1B]',
                 activeTile: 'bg-[#DC2626] text-white',
+              },
+              {
+                to: '/education',
+                label: 'Edukasi',
+                icon: GraduationCap,
+                activeBg: 'bg-[#E6F7EE] border-[#1D9A5C]/30 text-[#174C38]',
+                activeTile: 'bg-[#1D9A5C] text-white',
               },
               {
                 to: '/settings',
