@@ -276,10 +276,10 @@ export function LandingPage() {
               }
               const stageBottom =
                 heroStageRef.current?.getBoundingClientRect().bottom ?? 9999;
-              const exitedBelow = stageBottom <= window.innerHeight * 0.22;
-              syncNavbarVisibility(p > 0.1 && !exitedBelow);
-              set3DActiveSafe(p >= 0.16 && !exitedBelow);
-              setBackdropPausedSafe(p >= 0.42 || exitedBelow);
+              const exitedBelow = stageBottom <= 76;
+              syncNavbarVisibility(p > 0.08 && !exitedBelow);
+              set3DActiveSafe(p >= 0.14 && !exitedBelow);
+              setBackdropPausedSafe(p >= 0.38 || exitedBelow);
 
               // Replay staggered Hero word & CTA reveal when scrolling back up after Hero exited
               if (p > 0.34) {

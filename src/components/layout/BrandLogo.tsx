@@ -69,7 +69,7 @@ export function BrandLogo({
           </span>
           <span
             className={cn(
-              'text-[10px] font-medium tracking-wide',
+              'hidden min-[420px]:block text-[10px] font-medium tracking-wide whitespace-nowrap',
               inverted ? 'text-white/65' : 'text-[#718078]'
             )}
           >

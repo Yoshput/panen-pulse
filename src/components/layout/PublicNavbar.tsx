@@ -11,8 +11,8 @@ export function PublicNavbar({ className }: { className?: string }) {
   return (
     <header className={cn('sticky top-0 z-40 pt-3', className)}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-15 items-center justify-between rounded-full border border-white/75 bg-white/78 px-4 sm:px-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_30px_-8px_rgba(16,36,26,0.12)] backdrop-blur-xl">
-          <BrandLogo to="/" />
+        <div className="flex h-14 sm:h-15 items-center justify-between gap-2 rounded-full border border-white/75 bg-white/78 px-3.5 sm:px-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_30px_-8px_rgba(16,36,26,0.12)] backdrop-blur-xl">
+          <BrandLogo to="/" className="shrink-0" />
 
           <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#5E6D64]">
             <a
@@ -71,10 +71,10 @@ export function PublicNavbar({ className }: { className?: string }) {
                     Masuk
                   </Button>
                 </Link>
-                <Link to="/diagnosis">
+                <Link to="/diagnosis" className="shrink-0">
                   <Button
                     size="sm"
-                    className="rounded-full px-4.5 bg-[#10241A] hover:bg-[#174C38]"
+                    className="whitespace-nowrap rounded-full px-3.5 sm:px-4.5 bg-[#10241A] hover:bg-[#174C38] text-xs sm:text-[13px]"
                     rightIcon={
                       <ArrowUpRight className="h-3.5 w-3.5 text-[#B8E986]" />
                     }

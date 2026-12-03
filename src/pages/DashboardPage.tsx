@@ -275,12 +275,12 @@ export function DashboardPage() {
               )}
             </Card>
 
-            {/* Mobile: Horizontal Snap Strip; Desktop: 4-Col Bento Grid */}
-            <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Mobile: Clean 2x2 Bento Grid; Desktop: 4-Col Bento Grid */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
               <Card
                 data-bento
                 tone="green"
-                className="min-w-[205px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
+                className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export function DashboardPage() {
 
               <Card
                 data-bento
-                className="min-w-[185px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
+                className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -346,7 +346,7 @@ export function DashboardPage() {
 
               <Card
                 data-bento
-                className="min-w-[185px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
+                className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -370,7 +370,7 @@ export function DashboardPage() {
 
               <Card
                 data-bento
-                className="min-w-[185px] snap-start sm:min-w-0 flex flex-col justify-between p-4 sm:p-5"
+                className="flex flex-col justify-between p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
