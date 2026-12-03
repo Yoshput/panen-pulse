@@ -58,10 +58,10 @@ export function BrandLogo({
         />
       </div>
       {!compact && (
-        <div className="flex flex-col leading-none">
+        <div className="flex min-w-0 flex-col leading-none">
           <span
             className={cn(
-              'font-display text-base font-bold tracking-tight',
+              'truncate font-display text-base font-bold tracking-tight',
               inverted ? 'text-white' : 'text-[#18231D]'
             )}
           >
@@ -69,7 +69,7 @@ export function BrandLogo({
           </span>
           <span
             className={cn(
-              'hidden min-[420px]:block text-[10px] font-medium tracking-wide whitespace-nowrap',
+              'mt-0.5 hidden min-[420px]:block truncate text-[10px] font-medium tracking-wide',
               inverted ? 'text-white/65' : 'text-[#718078]'
             )}
           >

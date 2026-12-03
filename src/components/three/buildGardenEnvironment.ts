@@ -98,7 +98,7 @@ function createSoilTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Generates a fine gravel/stone floor texture for inside the greenhouse.
+ * Generates a realistic woven agro-groundsheet (weedmat) & fine aggregate texture for the greenhouse floor.
  */
 function createGravelTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -106,20 +106,186 @@ function createGravelTexture(): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#dcdad2';
+    ctx.fillStyle = '#dad8d0';
     ctx.fillRect(0, 0, 256, 256);
-    const pebbles = ['#cfcdc4', '#e5e4dc', '#c2bfb5', '#b7b4aa'];
-    for (let i = 0; i < 2000; i++) {
-      ctx.fillStyle = pebbles[i % pebbles.length]!;
-      ctx.fillRect((i * 67) % 256, (i * 113) % 256, 2 + (i % 3), 2 + (i % 3));
+
+    // Subtle woven polypropylene groundsheet fiber pattern
+    for (let y = 0; y < 256; y += 8) {
+      ctx.fillStyle = y % 16 === 0 ? 'rgba(182, 180, 170, 0.36)' : 'rgba(236, 235, 228, 0.34)';
+      ctx.fillRect(0, y, 256, 4);
+    }
+    for (let x = 0; x < 256; x += 8) {
+      ctx.fillStyle = x % 16 === 0 ? 'rgba(175, 173, 164, 0.26)' : 'rgba(242, 241, 235, 0.24)';
+      ctx.fillRect(x, 0, 4, 256);
+    }
+
+    // Subtle green alignment guide stripe typical of commercial greenhouse weedmats
+    ctx.fillStyle = 'rgba(46, 125, 78, 0.22)';
+    ctx.fillRect(0, 126, 256, 3);
+    ctx.fillRect(126, 0, 3, 256);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(9, 11);
+  return tex;
+}
+
+/**
+ * Generates a furrowed natural tree bark texture for highland pines & broadleaf trunks.
+ */
+function createBarkTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#4e3828';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const barkTones = ['#3b281b', '#5d4431', '#6b4f3a', '#2e1e14', '#553d2b'];
+    for (let i = 0; i < 950; i++) {
+      ctx.fillStyle = barkTones[i % barkTones.length]!;
+      const x = (i * 43) % 256;
+      const y = (i * 89) % 256;
+      ctx.fillRect(x, y, 2 + (i % 4), 12 + (i % 22));
+    }
+    // Subtle highland moss/lichen flecks near bark crevices
+    ctx.fillStyle = 'rgba(78, 112, 68, 0.22)';
+    for (let i = 0; i < 65; i++) {
+      ctx.fillRect((i * 131) % 256, (i * 71) % 256, 4, 6);
     }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(7, 9);
+  tex.repeat.set(2, 4);
   return tex;
+}
+
+/**
+ * Generates a dappled botanical foliage cluster texture so tree canopies & crop bushes
+ * show organic leaf clumps and micro-shadows instead of smooth plastic surfaces.
+ */
+function createCanopyFoliageTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#2d6238';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const leafShades = [
+      '#1e4928',
+      '#285932',
+      '#35703f',
+      '#438249',
+      '#539452',
+      '#193d21',
+    ];
+    for (let i = 0; i < 1600; i++) {
+      ctx.fillStyle = leafShades[i % leafShades.length]!;
+      const cx = (i * 79) % 256;
+      const cy = (i * 113) % 256;
+      const rx = 3 + (i % 5);
+      const ry = 2 + (i % 4);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, (i % 7) * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+/**
+ * Generates a realistic warm timber plank grain texture for raised beds and framing.
+ */
+function createWoodGrainTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#8d6b48';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const grainShades = ['#7c5b3b', '#9a7753', '#6e4f32', '#a5835e'];
+    for (let i = 0; i < 700; i++) {
+      ctx.fillStyle = grainShades[i % grainShades.length]!;
+      ctx.fillRect((i * 97) % 256, (i * 37) % 256, 18 + (i % 34), 2);
+    }
+    // Horizontal plank join lines
+    ctx.fillStyle = 'rgba(42, 28, 16, 0.38)';
+    ctx.fillRect(0, 84, 256, 2);
+    ctx.fillRect(0, 170, 256, 2);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1);
+  return tex;
+}
+
+/**
+ * Sculpts a smooth, organic botanical foliage volume (non-faceted!) with multi-octave
+ * displacement and top-lit / bottom-shadowed vertex ambient occlusion.
+ */
+function createOrganicCrownGeometry(
+  rx: number,
+  ry: number,
+  rz: number,
+  detail = 3,
+  seed = 0
+): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(1, detail);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const colors = new Float32Array(pos.count * 3);
+  const darkCol = new THREE.Color(0x5c7560);
+  const midCol = new THREE.Color(0x9cb596);
+  const brightCol = new THREE.Color(0xdcf0c8);
+  const c = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const nx = pos.getX(i);
+    const ny = pos.getY(i);
+    const nz = pos.getZ(i);
+
+    // Smooth organic billowing foliage tufts (never spiky or flat-coned)
+    const bump =
+      1 +
+      0.14 * Math.sin(nx * 3.7 + seed) * Math.cos(nz * 3.5 - seed * 0.7) +
+      0.09 * Math.sin(ny * 4.6 + nz * 2.9 + seed * 1.3) +
+      0.06 * Math.cos(nx * 6.2 - ny * 5.1);
+
+    // Flatten underside slightly like real tree boughs
+    const yShape = ny < 0 ? ny * 0.72 : ny;
+
+    pos.setXYZ(i, nx * rx * bump, yShape * ry * bump, nz * rz * bump);
+
+    // Vertex AO + sunlit canopy crown gradient (multiplied with material map & instanceColor)
+    const shadeT = THREE.MathUtils.clamp((ny + 0.85) / 1.85, 0, 1);
+    if (shadeT < 0.5) {
+      c.lerpColors(darkCol, midCol, shadeT / 0.5);
+    } else {
+      c.lerpColors(midCol, brightCol, (shadeT - 0.5) / 0.5);
+    }
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /**
@@ -527,130 +693,197 @@ function createHighlandMountainRing(): THREE.Mesh {
     new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.92,
-      flatShading: true,
     })
   );
 }
 
 /**
- * Builds surrounding outdoor mulched farm beds, instanced tomato crops, rustic fence,
- * highland pine/cypress trees, and greenhouse props with ultra-low draw calls.
+ * Builds surrounding outdoor mulched farm beds, crossed bamboo A-frame tomato trellises,
+ * realistic multi-branch highland pine & broadleaf trees, and indoor tomato seedling propagation benches.
  */
 function buildSurroundingFarmWorld(
   parent: THREE.Group,
-  soilTex: THREE.Texture
+  soilTex: THREE.Texture,
+  barkTex: THREE.Texture,
+  canopyTex: THREE.Texture,
+  woodTex: THREE.Texture
 ): THREE.Object3D[] {
   const disposables: THREE.Object3D[] = [];
   const dummy = new THREE.Object3D();
 
-  // 1. Outdoor Raised Mulch Beds (Bedengan Mulsa Perak Pertanian Lembang)
+  // 1. Outdoor Raised Silver-Black Plastic Mulch Beds (Bedengan Mulsa Hitam-Perak Lembang)
   const mulchMat = new THREE.MeshStandardMaterial({
-    color: 0xb8bec2,
-    roughness: 0.34,
-    metalness: 0.38,
+    color: 0xc2c8cc,
+    roughness: 0.28,
+    metalness: 0.44,
+  });
+  const mulchSkirtMat = new THREE.MeshStandardMaterial({
+    color: 0x262a2c,
+    roughness: 0.55,
+    metalness: 0.12,
   });
   const bedSoilMat = new THREE.MeshStandardMaterial({
     map: soilTex,
+    bumpMap: soilTex,
+    bumpScale: 0.015,
     roughness: 0.95,
   });
 
   const fieldRowCoords: Array<[number, number, number, number]> = [
     // [centerX, centerZ, lengthX, lengthZ]
-    [-7.2, 0, 1.35, 11.5],
-    [-9.6, 0, 1.35, 11.5],
-    [-12.0, 0, 1.35, 11.5],
-    [7.2, 0, 1.35, 11.5],
-    [9.6, 0, 1.35, 11.5],
-    [12.0, 0, 1.35, 11.5],
-    [0, -8.2, 9.6, 1.35],
-    [0, -10.6, 9.6, 1.35],
+    [-7.2, 0, 1.38, 11.5],
+    [-9.6, 0, 1.38, 11.5],
+    [-12.0, 0, 1.38, 11.5],
+    [7.2, 0, 1.38, 11.5],
+    [9.6, 0, 1.38, 11.5],
+    [12.0, 0, 1.38, 11.5],
+    [0, -8.2, 9.6, 1.38],
+    [0, -10.6, 9.6, 1.38],
   ];
 
-  const outdoorPlantSpots: Array<[number, number]> = [];
+  const outdoorPlantSpots: Array<[number, number, boolean]> = [];
 
   fieldRowCoords.forEach(([cx, cz, lx, lz]) => {
     const soilBase = new THREE.Mesh(
-      new THREE.BoxGeometry(lx, 0.22, lz),
+      new THREE.BoxGeometry(lx, 0.18, lz),
       bedSoilMat
     );
-    soilBase.position.set(cx, 0.11, cz);
+    soilBase.position.set(cx, 0.09, cz);
     soilBase.receiveShadow = true;
     parent.add(soilBase);
 
-    const mulchTop = new THREE.Mesh(
-      new THREE.BoxGeometry(lx * 0.92, 0.04, lz * 0.96),
-      mulchMat
+    // Dark tucked plastic mulch skirt + reflective silver domed top sheet
+    const skirt = new THREE.Mesh(
+      new THREE.BoxGeometry(lx * 0.96, 0.06, lz * 0.98),
+      mulchSkirtMat
     );
-    mulchTop.position.set(cx, 0.23, cz);
+    skirt.position.set(cx, 0.19, cz);
+    parent.add(skirt);
+
+    const isZRow = lz > lx;
+    const domeGeo = new THREE.CylinderGeometry(
+      0.62,
+      0.66,
+      isZRow ? lz * 0.97 : lx * 0.97,
+      10,
+      1,
+      false,
+      0,
+      Math.PI
+    );
+    if (isZRow) {
+      domeGeo.rotateZ(-Math.PI / 2);
+      domeGeo.rotateY(Math.PI / 2);
+    } else {
+      domeGeo.rotateZ(-Math.PI / 2);
+    }
+    domeGeo.scale(isZRow ? 1 : 1, 0.14, isZRow ? 1 : 1);
+    const mulchTop = new THREE.Mesh(domeGeo, mulchMat);
+    mulchTop.position.set(cx, 0.21, cz);
     mulchTop.receiveShadow = true;
     parent.add(mulchTop);
 
-    if (lz > lx) {
+    if (isZRow) {
       for (let z = -lz * 0.42; z <= lz * 0.42; z += 1.35) {
-        outdoorPlantSpots.push([cx, cz + z]);
+        outdoorPlantSpots.push([cx - 0.24, cz + z, true]);
+        outdoorPlantSpots.push([cx + 0.24, cz + z, true]);
       }
     } else {
       for (let x = -lx * 0.42; x <= lx * 0.42; x += 1.35) {
-        outdoorPlantSpots.push([cx + x, cz]);
+        outdoorPlantSpots.push([cx + x, cz - 0.24, false]);
+        outdoorPlantSpots.push([cx + x, cz + 0.24, false]);
       }
     }
   });
 
-  // Instanced outdoor tomato bushes, stakes, and ripe fruits (3 draw calls for ~68 plants!)
+  // Sculpted organic outdoor tomato bushes + crossed A-frame bamboo stakes + fruit clusters
   const bushCount = outdoorPlantSpots.length;
-  const bushGeo = new THREE.DodecahedronGeometry(0.38, 1);
-  const bushMat = new THREE.MeshStandardMaterial({
-    color: 0x2a7242,
-    roughness: 0.72,
+  const bushGeo = createOrganicCrownGeometry(0.28, 0.42, 0.28, 2, 1.7);
+  const foliageSharedMat = new THREE.MeshStandardMaterial({
+    map: canopyTex,
+    bumpMap: canopyTex,
+    bumpScale: 0.024,
+    vertexColors: true,
+    roughness: 0.78,
   });
-  const bushInst = new THREE.InstancedMesh(bushGeo, bushMat, bushCount);
+  const bushInst = new THREE.InstancedMesh(bushGeo, foliageSharedMat, bushCount);
+  bushInst.castShadow = true;
+  bushInst.receiveShadow = true;
 
-  const stakeGeo = new THREE.CylinderGeometry(0.02, 0.025, 1.15, 6);
+  const stakeGeo = new THREE.CylinderGeometry(0.016, 0.022, 1.48, 7);
   const stakeMat = new THREE.MeshStandardMaterial({
-    color: 0xa68960,
-    roughness: 0.88,
+    color: 0xb59663,
+    roughness: 0.82,
   });
   const stakeInst = new THREE.InstancedMesh(stakeGeo, stakeMat, bushCount);
 
-  const berryGeo = new THREE.SphereGeometry(0.055, 8, 8);
+  const holeGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.02, 10);
+  const holeInst = new THREE.InstancedMesh(holeGeo, bedSoilMat, bushCount);
+
+  const berryGeo = new THREE.SphereGeometry(0.048, 10, 10);
+  berryGeo.scale(1.06, 0.92, 1.06);
   const berryMat = new THREE.MeshStandardMaterial({
-    color: 0xd63829,
-    roughness: 0.25,
+    color: 0xd13324,
+    roughness: 0.2,
+    metalness: 0.04,
   });
-  const berryInst = new THREE.InstancedMesh(berryGeo, berryMat, bushCount);
+  const berryInst = new THREE.InstancedMesh(berryGeo, berryMat, bushCount * 2);
 
   const tint = new THREE.Color();
-  outdoorPlantSpots.forEach(([px, pz], idx) => {
-    const scale = 0.85 + ((idx * 17) % 5) * 0.08;
-    dummy.position.set(px, 0.56 * scale, pz);
-    dummy.rotation.set(0, idx * 1.1, 0);
-    dummy.scale.set(scale, scale * 1.25, scale);
+  outdoorPlantSpots.forEach(([px, pz, isZRow], idx) => {
+    const isRightSide = idx % 2 === 1;
+    const scale = 0.82 + ((idx * 17) % 5) * 0.07;
+
+    // Dark soil punch-hole in silver mulch
+    dummy.position.set(px, 0.295, pz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    holeInst.setMatrixAt(idx, dummy.matrix);
+
+    // Organic leafy tomato bush
+    dummy.position.set(px, 0.56 * scale + 0.14, pz);
+    dummy.rotation.set(0, idx * 1.3, 0);
+    dummy.scale.set(scale, scale * 1.15, scale);
     dummy.updateMatrix();
     bushInst.setMatrixAt(idx, dummy.matrix);
-    tint.setHSL(0.36 + ((idx % 4) - 1.5) * 0.015, 0.48, 0.28 + (idx % 3) * 0.03);
+    tint.setHSL(0.35 + ((idx % 4) - 1.5) * 0.012, 0.52, 0.44 + (idx % 3) * 0.03);
     bushInst.setColorAt(idx, tint);
 
-    dummy.position.set(px + 0.06, 0.76, pz - 0.04);
-    dummy.rotation.set(0, 0, 0);
+    // Traditional Indonesian crossed A-frame bamboo stake (Ajir Silang Segitiga)
+    const lean = isRightSide ? 0.19 : -0.19;
+    dummy.position.set(px, 0.92, pz);
+    dummy.rotation.set(isZRow ? 0 : -lean, 0, isZRow ? lean : 0);
     dummy.scale.setScalar(1);
     dummy.updateMatrix();
     stakeInst.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(px - 0.18, 0.52, pz + 0.15);
-    dummy.scale.setScalar(0.9 + (idx % 3) * 0.15);
+    // Paired tomato fruits per bush
+    dummy.position.set(px + (isRightSide ? 0.14 : -0.14), 0.52, pz + 0.08);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(0.95 + (idx % 3) * 0.12);
     dummy.updateMatrix();
-    berryInst.setMatrixAt(idx, dummy.matrix);
+    berryInst.setMatrixAt(idx * 2, dummy.matrix);
+
+    dummy.position.set(px + (isRightSide ? 0.1 : -0.1), 0.68, pz - 0.09);
+    dummy.scale.setScalar(0.82 + ((idx + 1) % 3) * 0.1);
+    dummy.updateMatrix();
+    berryInst.setMatrixAt(idx * 2 + 1, dummy.matrix);
   });
+  holeInst.instanceMatrix.needsUpdate = true;
   bushInst.instanceMatrix.needsUpdate = true;
   if (bushInst.instanceColor) bushInst.instanceColor.needsUpdate = true;
   stakeInst.instanceMatrix.needsUpdate = true;
   berryInst.instanceMatrix.needsUpdate = true;
-  parent.add(bushInst, stakeInst, berryInst);
+  parent.add(holeInst, bushInst, stakeInst, berryInst);
 
-  // 2. Rustic Wooden Perimeter Ranch Fence
+  // 2. Rustic Weathered Timber Perimeter Ranch Fence
   const woodMat = new THREE.MeshStandardMaterial({
-    color: 0x7c5c3e,
-    roughness: 0.88,
+    map: woodTex,
+    bumpMap: woodTex,
+    bumpScale: 0.012,
+    color: 0x8d6e4e,
+    roughness: 0.86,
   });
   const fencePosts: Array<[number, number]> = [];
   for (let x = -14; x <= 14; x += 2.8) {
@@ -661,13 +894,13 @@ function buildSurroundingFarmWorld(
     fencePosts.push([-14, z], [14, z]);
   }
   const postInst = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.055, 0.065, 1.1, 7),
+    new THREE.CylinderGeometry(0.055, 0.068, 1.12, 8),
     woodMat,
     fencePosts.length
   );
   fencePosts.forEach(([fx, fz], idx) => {
-    dummy.position.set(fx, 0.55, fz);
-    dummy.rotation.set(0, 0, 0);
+    dummy.position.set(fx, 0.56, fz);
+    dummy.rotation.set(0, idx * 0.7, 0);
     dummy.scale.setScalar(1);
     dummy.updateMatrix();
     postInst.setMatrixAt(idx, dummy.matrix);
@@ -678,7 +911,7 @@ function buildSurroundingFarmWorld(
   const addFenceRail = (x: number, z: number, len: number, rotY: number) => {
     [0.42, 0.82].forEach((ry) => {
       const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(len, 0.06, 0.04),
+        new THREE.BoxGeometry(len, 0.065, 0.042),
         woodMat
       );
       rail.position.set(x, ry, z);
@@ -692,23 +925,23 @@ function buildSurroundingFarmWorld(
   addFenceRail(-14, 0, 27, Math.PI / 2);
   addFenceRail(14, 0, 27, Math.PI / 2);
 
-  // Dirt/gravel farm entry path leading from front gate to greenhouse
+  // Compacted stone farm entry lane leading from front gate to greenhouse
   const entryPath = new THREE.Mesh(
     new THREE.PlaneGeometry(3.2, 8.6),
-    new THREE.MeshStandardMaterial({ color: 0xc9c3b4, roughness: 0.94 })
+    new THREE.MeshStandardMaterial({ color: 0xcbc5b7, roughness: 0.92 })
   );
   entryPath.rotation.x = -Math.PI / 2;
   entryPath.position.set(0, 0.012, 9.5);
   entryPath.receiveShadow = true;
   parent.add(entryPath);
 
-  // 3. Irrigation Water Tower (Tandon Air Kebun) at back-left
+  // 3. Irrigation Water & Fertigation Storage Tower (Tandon Air Kebun) at back-left
   const towerGroup = new THREE.Group();
   towerGroup.position.set(-7.6, 0, -6.2);
   const legMat = new THREE.MeshStandardMaterial({
     color: 0x435049,
-    metalness: 0.5,
-    roughness: 0.45,
+    metalness: 0.55,
+    roughness: 0.4,
   });
   const towerLegs: Array<[number, number]> = [
     [-0.55, -0.55],
@@ -718,90 +951,378 @@ function buildSurroundingFarmWorld(
   ];
   towerLegs.forEach(([lx, lz]) => {
     const leg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.055, 2.2, 8),
+      new THREE.CylinderGeometry(0.045, 0.058, 2.25, 8),
       legMat
     );
-    leg.position.set(lx, 1.1, lz);
+    leg.position.set(lx, 1.12, lz);
     towerGroup.add(leg);
   });
+  // Cross-bracing on tower frame
+  [0.85, 1.65].forEach((by) => {
+    const braceX = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.035, 0.035), legMat);
+    braceX.position.set(0, by, 0.55);
+    const braceX2 = braceX.clone();
+    braceX2.position.z = -0.55;
+    const braceZ = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 1.14), legMat);
+    braceZ.position.set(0.55, by, 0);
+    const braceZ2 = braceZ.clone();
+    braceZ2.position.x = -0.55;
+    towerGroup.add(braceX, braceX2, braceZ, braceZ2);
+  });
   const tank = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.78, 0.78, 1.55, 18),
+    new THREE.CylinderGeometry(0.8, 0.8, 1.58, 24),
     new THREE.MeshStandardMaterial({
       color: 0x1b563d,
-      roughness: 0.32,
-      metalness: 0.15,
+      roughness: 0.28,
+      metalness: 0.18,
     })
   );
-  tank.position.y = 2.95;
+  tank.position.y = 2.98;
+  tank.castShadow = true;
   towerGroup.add(tank);
   const tankCap = new THREE.Mesh(
-    new THREE.ConeGeometry(0.82, 0.32, 18),
-    new THREE.MeshStandardMaterial({ color: 0x133f2c, roughness: 0.4 })
+    new THREE.ConeGeometry(0.83, 0.3, 24),
+    new THREE.MeshStandardMaterial({ color: 0x133f2c, roughness: 0.36 })
   );
-  tankCap.position.y = 3.88;
+  tankCap.position.y = 3.92;
   towerGroup.add(tankCap);
   parent.add(towerGroup);
 
-  // 4. Instanced Highland Pine & Shade Trees around the farm (r = 16..33m)
-  const treeCount = 52;
-  const trunkInst = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.12, 0.2, 1.8, 7),
-    new THREE.MeshStandardMaterial({ color: 0x5b402a, roughness: 0.92 }),
-    treeCount
-  );
-  const crownLowInst = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(1.35, 2.6, 8),
-    new THREE.MeshStandardMaterial({ color: 0x265838, roughness: 0.82 }),
-    treeCount
-  );
-  const crownTopInst = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(0.98, 2.2, 8),
-    new THREE.MeshStandardMaterial({ color: 0x316d43, roughness: 0.8 }),
-    treeCount
+  // 4. Realistic Multi-Species Highland Trees (Organic Tropical Pines + Billowing Broadleaf Shade Trees)
+  // Completely replaces geometric cones with bark-textured trunks, wooden limbs, and sculpted organic foliage!
+  const barkMat = new THREE.MeshStandardMaterial({
+    map: barkTex,
+    bumpMap: barkTex,
+    bumpScale: 0.03,
+    roughness: 0.92,
+  });
+  const treeFoliageMat = new THREE.MeshStandardMaterial({
+    map: canopyTex,
+    bumpMap: canopyTex,
+    bumpScale: 0.032,
+    vertexColors: true,
+    roughness: 0.82,
+  });
+
+  const pineCount = 34;
+  const broadleafCount = 24;
+  const totalTrees = pineCount + broadleafCount;
+
+  const trunkGeo = new THREE.CylinderGeometry(0.11, 0.26, 2.9, 10);
+  const rootFlareGeo = new THREE.CylinderGeometry(0.22, 0.4, 0.48, 9);
+  const branchLimbGeo = new THREE.CylinderGeometry(0.035, 0.075, 1.15, 7);
+
+  // Layered cloud-like Pinus merkusii bough pads & billowing broadleaf canopy domes
+  const pinePadGeo = createOrganicCrownGeometry(1.42, 0.62, 1.36, 3, 0.6);
+  const broadleafCrownGeo = createOrganicCrownGeometry(1.48, 1.12, 1.42, 3, 2.4);
+
+  const trunkInst = new THREE.InstancedMesh(trunkGeo, barkMat, totalTrees);
+  const flareInst = new THREE.InstancedMesh(rootFlareGeo, barkMat, totalTrees);
+  const limbInst = new THREE.InstancedMesh(branchLimbGeo, barkMat, totalTrees * 3);
+  const pinePadInst = new THREE.InstancedMesh(pinePadGeo, treeFoliageMat, pineCount * 4);
+  const broadleafInst = new THREE.InstancedMesh(
+    broadleafCrownGeo,
+    treeFoliageMat,
+    broadleafCount * 4
   );
 
-  for (let i = 0; i < treeCount; i++) {
-    const angle = (i / treeCount) * Math.PI * 2 + (i % 3) * 0.06;
-    // Leave subtle vista opening right behind the front farm lane
-    const radius = 16.8 + ((i * 29) % 15);
+  trunkInst.castShadow = true;
+  pinePadInst.castShadow = true;
+  pinePadInst.receiveShadow = true;
+  broadleafInst.castShadow = true;
+  broadleafInst.receiveShadow = true;
+
+  let pineIdx = 0;
+  let broadIdx = 0;
+
+  for (let i = 0; i < totalTrees; i++) {
+    const angle = (i / totalTrees) * Math.PI * 2 + ((i % 4) - 1.5) * 0.045;
+    const radius = 16.4 + ((i * 31) % 16);
     const tx = Math.cos(angle) * radius;
     const tz = Math.sin(angle) * radius;
-    const s = 0.82 + ((i * 13) % 7) * 0.14;
+    const s = 0.86 + ((i * 17) % 7) * 0.13;
+    const isPine = i % 5 !== 1 && i % 5 !== 3 && pineIdx < pineCount;
+    const usePine = isPine || broadIdx >= broadleafCount;
 
-    dummy.position.set(tx, 0.9 * s, tz);
-    dummy.rotation.set(0, angle, 0);
-    dummy.scale.set(s, s, s);
+    const trunkH = usePine ? 1.32 * s : 0.96 * s;
+    const leanX = Math.sin(i * 2.1) * 0.045;
+    const leanZ = Math.cos(i * 1.7) * 0.045;
+
+    // Textured bark trunk + natural root flare
+    dummy.position.set(tx, 1.42 * trunkH, tz);
+    dummy.rotation.set(leanX, angle, leanZ);
+    dummy.scale.set(s, trunkH, s);
     dummy.updateMatrix();
     trunkInst.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(tx, 2.4 * s, tz);
+    dummy.position.set(tx, 0.22 * s, tz);
+    dummy.rotation.set(0, angle * 1.3, 0);
+    dummy.scale.set(s, s, s);
     dummy.updateMatrix();
-    crownLowInst.setMatrixAt(i, dummy.matrix);
+    flareInst.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(tx, 3.65 * s, tz);
-    dummy.updateMatrix();
-    crownTopInst.setMatrixAt(i, dummy.matrix);
+    // 3 primary wooden limbs branching outward into the foliage canopy
+    for (let b = 0; b < 3; b++) {
+      const bAng = angle + (b * Math.PI * 2) / 3 + 0.4;
+      const limbY = (usePine ? 2.45 : 2.05) * s + b * 0.28 * s;
+      dummy.position.set(
+        tx + Math.cos(bAng) * 0.34 * s,
+        limbY,
+        tz + Math.sin(bAng) * 0.34 * s
+      );
+      dummy.rotation.set(
+        Math.sin(bAng) * 0.68,
+        bAng,
+        -Math.cos(bAng) * 0.68
+      );
+      dummy.scale.setScalar(s * 0.92);
+      dummy.updateMatrix();
+      limbInst.setMatrixAt(i * 3 + b, dummy.matrix);
+    }
 
-    tint.setHSL(0.36 + ((i % 5) - 2) * 0.016, 0.42, 0.22 + (i % 4) * 0.025);
-    crownLowInst.setColorAt(i, tint);
-    crownTopInst.setColorAt(i, tint.clone().offsetHSL(0.01, 0.03, 0.04));
+    if (usePine && pineIdx < pineCount) {
+      // 4 asymmetric cloud-layered highland pine needle bough tiers
+      const tiers: Array<[number, number, number, number, number]> = [
+        [0.0, 2.35, 0.0, 1.12, 0.95],
+        [0.24, 3.05, -0.18, 0.92, 0.92],
+        [-0.2, 3.68, 0.16, 0.74, 0.88],
+        [0.05, 4.22, -0.04, 0.52, 0.85],
+      ];
+      tiers.forEach(([ox, oy, oz, radScale, hScale], tIdx) => {
+        const slot = pineIdx * 4 + tIdx;
+        dummy.position.set(tx + ox * s, oy * s, tz + oz * s);
+        dummy.rotation.set(leanX * 0.6, angle + tIdx * 1.15, leanZ * 0.6);
+        dummy.scale.set(s * radScale, s * hScale, s * radScale);
+        dummy.updateMatrix();
+        pinePadInst.setMatrixAt(slot, dummy.matrix);
+
+        tint.setHSL(
+          0.36 + ((i % 5) - 2) * 0.012,
+          0.38,
+          0.38 + tIdx * 0.035 + (i % 3) * 0.02
+        );
+        pinePadInst.setColorAt(slot, tint);
+      });
+      pineIdx++;
+    } else if (broadIdx < broadleafCount) {
+      // 4 overlapping billowing leafy lobes forming a lush natural broadleaf crown
+      const lobes: Array<[number, number, number, number]> = [
+        [0, 3.15, 0, 1.06],
+        [0.68, 2.65, 0.42, 0.78],
+        [-0.64, 2.72, 0.38, 0.82],
+        [0.08, 2.68, -0.68, 0.8],
+      ];
+      lobes.forEach(([ox, oy, oz, lScale], lIdx) => {
+        const slot = broadIdx * 4 + lIdx;
+        dummy.position.set(tx + ox * s, oy * s, tz + oz * s);
+        dummy.rotation.set(lIdx * 0.25, angle + lIdx * 1.4, -lIdx * 0.2);
+        dummy.scale.setScalar(s * lScale);
+        dummy.updateMatrix();
+        broadleafInst.setMatrixAt(slot, dummy.matrix);
+
+        tint.setHSL(
+          0.33 + ((i % 4) - 1.5) * 0.015,
+          0.46,
+          0.42 + (lIdx === 0 ? 0.05 : 0) + (i % 3) * 0.02
+        );
+        broadleafInst.setColorAt(slot, tint);
+      });
+      broadIdx++;
+    }
   }
-  trunkInst.instanceMatrix.needsUpdate = true;
-  crownLowInst.instanceMatrix.needsUpdate = true;
-  crownTopInst.instanceMatrix.needsUpdate = true;
-  if (crownLowInst.instanceColor) crownLowInst.instanceColor.needsUpdate = true;
-  if (crownTopInst.instanceColor) crownTopInst.instanceColor.needsUpdate = true;
-  parent.add(trunkInst, crownLowInst, crownTopInst);
 
-  // 5. Greenhouse Interior Corner Props (wooden harvest crates with tomatoes, safely outside walking loop)
+  trunkInst.instanceMatrix.needsUpdate = true;
+  flareInst.instanceMatrix.needsUpdate = true;
+  limbInst.instanceMatrix.needsUpdate = true;
+  pinePadInst.instanceMatrix.needsUpdate = true;
+  broadleafInst.instanceMatrix.needsUpdate = true;
+  if (pinePadInst.instanceColor) pinePadInst.instanceColor.needsUpdate = true;
+  if (broadleafInst.instanceColor) broadleafInst.instanceColor.needsUpdate = true;
+  parent.add(trunkInst, flareInst, limbInst, pinePadInst, broadleafInst);
+
+  // 5. Greenhouse Side-Wall Tomato Seedling Propagation Benches (Meja Semai & Pembibitan Tomat)
+  // Positioned at x = ±3.88 (safely outside the farmer's walking trail x ∈ [-2.35, +2.35])
+  const benchMetalMat = new THREE.MeshStandardMaterial({
+    color: 0xcdd5d8,
+    metalness: 0.65,
+    roughness: 0.3,
+  });
+  const trayPlasticMat = new THREE.MeshStandardMaterial({
+    color: 0x1d2420,
+    roughness: 0.45,
+    metalness: 0.1,
+  });
+  const growLightGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xfff3db,
+  });
+
+  const nurseryBenchConfigs: Array<[number, number]> = [
+    [-3.88, -1.55],
+    [-3.88, 1.65],
+    [3.88, -1.55],
+    [3.88, 1.65],
+  ];
+
+  const seedlingLocations: Array<[number, number, number]> = [];
+
+  nurseryBenchConfigs.forEach(([bx, bz]) => {
+    const bench = new THREE.Group();
+    bench.position.set(bx, 0, bz);
+
+    // Tabletop frame + wire-mesh propagation surface (0.72m wide x 2.35m long, height 0.76m)
+    const topFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.74, 0.045, 2.38),
+      benchMetalMat
+    );
+    topFrame.position.y = 0.76;
+    topFrame.castShadow = true;
+    topFrame.receiveShadow = true;
+    bench.add(topFrame);
+
+    // Lower storage shelf
+    const lowShelf = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.03, 2.28),
+      benchMetalMat
+    );
+    lowShelf.position.y = 0.22;
+    bench.add(lowShelf);
+
+    // 4 galvanized legs + overhead propagation misting/grow-light arch
+    const legOffsets: Array<[number, number]> = [
+      [-0.33, -1.12],
+      [0.33, -1.12],
+      [-0.33, 1.12],
+      [0.33, 1.12],
+    ];
+    legOffsets.forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.76, 8),
+        benchMetalMat
+      );
+      leg.position.set(lx, 0.38, lz);
+      bench.add(leg);
+    });
+
+    // Overhead horticultural LED & misting bar at y = 1.36m
+    [-1.02, 1.02].forEach((uz) => {
+      const upright = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 0.62, 6),
+        benchMetalMat
+      );
+      upright.position.set(0, 1.07, uz);
+      bench.add(upright);
+    });
+    const lightHood = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.032, 2.12),
+      benchMetalMat
+    );
+    lightHood.position.set(0, 1.38, 0);
+    bench.add(lightHood);
+
+    const ledStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.09, 2.04),
+      growLightGlowMat
+    );
+    ledStrip.rotation.x = Math.PI / 2;
+    ledStrip.position.set(0, 1.362, 0);
+    bench.add(ledStrip);
+
+    // 3 Black Multi-Cell Seedling Trays per bench filled with peat plugs
+    [-0.74, 0, 0.74].forEach((tz) => {
+      const tray = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.048, 0.66),
+        trayPlasticMat
+      );
+      tray.position.set(0, 0.805, tz);
+      tray.castShadow = true;
+      bench.add(tray);
+
+      const peatPlugBed = new THREE.Mesh(
+        new THREE.BoxGeometry(0.53, 0.016, 0.61),
+        bedSoilMat
+      );
+      peatPlugBed.position.set(0, 0.826, tz);
+      bench.add(peatPlugBed);
+
+      // Populate grid of young tomato seedlings (3 x 4 = 12 seedlings per tray)
+      [-0.17, 0, 0.17].forEach((sx) => {
+        [-0.21, -0.07, 0.07, 0.21].forEach((sz) => {
+          seedlingLocations.push([bx + sx, 0.835, bz + tz + sz]);
+        });
+      });
+    });
+
+    // Cocopeat / organic compost substrate sack stored neatly on lower shelf
+    const sack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.14, 0.68),
+      new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.72 })
+    );
+    sack.scale.set(1, 0.88, 1);
+    sack.position.set(0, 0.3, -0.52);
+    bench.add(sack);
+
+    parent.add(bench);
+  });
+
+  // Instanced young tomato seedlings across all 12 propagation trays (144 seedlings in 2 draw calls!)
+  const seedlingCount = seedlingLocations.length;
+  const sproutStemInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.004, 0.005, 0.085, 5),
+    new THREE.MeshStandardMaterial({ color: 0x4c9a52, roughness: 0.65 }),
+    seedlingCount
+  );
+  const cotyledonGeo = new THREE.SphereGeometry(0.028, 7, 5);
+  cotyledonGeo.scale(1.55, 0.22, 0.72);
+  const cotyledonInst = new THREE.InstancedMesh(
+    cotyledonGeo,
+    new THREE.MeshStandardMaterial({ color: 0x3b8c47, roughness: 0.5 }),
+    seedlingCount * 2
+  );
+
+  seedlingLocations.forEach(([sx, sy, sz], idx) => {
+    const hVar = 0.78 + ((idx * 11) % 5) * 0.1;
+    const yaw = (idx * 1.37) % (Math.PI * 2);
+
+    dummy.position.set(sx, sy + 0.042 * hVar, sz);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.set(1, hVar, 1);
+    dummy.updateMatrix();
+    sproutStemInst.setMatrixAt(idx, dummy.matrix);
+
+    // Pair of young opposite cotyledon leaves
+    dummy.position.set(
+      sx + Math.cos(yaw) * 0.024,
+      sy + 0.08 * hVar,
+      sz + Math.sin(yaw) * 0.024
+    );
+    dummy.rotation.set(0.15, yaw, -0.22);
+    dummy.scale.setScalar(0.85 + (idx % 3) * 0.12);
+    dummy.updateMatrix();
+    cotyledonInst.setMatrixAt(idx * 2, dummy.matrix);
+
+    dummy.position.set(
+      sx - Math.cos(yaw) * 0.024,
+      sy + 0.08 * hVar,
+      sz - Math.sin(yaw) * 0.024
+    );
+    dummy.rotation.set(-0.15, yaw, 0.22);
+    dummy.updateMatrix();
+    cotyledonInst.setMatrixAt(idx * 2 + 1, dummy.matrix);
+  });
+  sproutStemInst.instanceMatrix.needsUpdate = true;
+  cotyledonInst.instanceMatrix.needsUpdate = true;
+  parent.add(sproutStemInst, cotyledonInst);
+
+  // 6. Wooden Harvest Crates with Ripe Tomatoes in Greenhouse Corners
   const crateMat = new THREE.MeshStandardMaterial({
-    color: 0xb99362,
-    roughness: 0.82,
+    map: woodTex,
+    color: 0xc29b68,
+    roughness: 0.8,
   });
   const crateSpots: Array<[number, number, number]> = [
-    [-3.65, -4.15, 0.25],
-    [3.65, -4.1, -0.3],
-    [3.7, 3.95, 0.18],
+    [-3.68, -4.2, 0.25],
+    [3.68, -4.15, -0.3],
+    [3.72, 4.05, 0.18],
   ];
   crateSpots.forEach(([cx, cz, rot]) => {
     const crate = new THREE.Mesh(
@@ -814,8 +1335,7 @@ function buildSurroundingFarmWorld(
     crate.receiveShadow = true;
     parent.add(crate);
 
-    // Harvested red tomatoes inside crate
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 6; k++) {
       const tom = new THREE.Mesh(berryGeo, berryMat);
       tom.position.set(
         cx + ((k % 3) - 1) * 0.14,
@@ -827,13 +1347,18 @@ function buildSurroundingFarmWorld(
   });
 
   disposables.push(
+    holeInst,
     bushInst,
     stakeInst,
     berryInst,
     postInst,
     trunkInst,
-    crownLowInst,
-    crownTopInst
+    flareInst,
+    limbInst,
+    pinePadInst,
+    broadleafInst,
+    sproutStemInst,
+    cotyledonInst
   );
   return disposables;
 }
@@ -886,21 +1411,60 @@ function createTomatoPlantStation(
     roughness: 0.55,
   });
 
-  // Bamboo support stake + raffia ties
+  // Natural node-ringed bamboo stake + taut vertical high-wire greenhouse twine + stem clips
   const stake = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.024, 0.03, 1.62, 8),
+    new THREE.CylinderGeometry(0.02, 0.026, 1.66, 8),
     stakeMat
   );
-  stake.position.set(-0.075, 0.81, -0.045);
+  stake.position.set(-0.075, 0.83, -0.045);
   stake.castShadow = true;
   plant.add(stake);
 
+  const bambooNodeMat = new THREE.MeshStandardMaterial({
+    color: 0x937648,
+    roughness: 0.85,
+  });
+  [0.32, 0.68, 1.04, 1.4].forEach((ny) => {
+    const nodeRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.024, 0.0045, 6, 12),
+      bambooNodeMat
+    );
+    nodeRing.position.set(-0.075, ny, -0.045);
+    nodeRing.rotation.x = Math.PI / 2;
+    plant.add(nodeRing);
+  });
+
+  // Taut white greenhouse trellis twine ascending to the overhead high-wire (y = 2.23 local -> 2.52m world)
+  const twineMat = new THREE.MeshStandardMaterial({
+    color: 0xeeece4,
+    roughness: 0.65,
+  });
+  const trellisTwine = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0045, 0.0045, 2.23, 6),
+    twineMat
+  );
+  trellisTwine.position.set(0.008, 1.115, 0.005);
+  plant.add(trellisTwine);
+
+  // White horticultural vine clips securing tomato stem to twine & stake
+  const clipMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f5f0,
+    roughness: 0.4,
+  });
   [0.45, 0.85, 1.22].forEach((ty) => {
+    const clip = new THREE.Mesh(
+      new THREE.TorusGeometry(0.036, 0.007, 6, 12),
+      clipMat
+    );
+    clip.position.set(0.004, ty, 0.004);
+    clip.rotation.x = Math.PI / 2;
+    plant.add(clip);
+
     const tie = new THREE.Mesh(
-      new THREE.TorusGeometry(0.052, 0.008, 6, 12),
+      new THREE.TorusGeometry(0.05, 0.006, 6, 12),
       tieMat
     );
-    tie.position.set(-0.035, ty, -0.02);
+    tie.position.set(-0.035, ty - 0.05, -0.02);
     tie.rotation.x = Math.PI / 2;
     plant.add(tie);
   });
@@ -1017,19 +1581,41 @@ function createTomatoPlantStation(
 
   plant.add(targetLeafGroup);
 
-  // Realistic Tomato Fruit Trusses (Ripe Red, Turning Orange, & Unripe Green + Calyx Sepal Crown)
+  // Realistic Tomato Fruit Trusses (Curved Peduncle Truss Stems + Star Sepal Calyx + Ripening Stages)
+  const trussCurves: THREE.CatmullRomCurve3[] = [
+    new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.01, 0.54, 0.01),
+      new THREE.Vector3(0.09, 0.51, 0.07),
+      new THREE.Vector3(0.16, 0.43, 0.11),
+    ]),
+    new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.01, 0.73, 0.01),
+      new THREE.Vector3(-0.09, 0.70, 0.07),
+      new THREE.Vector3(-0.15, 0.62, 0.12),
+    ]),
+  ];
+  trussCurves.forEach((tc) => {
+    const peduncle = new THREE.Mesh(
+      new THREE.TubeGeometry(tc, 8, 0.007, 6, false),
+      stemMat
+    );
+    plant.add(peduncle);
+  });
+
   const fruits: Array<[number, number, number, 'red' | 'orange' | 'green', number]> = [
-    [0.13, 0.48, 0.11, 'red', 1.05],
-    [0.18, 0.42, 0.06, 'red', 0.95],
+    [0.13, 0.48, 0.11, 'red', 1.06],
+    [0.18, 0.42, 0.06, 'red', 0.96],
     [0.11, 0.40, 0.14, 'orange', 0.88],
-    [-0.13, 0.68, 0.11, 'red', 1.0],
-    [-0.16, 0.62, 0.05, 'orange', 0.9],
+    [-0.13, 0.68, 0.11, 'red', 1.02],
+    [-0.16, 0.62, 0.05, 'orange', 0.92],
     [-0.10, 0.60, 0.15, 'green', 0.82],
     [0.09, 0.86, -0.12, 'green', 0.78],
   ];
-  const fruitGeo = new THREE.SphereGeometry(0.054, 14, 12);
-  fruitGeo.scale(1.06, 0.92, 1.06); // Natural slightly oblate heirloom/plum tomato shape
-  const calyxGeo = new THREE.ConeGeometry(0.026, 0.018, 5);
+  const fruitGeo = new THREE.SphereGeometry(0.054, 16, 14);
+  fruitGeo.scale(1.08, 0.9, 1.08);
+  const sepalGeo = new THREE.ConeGeometry(0.008, 0.032, 4);
+  sepalGeo.rotateZ(Math.PI / 2.3);
+  sepalGeo.translate(0.014, 0, 0);
 
   fruits.forEach(([fx, fy, fz, ripeness, sc]) => {
     const mat =
@@ -1044,24 +1630,47 @@ function createTomatoPlantStation(
     fruit.castShadow = true;
     plant.add(fruit);
 
-    const calyx = new THREE.Mesh(calyxGeo, stemMat);
-    calyx.position.set(fx, fy + 0.048 * sc, fz);
-    plant.add(calyx);
+    // 5-pointed star botanical tomato calyx crown
+    for (let sIdx = 0; sIdx < 5; sIdx++) {
+      const sepal = new THREE.Mesh(sepalGeo, stemMat);
+      sepal.position.set(fx, fy + 0.046 * sc, fz);
+      sepal.rotation.y = (sIdx * Math.PI * 2) / 5;
+      sepal.scale.setScalar(sc);
+      plant.add(sepal);
+    }
   });
 
-  // Tiny yellow tomato blossoms near top canopy
+  // Realistic 5-petaled yellow tomato flowers (Solanum lycopersicum) near upper canopy
+  const antherMat = new THREE.MeshStandardMaterial({
+    color: 0xe09f1f,
+    roughness: 0.45,
+  });
+  const petalGeo = new THREE.ConeGeometry(0.009, 0.026, 4);
+  petalGeo.rotateZ(-Math.PI / 2.1);
+  petalGeo.translate(0.013, 0, 0);
+
   const blossomSpots: Array<[number, number, number]> = [
     [0.12, 1.18, 0.09],
     [-0.1, 1.26, -0.08],
     [0.08, 1.32, -0.06],
   ];
   blossomSpots.forEach(([bx, by, bz]) => {
-    const blossom = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.022, 0),
-      flowerMat
+    const flowerGroup = new THREE.Group();
+    flowerGroup.position.set(bx, by, bz);
+    flowerGroup.rotation.set(0.45, bx * 6, 0.25);
+    for (let pIdx = 0; pIdx < 5; pIdx++) {
+      const petal = new THREE.Mesh(petalGeo, flowerMat);
+      petal.rotation.y = (pIdx * Math.PI * 2) / 5;
+      flowerGroup.add(petal);
+    }
+    const antherCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.006, 0.018, 6),
+      antherMat
     );
-    blossom.position.set(bx, by, bz);
-    plant.add(blossom);
+    antherCone.position.y = -0.006;
+    antherCone.rotation.x = Math.PI;
+    flowerGroup.add(antherCone);
+    plant.add(flowerGroup);
   });
 
   const localLeafOffset = new THREE.Vector3(0.45, 0.98, 0);
@@ -1086,11 +1695,21 @@ export function buildGardenEnvironment(): GardenAssets {
   const mountains = createHighlandMountainRing();
   group.add(mountains);
 
-  // 2. Textured Highland Meadow Terrain + Greenhouse Gravel Pad
+  // 2. Textured Highland Meadow Terrain + Woven Greenhouse Weedmat Floor
   const meadowTex = createMeadowTexture();
   const soilTex = createSoilTexture();
   const gravelTex = createGravelTexture();
-  generatedTextures.push(meadowTex, soilTex, gravelTex);
+  const barkTex = createBarkTexture();
+  const canopyTex = createCanopyFoliageTexture();
+  const woodTex = createWoodGrainTexture();
+  generatedTextures.push(
+    meadowTex,
+    soilTex,
+    gravelTex,
+    barkTex,
+    canopyTex,
+    woodTex
+  );
 
   const meadowGround = new THREE.Mesh(
     new THREE.CircleGeometry(50, 64),
@@ -1103,12 +1722,12 @@ export function buildGardenEnvironment(): GardenAssets {
   meadowGround.receiveShadow = true;
   group.add(meadowGround);
 
-  // Compacted gravel floor inside greenhouse
+  // Woven polypropylene greenhouse groundsheet floor
   const greenhouseFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(9.0, 11.2),
     new THREE.MeshStandardMaterial({
       map: gravelTex,
-      roughness: 0.9,
+      roughness: 0.86,
     })
   );
   greenhouseFloor.rotation.x = -Math.PI / 2;
@@ -1116,28 +1735,59 @@ export function buildGardenEnvironment(): GardenAssets {
   greenhouseFloor.receiveShadow = true;
   group.add(greenhouseFloor);
 
-  // Surrounding outdoor farm rows, pine trees, wooden fence, water tower & harvest crates
-  buildSurroundingFarmWorld(group, soilTex);
+  // Surrounding outdoor farm rows, realistic highland trees, propagation benches & harvest crates
+  buildSurroundingFarmWorld(group, soilTex, barkTex, canopyTex, woodTex);
 
-  // 3. Central Timber & Stone Raised Tomato Bed with Drip Irrigation
+  // 3. Commercial Tomato Cultivation Bed + Cocopeat Grow-Bag Slabs + Fertigation System
   const bedFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x9c7b56,
-    roughness: 0.82,
+    map: woodTex,
+    bumpMap: woodTex,
+    bumpScale: 0.015,
+    color: 0x9b7954,
+    roughness: 0.8,
   });
   const bedCapMat = new THREE.MeshStandardMaterial({
-    color: 0xb89872,
-    roughness: 0.76,
+    map: woodTex,
+    color: 0xb79670,
+    roughness: 0.74,
+  });
+  const bracketMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x2c3531,
+    metalness: 0.65,
+    roughness: 0.35,
   });
   const soilMat = new THREE.MeshStandardMaterial({
     map: soilTex,
     bumpMap: soilTex,
-    bumpScale: 0.018,
+    bumpScale: 0.022,
     roughness: 0.95,
   });
   const pipeMat = new THREE.MeshStandardMaterial({
     color: 0x1e2622,
-    roughness: 0.38,
+    roughness: 0.34,
+    metalness: 0.28,
+  });
+  const pvcHeaderMat = new THREE.MeshStandardMaterial({
+    color: 0x7d8a8e,
+    roughness: 0.32,
     metalness: 0.25,
+  });
+  const valveRedMat = new THREE.MeshStandardMaterial({
+    color: 0xc93528,
+    roughness: 0.3,
+  });
+  const growSlabMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f3ee,
+    roughness: 0.36,
+    metalness: 0.05,
+  });
+  const rootCollarMat = new THREE.MeshStandardMaterial({
+    color: 0x222825,
+    roughness: 0.5,
+  });
+  const emitterBlueMat = new THREE.MeshStandardMaterial({
+    color: 0x2b7bbf,
+    roughness: 0.35,
   });
 
   const centerFrame = new THREE.Mesh(
@@ -1148,6 +1798,22 @@ export function buildGardenEnvironment(): GardenAssets {
   centerFrame.castShadow = true;
   centerFrame.receiveShadow = true;
   group.add(centerFrame);
+
+  // Galvanized steel corner reinforcement brackets on raised cultivation bed
+  const bedCorners: Array<[number, number]> = [
+    [-1.075, -3.125],
+    [1.075, -3.125],
+    [-1.075, 3.125],
+    [1.075, 3.125],
+  ];
+  bedCorners.forEach(([cx, cz]) => {
+    const cornerBrace = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.27, 0.08),
+      bracketMetalMat
+    );
+    cornerBrace.position.set(cx, 0.14, cz);
+    group.add(cornerBrace);
+  });
 
   // Timber rim lip around raised bed
   const rimLip = new THREE.Mesh(
@@ -1166,15 +1832,125 @@ export function buildGardenEnvironment(): GardenAssets {
   centerSoil.receiveShadow = true;
   group.add(centerSoil);
 
-  // Dual lateral drip irrigation lines running past both rows of tomato plants
-  [-0.58, 0.58].forEach((px) => {
+  // PVC Fertigation Manifold Header Pipe + Red Ball Valves at back end of bed (z = -2.92)
+  const headerPipe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.026, 0.026, 1.32, 10),
+    pvcHeaderMat
+  );
+  headerPipe.rotation.z = Math.PI / 2;
+  headerPipe.position.set(0, 0.33, -2.92);
+  group.add(headerPipe);
+
+  [-0.78, 0.78].forEach((px) => {
+    // Main PE lateral drip irrigation line running along outside of grow slabs
     const dripLine = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 5.85, 8),
+      new THREE.CylinderGeometry(0.015, 0.015, 5.82, 8),
       pipeMat
     );
     dripLine.rotation.x = Math.PI / 2;
-    dripLine.position.set(px, 0.31, 0);
+    dripLine.position.set(px, 0.318, 0);
     group.add(dripLine);
+
+    // Red fertigation shutoff valve connecting header to lateral line
+    const valveBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, 0.06, 8),
+      pvcHeaderMat
+    );
+    valveBody.rotation.x = Math.PI / 2;
+    valveBody.position.set(px, 0.33, -2.84);
+    group.add(valveBody);
+
+    const valveHandle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.075, 0.014, 0.022),
+      valveRedMat
+    );
+    valveHandle.position.set(px, 0.358, -2.84);
+    group.add(valveHandle);
+  });
+
+  // 6 White-UV Hydroponic Cocopeat Grow-Bag Slabs + Propagation Cubes + Micro-Dripper Spaghetti Stakes
+  const slabPlantCoords: Array<[number, number]> = [
+    [0.6, 2.05],
+    [0.6, 0.0],
+    [0.6, -2.05],
+    [-0.6, -2.05],
+    [-0.6, 0.0],
+    [-0.6, 2.05],
+  ];
+  slabPlantCoords.forEach(([sx, sz]) => {
+    // White UV-stabilized cocopeat slab pillow
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.068, 0.92),
+      growSlabMat
+    );
+    slab.position.set(sx, 0.322, sz);
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    group.add(slab);
+
+    // Propagation rockwool/cocopeat starter block collar around plant stem base
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.088, 0.096, 0.055, 12),
+      rootCollarMat
+    );
+    collar.position.set(sx, 0.365, sz);
+    group.add(collar);
+
+    const cocoCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.078, 0.078, 0.058, 12),
+      soilMat
+    );
+    cocoCore.position.set(sx, 0.367, sz);
+    group.add(cocoCore);
+
+    // Curved micro-dripper capillary tube from lateral PE pipe into root collar + blue emitter stake
+    const sideSign = sx >= 0 ? 1 : -1;
+    const tubeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sideSign * 0.78, 0.32, sz + 0.08),
+      new THREE.Vector3(sx + sideSign * 0.12, 0.42, sz + 0.06),
+      new THREE.Vector3(sx + sideSign * 0.05, 0.38, sz + 0.03),
+    ]);
+    const microTube = new THREE.Mesh(
+      new THREE.TubeGeometry(tubeCurve, 8, 0.004, 5, false),
+      pipeMat
+    );
+    group.add(microTube);
+
+    const emitterStake = new THREE.Mesh(
+      new THREE.ConeGeometry(0.011, 0.05, 6),
+      emitterBlueMat
+    );
+    emitterStake.rotation.x = Math.PI;
+    emitterStake.position.set(sx + sideSign * 0.05, 0.375, sz + 0.03);
+    group.add(emitterStake);
+  });
+
+  // Overhead High-Wire Greenhouse Crop Support System + White Roller-Hooks above both rows
+  const highWireMat = new THREE.MeshStandardMaterial({
+    color: 0xbac4c8,
+    metalness: 0.75,
+    roughness: 0.25,
+  });
+  const rollerHookMat = new THREE.MeshStandardMaterial({
+    color: 0xf5f6f2,
+    roughness: 0.35,
+  });
+  [-0.6, 0.6].forEach((wx) => {
+    const highWire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006, 0.006, 10.4, 6),
+      highWireMat
+    );
+    highWire.rotation.x = Math.PI / 2;
+    highWire.position.set(wx, 2.52, 0);
+    group.add(highWire);
+  });
+  slabPlantCoords.forEach(([sx, sz]) => {
+    const rollerSpool = new THREE.Mesh(
+      new THREE.BoxGeometry(0.035, 0.075, 0.095),
+      rollerHookMat
+    );
+    rollerSpool.position.set(sx + 0.008, 2.49, sz + 0.005);
+    group.add(rollerSpool);
   });
 
   // 4. Walking Loop & Natural Stone Pavers
@@ -1558,7 +2334,7 @@ export function buildGardenEnvironment(): GardenAssets {
   };
 
   const clampFarmerPosition = (pos: THREE.Vector3) => {
-    pos.x = THREE.MathUtils.clamp(pos.x, -3.55, 3.55);
+    pos.x = THREE.MathUtils.clamp(pos.x, -3.28, 3.28);
     pos.z = THREE.MathUtils.clamp(pos.z, -4.55, 4.55);
 
     const bedHalfW = 1.38;

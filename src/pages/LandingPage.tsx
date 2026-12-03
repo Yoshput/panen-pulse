@@ -25,6 +25,7 @@ import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { LandingEducationShowcase } from '@/components/education/LandingEducationShowcase';
 import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
+import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 
@@ -141,12 +142,13 @@ export function LandingPage() {
     };
     root.addEventListener('click', onAnchorClick);
 
-    const getInitialFrameMetrics = () => {
+    const getInitialClip = () => {
       const vw = document.documentElement.clientWidth;
-      const scale = vw >= 1024 ? 0.935 : vw >= 640 ? 0.945 : 0.95;
-      const y = vw >= 640 ? 30 : 28;
-      const radius = vw >= 640 ? 32 : 26;
-      return { scale, y, radius };
+      const pad = vw >= 1024 ? 32 : vw >= 640 ? 24 : 16;
+      const targetW = Math.min(vw, 1280) - pad * 2;
+      const side = Math.max(16, (vw - targetW) / 2);
+      const radius = vw >= 640 ? 32 : 24;
+      return `inset(84px ${side}px 24px ${side}px round ${radius}px)`;
     };
 
     let navHidden = false;
@@ -235,15 +237,9 @@ export function LandingPage() {
         heroContentRef.current &&
         threeLayerRef.current
       ) {
-        const init = getInitialFrameMetrics();
-        gsap.set(morphFrameRef.current, {
-          scale: init.scale,
-          y: init.y,
-          borderRadius: init.radius,
-          transformOrigin: '50% 66%',
-        });
+        gsap.set(morphFrameRef.current, { clipPath: getInitialClip() });
         gsap.set(heroImgRef.current, { scale: 1 });
-        gsap.set(threeLayerRef.current, { opacity: 0, scale: 1.02 });
+        gsap.set(threeLayerRef.current, { opacity: 0, scale: 1.03 });
 
         let prev3DActive = false;
         const set3DActiveSafe = (next: boolean) => {
@@ -357,17 +353,11 @@ export function LandingPage() {
 
         tl.fromTo(
           morphFrameRef.current,
+          { clipPath: () => getInitialClip() },
           {
-            scale: () => getInitialFrameMetrics().scale,
-            y: () => getInitialFrameMetrics().y,
-            borderRadius: () => getInitialFrameMetrics().radius,
-          },
-          {
-            scale: 1,
-            y: 0,
-            borderRadius: 0,
+            clipPath: 'inset(0px 0px 0px 0px round 0px)',
             duration: 0.42,
-            ease: 'power2.out',
+            ease: 'power2.inOut',
           },
           0
         );
@@ -376,9 +366,9 @@ export function LandingPage() {
           heroImgRef.current,
           { scale: 1 },
           {
-            scale: 1.18,
-            duration: 0.52,
-            ease: 'power1.inOut',
+            scale: 1.36,
+            duration: 0.54,
+            ease: 'power2.in',
           },
           0
         );
@@ -773,7 +763,7 @@ export function LandingPage() {
 
           <div
             ref={morphFrameRef}
-            className="relative z-10 h-full w-full overflow-hidden border border-white/60 bg-[#0B1711] shadow-[0_24px_64px_-16px_rgba(16,36,26,0.28)] will-change-transform"
+            className="relative z-10 h-full w-full overflow-hidden bg-[#0B1711] will-change-[clip-path]"
           >
             {/* Full-Screen 3D Tomato Farm Layer */}
             <div
@@ -800,20 +790,20 @@ export function LandingPage() {
             >
               <img
                 ref={heroImgRef}
-                src="/images/tomato-greenhouse.webp"
-                alt="Tanaman tomat sehat di dalam rumah kaca"
+                src="/images/tomato-greenhouse-hd.jpg"
+                alt="Tanaman tomat sehat di dalam rumah kaca modern"
                 fetchPriority="high"
-                decoding="async"
-                className="pointer-events-none absolute inset-0 h-full w-full origin-[50%_52%] object-cover object-center will-change-transform"
+                decoding="sync"
+                className="pointer-events-none absolute inset-0 h-full w-full origin-[50%_52%] object-cover object-center"
               />
-              {/* Clean luminous bottom-left protective vignette keeping upper/right HD glasshouse crystal clear */}
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(8,22,14,0.84)_0%,rgba(8,22,14,0.36)_46%,transparent_80%)]" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08150E]/72 via-transparent to-transparent" />
+              {/* Crisp localized bottom-left text shadow keeping the rest of the 2.4K Ultra-HD glasshouse crystal clear */}
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_68%_62%_at_14%_92%,rgba(6,16,11,0.78)_0%,rgba(6,16,11,0.34)_48%,transparent_78%)]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06100B]/68 via-transparent to-transparent" />
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-4 pb-6 sm:px-6 lg:px-8">
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-4 sm:px-6 lg:px-8">
                 <div
                   ref={heroContentRef}
-                  className="flex flex-col gap-6 px-4 pb-5 sm:px-10 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:px-14 lg:pb-12 will-change-[opacity,transform]"
+                  className="flex flex-col gap-6 px-7 pb-[52px] sm:px-12 sm:pb-[72px] lg:flex-row lg:items-end lg:justify-between lg:px-14 lg:pb-[80px] will-change-[opacity,transform]"
                 >
                   <div className="max-w-2xl">
                     <h1
@@ -1128,7 +1118,7 @@ export function LandingPage() {
                 6 Kondisi Daun Tomat yang Didukung
               </h2>
               <p className="mt-2.5 text-base text-[#5E6D64]">
-                Arahkan kursor atau ketuk kartu untuk melihat ringkasan gejala tiap kelas.
+                Klik kartu untuk melihat ringkasan gejala tiap kelas.
               </p>
             </div>
             <Link to="/diseases">
@@ -1143,7 +1133,7 @@ export function LandingPage() {
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TOMATO_DISEASE_CLASSES.map((cls) => {
               const guide = DISEASE_GUIDES[cls];
               const isOpen = activeDisease === cls;
@@ -1159,14 +1149,22 @@ export function LandingPage() {
                   key={cls}
                   data-disease-card
                   interactive
-                  onMouseEnter={() => setActiveDisease(cls)}
-                  onMouseLeave={() =>
-                    setActiveDisease((cur) => (cur === cls ? null : cur))
-                  }
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isOpen}
                   onClick={() =>
                     setActiveDisease((cur) => (cur === cls ? null : cls))
                   }
-                  className="flex flex-col justify-between rounded-[24px] p-5 sm:p-6 cursor-pointer select-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveDisease((cur) => (cur === cls ? null : cls));
+                    }
+                  }}
+                  className={cn(
+                    'flex flex-col justify-between rounded-[24px] p-5 sm:p-6 cursor-pointer select-none',
+                    isOpen && 'border-[#174C38]/35 ring-1 ring-[#174C38]/12'
+                  )}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">

@@ -162,27 +162,28 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
   return (
     <LayoutGroup id="panenpulse-shell-nav">
       <div className="min-h-screen w-full overflow-x-clip bg-[#F3F4F1] text-[#18231D]">
-        {/* Desktop iOS-style Slim Icon Rail */}
+        {/* Desktop iOS-style Slim / Expandable Sidebar */}
         <aside
           className={cn(
             'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col border-r border-[#E6E8E3] bg-[#F8F9F7] transition-all duration-200 ease-out',
-            expanded ? 'lg:w-[228px]' : 'lg:w-[76px]'
+            expanded ? 'lg:w-[272px]' : 'lg:w-[76px]'
           )}
         >
           <div
             className={cn(
-              'flex h-16 items-center px-4',
-              expanded ? 'justify-between' : 'justify-center'
+              'flex h-[68px] items-center border-b border-[#E6E8E3]/70 px-4',
+              expanded ? 'justify-between gap-3' : 'justify-center'
             )}
           >
-            <BrandLogo to="/" compact={!expanded} />
+            <BrandLogo to="/" compact={!expanded} className="min-w-0" />
             {expanded && (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={handleToggleExpand}
-                aria-label="Perkecil navigasi"
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#18231D] transition-colors cursor-pointer"
+                title="Ciutkan navigasi"
+                aria-label="Ciutkan navigasi"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E2E6DE] bg-white text-[#5E6862] shadow-2xs hover:border-[#174C38]/30 hover:bg-[#EAF4EE] hover:text-[#174C38] transition-colors cursor-pointer"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </motion.button>
@@ -399,7 +400,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
         <div
           className={cn(
             'min-w-0 w-full transition-all duration-200 ease-out',
-            expanded ? 'lg:pl-[228px]' : 'lg:pl-[76px]'
+            expanded ? 'lg:pl-[272px]' : 'lg:pl-[76px]'
           )}
         >
           <main className="mx-auto w-full min-w-0 max-w-[1440px] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">

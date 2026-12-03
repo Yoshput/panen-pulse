@@ -51,6 +51,11 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
 }
 
 /* Custom Branded Scrollbar (Right-edge viewport & scrollable panels) */

@@ -31,7 +31,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,png,svg,webp,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webp,woff2}'],
         runtimeCaching: [
           {
             urlPattern: /\/models\/.*\.(onnx|json)$/i,

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -16,10 +16,15 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const { user, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setShowPassword(false);
+  }, [mode]);
 
   useEffect(() => {
     if (!isLoading && user && mode !== 'forgot') {
@@ -157,18 +162,54 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             />
 
             {mode !== 'forgot' && (
-              <Input
-                label="Kata Sandi"
-                type="password"
-                required
-                minLength={6}
-                autoComplete={
-                  mode === 'login' ? 'current-password' : 'new-password'
-                }
-                placeholder="Minimal 6 karakter"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div>
+                <Input
+                  label="Kata Sandi"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete={
+                    mode === 'login' ? 'current-password' : 'new-password'
+                  }
+                  placeholder="Minimal 6 karakter"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword
+                          ? 'Sembunyikan kata sandi'
+                          : 'Tampilkan kata sandi'
+                      }
+                      title={
+                        showPassword
+                          ? 'Sembunyikan kata sandi'
+                          : 'Tampilkan kata sandi'
+                      }
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#718078] hover:bg-[#EFF1EC] hover:text-[#18231D] transition-colors cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  }
+                />
+
+                {mode === 'login' && (
+                  <div className="mt-2 flex justify-end">
+                    <Link
+                      to="/forgot-password"
+                      className="text-xs font-medium text-[#174C38] hover:underline"
+                    >
+                      Lupa kata sandi?
+                    </Link>
+                  </div>
+                )}
+              </div>
             )}
 
             <Button
@@ -187,23 +228,15 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
           <div className="mt-6 flex flex-col gap-2 border-t border-[#E3E7DF] pt-4 text-center text-xs text-[#718078]">
             {mode === 'login' && (
-              <>
+              <p>
+                Belum punya akun?{' '}
                 <Link
-                  to="/forgot-password"
-                  className="font-medium text-[#174C38] hover:underline"
+                  to="/register"
+                  className="font-semibold text-[#174C38] hover:underline"
                 >
-                  Lupa kata sandi?
+                  Daftar di sini
                 </Link>
-                <p>
-                  Belum punya akun?{' '}
-                  <Link
-                    to="/register"
-                    className="font-semibold text-[#174C38] hover:underline"
-                  >
-                    Daftar di sini
-                  </Link>
-                </p>
-              </>
+              </p>
             )}
             {mode === 'register' && (
               <p>
