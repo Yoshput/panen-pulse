@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
@@ -102,8 +100,6 @@ const PRIMARY_NAV: NavItem[] = [
     mobileAccent: 'text-[#DC2626]',
   },
 ];
-
-const AppChromeContext = createContext(false);
 
 const SPRING_SLIDE = {
   type: 'spring' as const,
@@ -364,12 +360,12 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
         </aside>
 
         {/* Mobile Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E6E8E3] bg-[#F8F9F7]/95 px-4 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/80 bg-white/84 px-4 shadow-[0_4px_20px_rgba(16,36,26,0.06)] backdrop-blur-xl lg:hidden">
           <BrandLogo to="/" />
           {!user ? (
             <Link
               to="/login"
-              className="rounded-full bg-[#F1F3EE] border border-[#E6E8E3] px-3.5 py-1.5 text-xs font-semibold text-[#5E6862] active:bg-[#174C38] active:text-white transition-colors"
+              className="rounded-full border border-[#D5DDD2] bg-[#F5F7F3] px-4 py-1.5 text-xs font-semibold text-[#18231D] shadow-xs active:bg-[#174C38] active:text-white transition-colors"
             >
               Masuk
             </Link>
@@ -377,10 +373,10 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             <Link
               to="/settings"
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                'flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
                 isSettingsActive
-                  ? 'bg-[#E7F6F5] text-[#0D9488]'
-                  : 'bg-[#EFF1EC] text-[#7C867F]'
+                  ? 'border-[#14B8A6]/40 bg-[#E7F6F5] text-[#0D9488]'
+                  : 'border-[#D5DDD2] bg-[#F5F7F3] text-[#18231D]'
               )}
               aria-label="Pengaturan Akun"
             >
@@ -396,30 +392,32 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             expanded ? 'lg:pl-[228px]' : 'lg:pl-[76px]'
           )}
         >
-          <main className="mx-auto max-w-[1440px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
+          <main className="mx-auto max-w-[1440px] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
             {children}
           </main>
         </div>
 
-        {/* Mobile Dedicated iOS Dock Navigation — Neutral Grey Until Active/Clicked */}
+        {/* Mobile Dedicated Liquid-Glass Dock Navigation */}
         <nav
           aria-label="Navigasi Mobile"
-          className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[#E6E8E3] bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-3 bottom-2.5 z-40 flex items-center justify-around rounded-[24px] border border-white/85 bg-white/86 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_34px_rgba(16,36,26,0.14)] backdrop-blur-xl lg:hidden"
         >
           {[
             {
               to: '/dashboard',
               label: 'Beranda',
               icon: LayoutGrid,
-              activeBg: 'bg-[#EAF4EE]',
+              activeBg: 'bg-[#E6F7EE] border border-[#1D9A5C]/25',
               activeText: 'text-[#174C38]',
+              restIcon: 'text-[#1D9A5C]',
             },
             {
               to: '/weather',
               label: 'Cuaca',
               icon: CloudSun,
-              activeBg: 'bg-[#EBF4FD]',
-              activeText: 'text-[#2563EB]',
+              activeBg: 'bg-[#EBF4FD] border border-[#2563EB]/25',
+              activeText: 'text-[#1D4ED8]',
+              restIcon: 'text-[#2563EB]',
             },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -429,18 +427,24 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 key={tab.to}
                 to={tab.to}
                 className={cn(
-                  'relative flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors duration-200',
-                  active ? tab.activeText : 'text-[#7C867F]'
+                  'relative flex min-h-[46px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200',
+                  active ? tab.activeText : 'text-[#4B5951]'
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="mobile-dock-active-pill"
                     transition={SPRING_SLIDE}
-                    className={cn('absolute inset-0 rounded-xl', tab.activeBg)}
+                    className={cn('absolute inset-0 rounded-2xl', tab.activeBg)}
                   />
                 )}
-                <Icon className="relative z-10 h-5 w-5" />
+                <Icon
+                  strokeWidth={2.1}
+                  className={cn(
+                    'relative z-10 h-5 w-5 transition-transform duration-200',
+                    active ? 'scale-105' : tab.restIcon
+                  )}
+                />
                 <span className="relative z-10">{tab.label}</span>
               </Link>
             );
@@ -450,32 +454,38 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             to="/diagnosis"
             aria-label="AI Diagnosis"
             className={cn(
-              'relative flex -mt-4 h-12 w-12 items-center justify-center rounded-2xl transition-all duration-200 active:scale-95',
-              isDiagnosisActive
-                ? 'bg-[#174C38] text-[#B8E986] shadow-[0_6px_16px_rgba(23,76,56,0.3)] scale-105'
-                : 'bg-[#EAECE7] text-[#6B756E] shadow-xs hover:bg-[#DFE3DC]'
+              'relative flex -mt-5 h-13 w-13 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-[#1FA363] to-[#174C38] text-white shadow-[0_10px_24px_rgba(23,76,56,0.38)] transition-all duration-200 active:scale-95',
+              isDiagnosisActive && 'ring-3 ring-[#B8E986] scale-105'
             )}
           >
-            <ScanLine className="h-5 w-5" />
+            <ScanLine strokeWidth={2.2} className="h-5.5 w-5.5 text-[#E5FFCA]" />
           </Link>
 
           <Link
             to="/history"
             className={cn(
-              'relative flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors duration-200',
+              'relative flex min-h-[46px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200',
               isRouteMatch(pathname, '/history') && !mobileMenuOpen
-                ? 'text-[#4F46E5]'
-                : 'text-[#7C867F]'
+                ? 'text-[#4338CA]'
+                : 'text-[#4B5951]'
             )}
           >
             {isRouteMatch(pathname, '/history') && !mobileMenuOpen && (
               <motion.span
                 layoutId="mobile-dock-active-pill"
                 transition={SPRING_SLIDE}
-                className="absolute inset-0 rounded-xl bg-[#EEF0FD]"
+                className="absolute inset-0 rounded-2xl border border-[#4F46E5]/25 bg-[#EEF0FD]"
               />
             )}
-            <History className="relative z-10 h-5 w-5" />
+            <History
+              strokeWidth={2.1}
+              className={cn(
+                'relative z-10 h-5 w-5 transition-transform duration-200',
+                isRouteMatch(pathname, '/history') && !mobileMenuOpen
+                  ? 'scale-105 text-[#4338CA]'
+                  : 'text-[#4F46E5]'
+              )}
+            />
             <span className="relative z-10">Riwayat</span>
           </Link>
 
@@ -483,18 +493,24 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             className={cn(
-              'relative flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors duration-200 cursor-pointer',
-              mobileMenuOpen ? 'text-[#D97706]' : 'text-[#7C867F]'
+              'relative flex min-h-[46px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 cursor-pointer',
+              mobileMenuOpen ? 'text-[#B45309]' : 'text-[#4B5951]'
             )}
           >
             {mobileMenuOpen && (
               <motion.span
                 layoutId="mobile-dock-active-pill"
                 transition={SPRING_SLIDE}
-                className="absolute inset-0 rounded-xl bg-[#FEF5E6]"
+                className="absolute inset-0 rounded-2xl border border-[#D97706]/25 bg-[#FEF5E6]"
               />
             )}
-            <MoreHorizontal className="relative z-10 h-5 w-5" />
+            <MoreHorizontal
+              strokeWidth={2.1}
+              className={cn(
+                'relative z-10 h-5 w-5 transition-transform duration-200',
+                mobileMenuOpen ? 'scale-105 text-[#B45309]' : 'text-[#D97706]'
+              )}
+            />
             <span className="relative z-10">Lainnya</span>
           </button>
         </nav>
@@ -592,11 +608,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 }
 
 export function PersistentAppChrome({ children }: { children: ReactNode }) {
-  return (
-    <AppChromeContext.Provider value={true}>
-      <SidebarChromeFrame>{children}</SidebarChromeFrame>
-    </AppChromeContext.Provider>
-  );
+  return <SidebarChromeFrame>{children}</SidebarChromeFrame>;
 }
 
 export function AppShell({
@@ -610,9 +622,7 @@ export function AppShell({
   headerRight?: ReactNode;
   children: ReactNode;
 }) {
-  const insideChrome = useContext(AppChromeContext);
-
-  const pageContent = (
+  return (
     <>
       <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -635,10 +645,4 @@ export function AppShell({
       {children}
     </>
   );
-
-  if (insideChrome) {
-    return pageContent;
-  }
-
-  return <SidebarChromeFrame>{pageContent}</SidebarChromeFrame>;
 }
