@@ -17,8 +17,8 @@ import {
   Settings,
   LogOut,
   User,
-  PanelLeftOpen,
-  PanelLeftClose,
+  ChevronLeft,
+  ChevronRight,
   MoreHorizontal,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
@@ -166,28 +166,32 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
         <aside
           className={cn(
             'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col border-r border-[#E6E8E3] bg-[#F8F9F7] transition-all duration-200 ease-out',
-            expanded ? 'lg:w-[272px]' : 'lg:w-[76px]'
+            expanded ? 'lg:w-[260px]' : 'lg:w-[76px]'
           )}
         >
+          {/* Edge-mounted Circular Collapse / Expand Button (attached on right sidebar border) */}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.9 }}
+            onClick={handleToggleExpand}
+            title={expanded ? 'Ciutkan navigasi' : 'Perluas navigasi'}
+            aria-label={expanded ? 'Ciutkan navigasi' : 'Perluas navigasi'}
+            className="absolute -right-3.5 top-5 z-40 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#F3F4F1] bg-[#174C38] text-white shadow-[0_4px_12px_rgba(23,76,56,0.28)] hover:bg-[#103B2D] transition-colors cursor-pointer"
+          >
+            {expanded ? (
+              <ChevronLeft className="h-3.5 w-3.5 stroke-[2.5]" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 stroke-[2.5]" />
+            )}
+          </motion.button>
+
           <div
             className={cn(
               'flex h-[68px] items-center border-b border-[#E6E8E3]/70 px-4',
-              expanded ? 'justify-between gap-3' : 'justify-center'
+              expanded ? 'justify-start' : 'justify-center'
             )}
           >
             <BrandLogo to="/" compact={!expanded} className="min-w-0" />
-            {expanded && (
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.92 }}
-                onClick={handleToggleExpand}
-                title="Ciutkan navigasi"
-                aria-label="Ciutkan navigasi"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E2E6DE] bg-white text-[#5E6862] shadow-2xs hover:border-[#174C38]/30 hover:bg-[#EAF4EE] hover:text-[#174C38] transition-colors cursor-pointer"
-              >
-                <PanelLeftClose className="h-4 w-4" />
-              </motion.button>
-            )}
           </div>
 
           <nav
@@ -249,24 +253,6 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           {/* Bottom Sidebar Controls — Pure Grey at Rest, Colored + Animated When Clicked/Active */}
           <div className="border-t border-[#E6E8E3] px-3 py-3 space-y-1.5">
-            {!expanded && (
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.92 }}
-                onClick={handleToggleExpand}
-                title="Perluas navigasi"
-                aria-label="Perluas navigasi"
-                className={cn(
-                  'mx-auto flex h-10 w-10 items-center justify-center rounded-[13px] transition-colors duration-200 cursor-pointer',
-                  pressedBottomBtn === 'expand'
-                    ? 'bg-[#174C38] text-[#B8E986] shadow-[0_4px_10px_rgba(23,76,56,0.22)]'
-                    : 'text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#3C4640]'
-                )}
-              >
-                <PanelLeftOpen className="h-[18px] w-[18px]" />
-              </motion.button>
-            )}
-
             <Link
               to="/settings"
               title="Pengaturan"
@@ -400,7 +386,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
         <div
           className={cn(
             'min-w-0 w-full transition-all duration-200 ease-out',
-            expanded ? 'lg:pl-[272px]' : 'lg:pl-[76px]'
+            expanded ? 'lg:pl-[260px]' : 'lg:pl-[76px]'
           )}
         >
           <main className="mx-auto w-full min-w-0 max-w-[1440px] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">

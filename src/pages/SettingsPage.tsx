@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ShieldCheck, Cpu, Save } from 'lucide-react';
+import { Cpu, Save } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -85,16 +85,10 @@ export function SettingsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader
-            title="Profil & Akun Supabase"
-            description="Autentikasi dan penyimpanan data privat menggunakan Row Level Security."
+            title="Informasi Akun"
+            description="Kelola profil pengguna, lokasi kebun default, dan detail akun Anda."
           />
           <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <span className="text-xs text-[#718078]">Koneksi Supabase</span>
-              <Badge tone={isConfigured ? 'healthy' : 'warning'}>
-                {isConfigured ? 'Terkonfigurasi' : 'Belum Dikonfigurasi'}
-              </Badge>
-            </div>
             <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
               <span className="text-xs text-[#718078]">Pengguna Saat Ini</span>
               <span className="text-xs font-semibold text-[#18231D]">
@@ -140,15 +134,6 @@ export function SettingsPage() {
                 </div>
               </form>
             )}
-
-            <div className="rounded-2xl border border-[#E6E8E3] p-4 text-xs text-[#718078] leading-relaxed flex gap-2.5">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#269B68] mt-0.5" />
-              <span>
-                Seluruh gambar daun di bucket <code>leaf-images</code> dan
-                catatan diagnosis bersifat privat per akun melalui kebijakan RLS
-                Supabase.
-              </span>
-            </div>
           </div>
         </Card>
 

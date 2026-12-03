@@ -45,12 +45,6 @@ export function PublicNavbar({ className }: { className?: string }) {
             >
               Cuaca
             </Link>
-            <Link
-              to="/dashboard"
-              className="hover:text-[#18231D] transition-colors"
-            >
-              Dashboard
-            </Link>
           </nav>
 
           <div className="flex items-center gap-2">
