@@ -186,16 +186,34 @@ export function SettingsPage() {
               </Badge>
             </div>
             {(activeModel || localMetadata?.evaluationSummary) && (
-              <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-                <span className="text-[#718078]">Evaluasi Terukur</span>
-                <span className="font-semibold text-[#18231D] tabular-nums">
-                  {activeModel?.testAccuracy != null
-                    ? `Acc ${formatConfidencePercent(activeModel.testAccuracy)}${activeModel.macroF1 != null ? ` · F1 ${formatConfidencePercent(activeModel.macroF1)}` : ''}`
-                    : localMetadata?.evaluationSummary?.testAccuracy != null
-                      ? `Acc ${formatConfidencePercent(localMetadata.evaluationSummary.testAccuracy)}`
-                      : 'Belum ada laporan evaluasi'}
-                </span>
-              </div>
+              <>
+                <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
+                  <span className="text-[#718078]">Evaluasi Terukur (Test Split)</span>
+                  <span className="font-semibold text-[#18231D] tabular-nums">
+                    {activeModel?.testAccuracy != null
+                      ? `Acc ${formatConfidencePercent(activeModel.testAccuracy)}${activeModel.macroF1 != null ? ` · Macro-F1 ${formatConfidencePercent(activeModel.macroF1)}` : ''}`
+                      : localMetadata?.evaluationSummary?.testAccuracy != null
+                        ? `Acc ${formatConfidencePercent(localMetadata.evaluationSummary.testAccuracy)}${localMetadata.evaluationSummary.macroF1 != null ? ` · Macro-F1 ${formatConfidencePercent(localMetadata.evaluationSummary.macroF1)}` : ''}`
+                        : 'Belum ada laporan evaluasi'}
+                  </span>
+                </div>
+                {localMetadata?.evaluationSummary?.modelSizeMb != null && (
+                  <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
+                    <span className="text-[#718078]">Ukuran Berkas ONNX</span>
+                    <span className="font-semibold text-[#18231D] tabular-nums">
+                      {localMetadata.evaluationSummary.modelSizeMb} MB
+                    </span>
+                  </div>
+                )}
+                {localMetadata?.trainedOn && (
+                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F7F4] px-4 py-3">
+                    <span className="text-[#718078] shrink-0">Sumber Dataset</span>
+                    <span className="font-semibold text-[#18231D] text-right truncate">
+                      {localMetadata.trainedOn}
+                    </span>
+                  </div>
+                )}
+              </>
             )}
             <div className="rounded-2xl bg-[#F6F7F4] px-4 py-3">
               <p className="text-[#718078] mb-2">6 Kelas Target:</p>

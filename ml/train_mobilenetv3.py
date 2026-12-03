@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -146,9 +148,10 @@ def main() -> None:
     val_ds = RemappedSubset(Subset(base_eval, val_idx), idx_map)
     test_ds = RemappedSubset(Subset(base_eval, test_idx), idx_map)
 
-    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=2)
-    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=2)
-    test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=2)
+    workers = 0 if os.name == "nt" else 2
+    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=workers)
+    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=workers)
+    test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=workers)
 
     model = build_model(len(CLASSES)).to(device)
     criterion = nn.CrossEntropyLoss()
@@ -173,7 +176,8 @@ def main() -> None:
         train_loss = running_loss / max(1, len(train_ds))
         print(
             f"Epoch {epoch:02d}/{args.epochs} | Train Loss: {train_loss:.4f} | "
-            f"Val Acc: {val_acc:.4f} | Val Macro-F1: {val_f1:.4f}"
+            f"Val Acc: {val_acc:.4f} | Val Macro-F1: {val_f1:.4f}",
+            flush=True,
         )
 
         if val_f1 > best_val_f1:
@@ -182,6 +186,22 @@ def main() -> None:
 
     model.load_state_dict(torch.load(best_ckpt, map_location=device))
     test_acc, test_f1, test_report, test_cm = evaluate_model(model, test_loader, device)
+
+    # Export 1 strictly unseen held-out test sample per class for interactive localhost verification
+    samples_dir = Path("public/samples")
+    samples_dir.mkdir(parents=True, exist_ok=True)
+    exported_classes = set()
+    for sample_idx in test_idx:
+        src_path_str, orig_label = base_eval.samples[sample_idx]
+        mapped_cls_idx = idx_map[orig_label]
+        cls_name = CLASSES[mapped_cls_idx]
+        if cls_name in exported_classes:
+            continue
+        exported_classes.add(cls_name)
+        slug = cls_name.lower().replace(" ", "-")
+        shutil.copy2(src_path_str, samples_dir / f"{slug}.jpg")
+        if len(exported_classes) == len(CLASSES):
+            break
 
     eval_report = {
         "architecture": "MobileNetV3Small",

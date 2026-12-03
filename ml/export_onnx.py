@@ -21,6 +21,11 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--eval-report", type=Path, default=None)
     parser.add_argument("--model-version", type=str, default="v1.0.0")
+    parser.add_argument(
+        "--trained-on",
+        type=str,
+        default="Project-AgML/tomato_leaf_disease (6-Class Stratified Subset)",
+    )
     parser.add_argument("--out-dir", type=Path, default=Path("public/models"))
     args = parser.parse_args()
 
@@ -42,6 +47,7 @@ def main() -> None:
         input_names=["input"],
         output_names=["logits"],
         dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
+        dynamo=False,
     )
 
     onnx_model = onnx.load(str(onnx_path))
@@ -72,6 +78,7 @@ def main() -> None:
         "classes": CLASSES,
         "normalization": {"mean": IMAGENET_MEAN, "std": IMAGENET_STD},
         "confidenceThreshold": 0.60,
+        "trainedOn": args.trained_on,
         "evaluationSummary": eval_summary,
     }
 

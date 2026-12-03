@@ -17,7 +17,9 @@ import {
   Save,
   CloudSun,
   ArrowUpRight,
+  Sparkles,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -44,6 +46,15 @@ import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+const HELD_OUT_SAMPLES = [
+  { label: 'Healthy', title: 'Daun Sehat', src: '/samples/healthy.jpg' },
+  { label: 'Early Blight', title: 'Bercak Kering', src: '/samples/early-blight.jpg' },
+  { label: 'Late Blight', title: 'Hawar Daun', src: '/samples/late-blight.jpg' },
+  { label: 'Bacterial Spot', title: 'Bercak Bakteri', src: '/samples/bacterial-spot.jpg' },
+  { label: 'Leaf Mold', title: 'Jamur Daun', src: '/samples/leaf-mold.jpg' },
+  { label: 'Target Spot', title: 'Bercak Target', src: '/samples/target-spot.jpg' },
+] as const;
 
 export function DiagnosisPage() {
   const { user, isConfigured } = useAuth();
@@ -183,8 +194,9 @@ export function DiagnosisPage() {
     if (file) handleSelectedFile(file);
   };
 
-  const handleAnalyze = async () => {
-    if (!previewUrl || modelState.status !== 'ready') return;
+  const handleAnalyze = async (sourceUrl?: string) => {
+    const targetUrl = sourceUrl ?? previewUrl;
+    if (!targetUrl || modelState.status !== 'ready') return;
 
     setIsRunningInference(true);
     setInferenceError(null);
@@ -194,7 +206,7 @@ export function DiagnosisPage() {
 
     try {
       const img = new Image();
-      img.src = previewUrl;
+      img.src = targetUrl;
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = () => reject(new Error('Gagal memuat pratinjau gambar.'));
@@ -210,6 +222,43 @@ export function DiagnosisPage() {
       );
     } finally {
       setIsRunningInference(false);
+    }
+  };
+
+  const handleQuickSampleTest = async (sample: (typeof HELD_OUT_SAMPLES)[number]) => {
+    if (modelState.status !== 'ready') return;
+    setFileError(null);
+    setInferenceError(null);
+    setSaveMessage(null);
+    setSaveError(null);
+    setResult(null);
+
+    try {
+      const res = await fetch(sample.src);
+      if (!res.ok) throw new Error('Sampel daun uji tidak ditemukan.');
+      const blob = await res.blob();
+      const file = new File([blob], `${sample.src.split('/').pop() ?? 'sample.jpg'}`, {
+        type: 'image/jpeg',
+      });
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = objectUrl;
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Gagal membaca gambar sampel.'));
+      });
+      const qc = checkImageQuality(img);
+      setQualityWarnings(qc.warnings);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(objectUrl);
+      setSelectedFile(file);
+      setImageDimensions({ width: qc.width, height: qc.height });
+
+      await handleAnalyze(objectUrl);
+    } catch (err) {
+      setFileError(
+        err instanceof Error ? err.message : 'Gagal memuat sampel uji.'
+      );
     }
   };
 
@@ -367,12 +416,21 @@ export function DiagnosisPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]">
+              <div className="relative overflow-hidden rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4]">
                 <img
                   src={previewUrl}
                   alt="Pratinjau daun tomat"
                   className="max-h-80 w-full object-contain"
                 />
+                {isRunningInference && (
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ top: '0%' }}
+                    animate={{ top: ['6%', '88%', '6%'] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-[#B8E986] to-transparent shadow-[0_0_16px_3px_rgba(184,233,134,0.85)]"
+                  />
+                )}
               </div>
 
               <div className="flex items-center justify-between text-xs text-[#718078]">
@@ -400,7 +458,7 @@ export function DiagnosisPage() {
               <Button
                 size="lg"
                 className="w-full rounded-full"
-                onClick={handleAnalyze}
+                onClick={() => handleAnalyze()}
                 isLoading={isRunningInference}
                 disabled={modelState.status !== 'ready'}
                 leftIcon={<Cpu className="h-4 w-4" />}
@@ -409,6 +467,40 @@ export function DiagnosisPage() {
                   ? 'Analisis Daun Sekarang'
                   : 'Menunggu Model AI Tersedia'}
               </Button>
+            </div>
+          )}
+
+          {modelState.status === 'ready' && (
+            <div className="mt-5 border-t border-[#E6E8E3] pt-4">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18231D]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#1D9A5C]" />
+                  Uji Cepat Sampel Daun (Held-Out Test Split)
+                </span>
+                <span className="text-[11px] text-[#718078]">
+                  Klik untuk inferensi ONNX real-time
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {HELD_OUT_SAMPLES.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    disabled={isRunningInference}
+                    onClick={() => handleQuickSampleTest(sample)}
+                    className="group flex flex-col items-center rounded-xl border border-[#E6E8E3] bg-[#F6F7F4] p-1.5 text-center transition-all hover:border-[#1D9A5C] hover:bg-white disabled:opacity-50 cursor-pointer"
+                  >
+                    <img
+                      src={sample.src}
+                      alt={sample.title}
+                      className="h-11 w-full rounded-lg object-cover transition-transform duration-200 group-hover:scale-105"
+                    />
+                    <span className="mt-1 truncate w-full text-[10px] font-medium text-[#18231D]">
+                      {sample.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -445,7 +537,13 @@ export function DiagnosisPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-5">
+            <motion.div
+              key={result.timestamp}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+              className="space-y-5"
+            >
               <div className="rounded-2xl bg-[#F6F7F4] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -511,11 +609,13 @@ export function DiagnosisPage() {
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFF1EC]">
-                        <div
-                          className="h-full rounded-full bg-[#1D9A5C] transition-all duration-300"
-                          style={{
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{
                             width: `${Math.round(item.probability * 100)}%`,
                           }}
+                          transition={{ duration: 0.55, ease: 'easeOut' }}
+                          className="h-full rounded-full bg-[#1D9A5C]"
                         />
                       </div>
                     </div>
@@ -627,7 +727,7 @@ export function DiagnosisPage() {
                 pasti. Konsultasikan dengan penyuluh pertanian atau ahli tanaman
                 untuk memastikan kondisi tanaman.
               </Alert>
-            </div>
+            </motion.div>
           )}
         </Card>
       </div>
