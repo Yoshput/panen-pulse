@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -74,16 +74,27 @@ function AppRoutes() {
       location.pathname.startsWith(`${prefix}/`)
   );
 
+  useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.pathname, location.hash]);
+
   if (!isChromeRoute) {
+    const isLanding = location.pathname === '/';
     return (
       <Suspense fallback={<RouteFallback />}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            initial={isLanding ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            animate={isLanding ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={isLanding ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={
+              isLanding
+                ? { duration: 0.18, ease: 'easeOut' }
+                : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+            }
           >
             <Routes location={location}>
               <Route path="/" element={<LandingPage />} />

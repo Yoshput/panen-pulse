@@ -147,11 +147,11 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
     setExpanded((prev) => !prev);
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = () => {
     triggerBottomFlash('auth');
     setMobileMenuOpen(false);
-    await signOut();
-    navigate('/');
+    navigate('/', { replace: true });
+    void signOut();
   };
 
   const isSettingsActive = isRouteMatch(pathname, '/settings');

@@ -314,18 +314,6 @@ export function DiagnosisPage() {
     <AppShell
       title="AI Diagnosis Daun Tomat"
       subtitle="Skrining visual daun tomat langsung di browser menggunakan MobileNetV3Small (ONNX)."
-      headerRight={
-        <div className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D]">
-          <Cpu className="h-3.5 w-3.5 text-[#174C38]" />
-          <span>
-            {modelState.status === 'ready'
-              ? `Model Siap (${modelState.backend.toUpperCase()})`
-              : modelState.status === 'loading'
-                ? 'Memeriksa Model...'
-                : 'AI Model Not Available'}
-          </span>
-        </div>
-      }
     >
       {modelState.status === 'unavailable' && (
         <Alert tone="warning" title="AI Model Not Available" className="mb-5">

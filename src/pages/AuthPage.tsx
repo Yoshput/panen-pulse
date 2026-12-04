@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -40,6 +40,18 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     }
   }, [user, isLoading, mode, navigate]);
 
+  const passwordChecks = [
+    { id: 'length', label: 'Minimal 8 karakter', met: password.length >= 8 },
+    {
+      id: 'case',
+      label: 'Huruf Besar & Kecil',
+      met: /[A-Z]/.test(password) && /[a-z]/.test(password),
+    },
+    { id: 'number', label: 'Angka', met: /\d/.test(password) },
+    { id: 'symbol', label: 'Simbol (@, #, !)', met: /[^A-Za-z0-9]/.test(password) },
+  ];
+  const isRegisterPasswordValid = passwordChecks.every((item) => item.met);
+
   const title =
     mode === 'login'
       ? 'Masuk ke PANENPULSE'
@@ -69,11 +81,18 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       nextErrors.email = 'Format email belum valid.';
     }
 
-    if (mode !== 'forgot') {
+    if (mode === 'login') {
       if (!password) {
         nextErrors.password = 'Kata sandi belum diisi.';
       } else if (password.length < 6) {
         nextErrors.password = 'Kata sandi minimal 6 karakter.';
+      }
+    } else if (mode === 'register') {
+      if (!password) {
+        nextErrors.password = 'Kata sandi belum diisi.';
+      } else if (!isRegisterPasswordValid) {
+        nextErrors.password =
+          'Kata sandi belum memenuhi semua persyaratan di bawah.';
       }
     }
 
@@ -218,11 +237,15 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                   label="Kata Sandi"
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={mode === 'register' ? 8 : 6}
                   autoComplete={
                     mode === 'login' ? 'current-password' : 'new-password'
                   }
-                  placeholder="Minimal 6 karakter"
+                  placeholder={
+                    mode === 'register'
+                      ? 'Minimal 8 karakter'
+                      : 'Minimal 6 karakter'
+                  }
                   value={password}
                   error={fieldErrors.password}
                   onChange={(e) => {
@@ -264,6 +287,30 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                     >
                       Lupa kata sandi?
                     </Link>
+                  </div>
+                )}
+
+                {mode === 'register' && (
+                  <div className="mt-2.5 rounded-2xl border border-[#E6E8E3] bg-[#F7F8F5] px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {passwordChecks.map((rule) => (
+                        <div
+                          key={rule.id}
+                          className={`inline-flex items-center gap-1.5 text-xs transition-colors ${
+                            rule.met
+                              ? 'font-medium text-[#174C38]'
+                              : 'text-[#718078]'
+                          }`}
+                        >
+                          {rule.met ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#174C38]" />
+                          ) : (
+                            <Circle className="h-3.5 w-3.5 shrink-0 text-[#9AA49D]" />
+                          )}
+                          <span>{rule.label}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

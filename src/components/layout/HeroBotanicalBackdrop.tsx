@@ -9,9 +9,11 @@ export function HeroBotanicalBackdrop({
 }: HeroBotanicalBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
+  const syncLoopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     pausedRef.current = paused;
+    syncLoopRef.current?.();
   }, [paused]);
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function HeroBotanicalBackdrop({
     let height = 0;
     let dpr = 1;
     let rafId = 0;
+    let lastFrameTime = 0;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -116,21 +119,38 @@ export function HeroBotanicalBackdrop({
     };
 
     const loop = (now: number) => {
-      if (!pausedRef.current) {
+      rafId = 0;
+      if (pausedRef.current || prefersReduced) {
+        return;
+      }
+      if (now - lastFrameTime >= 32) {
+        lastFrameTime = now;
         renderFrame(now);
       }
-      if (!prefersReduced) {
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const syncLoop = () => {
+      if (pausedRef.current || prefersReduced) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        return;
+      }
+      if (!rafId) {
+        lastFrameTime = 0;
         rafId = requestAnimationFrame(loop);
       }
     };
 
+    syncLoopRef.current = syncLoop;
     renderFrame(performance.now());
-    if (!prefersReduced) {
-      rafId = requestAnimationFrame(loop);
-    }
+    syncLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      syncLoopRef.current = null;
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
   }, []);
@@ -142,14 +162,14 @@ export function HeroBotanicalBackdrop({
     >
       {/* Subtle, calm ambient botanical glow */}
       <div
-        className="absolute -left-28 top-[18%] h-[380px] w-[380px] rounded-full opacity-40 blur-3xl"
+        className="absolute -left-28 top-[18%] h-[380px] w-[380px] rounded-full opacity-40"
         style={{
           background:
             'radial-gradient(circle, rgba(184,233,134,0.30) 0%, rgba(243,244,241,0) 72%)',
         }}
       />
       <div
-        className="absolute -right-28 bottom-[14%] h-[380px] w-[380px] rounded-full opacity-40 blur-3xl"
+        className="absolute -right-28 bottom-[14%] h-[380px] w-[380px] rounded-full opacity-40"
         style={{
           background:
             'radial-gradient(circle, rgba(38,155,104,0.16) 0%, rgba(243,244,241,0) 72%)',
