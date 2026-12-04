@@ -21,9 +21,17 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    fullName?: string;
+    email?: string;
+    password?: string;
+  }>({});
 
   useEffect(() => {
     setShowPassword(false);
+    setFieldErrors({});
+    setErrorMsg(null);
+    setSuccessMsg(null);
   }, [mode]);
 
   useEffect(() => {
@@ -43,6 +51,37 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
+
+    const nextErrors: {
+      fullName?: string;
+      email?: string;
+      password?: string;
+    } = {};
+
+    if (mode === 'register' && !fullName.trim()) {
+      nextErrors.fullName = 'Nama lengkap belum diisi.';
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      nextErrors.email = 'Email belum diisi.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = 'Format email belum valid.';
+    }
+
+    if (mode !== 'forgot') {
+      if (!password) {
+        nextErrors.password = 'Kata sandi belum diisi.';
+      } else if (password.length < 6) {
+        nextErrors.password = 'Kata sandi minimal 6 karakter.';
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
 
     if (!supabase || !isSupabaseConfigured) {
       setErrorMsg(
@@ -139,7 +178,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === 'register' && (
               <Input
                 label="Nama Lengkap"
@@ -147,7 +186,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                 required
                 placeholder="Contoh: Budi Santoso"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                error={fieldErrors.fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (fieldErrors.fullName) {
+                    setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+                  }
+                }}
               />
             )}
 
@@ -158,7 +203,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               autoComplete="email"
               placeholder="nama@contoh.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }
+              }}
             />
 
             {mode !== 'forgot' && (
@@ -173,7 +224,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                   }
                   placeholder="Minimal 6 karakter"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  error={fieldErrors.password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }
+                  }}
                   rightElement={
                     <button
                       type="button"

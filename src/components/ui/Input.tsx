@@ -26,11 +26,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              'h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[#18231D] placeholder:text-[#9AA49D] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#174C38]/20',
+              'h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[#18231D] placeholder:text-[#9AA49D] transition-colors duration-150 focus:outline-none focus:ring-2',
               rightElement && 'pr-11',
               error
-                ? 'border-[#D65B58] focus:border-[#D65B58]'
-                : 'border-[#E3E7DF] focus:border-[#174C38]',
+                ? 'border-[#D65B58] focus:border-[#D65B58] focus:ring-[#D65B58]/20'
+                : 'border-[#E3E7DF] focus:border-[#174C38] focus:ring-[#174C38]/20',
               className
             )}
             {...props}
