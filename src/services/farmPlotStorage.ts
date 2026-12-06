@@ -589,3 +589,57 @@ export function applyDiagnosisToFarmSlot(
   saveFarmPlotLayout(nextLayout);
   return { layout: nextLayout, label: placement.label };
 }
+
+/**
+ * Extracts a marked farm plant slot (e.g. "[Petak B1-4]") from diagnosis notes
+ * and resolves its exact slot index within the farm's saved 3D plot layout.
+ */
+export function parseFarmSlotFromNotes(
+  farmId: string,
+  notes?: string | null
+): { slotIndex: number; label: string } | null {
+  if (!farmId || !notes) return null;
+  const match = notes.match(/\[Petak\s+B(\d+)-(\d+)\]/i);
+  if (!match) return null;
+
+  const bedNum = Number(match[1]);
+  const slotNum = Number(match[2]);
+  if (!Number.isInteger(bedNum) || !Number.isInteger(slotNum)) return null;
+
+  const layout = loadFarmPlotLayout(farmId);
+  const { bedCount, slotsPerBed } = getPlotGridMetrics(
+    layout.bedCount,
+    layout.rowsPerBed
+  );
+
+  const bedIdx = bedNum - 1;
+  const slotInBed = slotNum - 1;
+  if (
+    bedIdx < 0 ||
+    bedIdx >= bedCount ||
+    slotInBed < 0 ||
+    slotInBed >= slotsPerBed
+  ) {
+    return null;
+  }
+
+  return {
+    slotIndex: bedIdx * slotsPerBed + slotInBed,
+    label: `B${bedNum}-${slotNum}`,
+  };
+}
+
+export function buildFarmSlotLink(
+  farmId: string,
+  notes?: string | null
+): { to: string; slotLabel: string | null } {
+  const parsed = parseFarmSlotFromNotes(farmId, notes);
+  const base = `/farms?farmId=${encodeURIComponent(farmId)}`;
+  if (!parsed) {
+    return { to: base, slotLabel: null };
+  }
+  return {
+    to: `${base}&slot=${parsed.slotIndex}`,
+    slotLabel: parsed.label,
+  };
+}

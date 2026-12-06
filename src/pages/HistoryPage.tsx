@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
   Trash2,
@@ -7,6 +7,7 @@ import {
   ImageOff,
   Download,
   Printer,
+  Sprout,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
@@ -24,6 +25,7 @@ import {
   listDiagnoses,
 } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
+import { buildFarmSlotLink } from '@/services/farmPlotStorage';
 import {
   TOMATO_DISEASE_CLASSES,
   type DiagnosisRecord,
@@ -42,6 +44,7 @@ type DateRangeFilter = 'all' | '7d' | '30d';
 
 export function HistoryPage() {
   const { user, isConfigured } = useAuth();
+  const navigate = useNavigate();
   const [records, setRecords] = useState<DiagnosisRecord[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -351,6 +354,9 @@ export function HistoryPage() {
                     : item.predictedClass === 'Healthy'
                       ? 'healthy'
                       : 'danger';
+                const farmTarget = item.farmId
+                  ? buildFarmSlotLink(item.farmId, item.notes)
+                  : null;
                 return (
                   <Card
                     key={item.id}
@@ -389,15 +395,30 @@ export function HistoryPage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-[#E6E8E3] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedRecord(item)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline cursor-pointer"
-                      >
-                        Detail
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </button>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E6E8E3] pt-3">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRecord(item)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline cursor-pointer"
+                        >
+                          Detail
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </button>
+                        {farmTarget && (
+                          <Link
+                            to={farmTarget.to}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-2 py-0.5 text-[11px] font-semibold text-[#174C38] hover:bg-[#174C38] hover:text-white transition-colors"
+                          >
+                            <Sprout className="h-3 w-3" />
+                            <span>
+                              {farmTarget.slotLabel
+                                ? `Petak ${farmTarget.slotLabel}`
+                                : 'Lihat Kebun'}
+                            </span>
+                          </Link>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => setRecordToDelete(item)}
@@ -477,7 +498,35 @@ export function HistoryPage() {
               </div>
             )}
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              {selectedRecord.farmId ? (
+                (() => {
+                  const target = buildFarmSlotLink(
+                    selectedRecord.farmId,
+                    selectedRecord.notes
+                  );
+                  return (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => {
+                        setSelectedRecord(null);
+                        navigate(target.to);
+                      }}
+                      leftIcon={<Sprout className="h-3.5 w-3.5" />}
+                      rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
+                    >
+                      {target.slotLabel
+                        ? `Lihat Tanaman ${target.slotLabel} di Kebun`
+                        : `Buka ${selectedRecord.farmName ?? 'Kebun'} 3D`}
+                    </Button>
+                  );
+                })()
+              ) : (
+                <span />
+              )}
+
               <Button
                 variant="danger"
                 size="sm"
