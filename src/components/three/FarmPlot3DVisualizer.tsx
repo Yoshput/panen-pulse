@@ -173,53 +173,243 @@ interface DynamicPlotLayers {
   flowerInst: THREE.InstancedMesh;
   tomatoInst: THREE.InstancedMesh;
   ringInst: THREE.InstancedMesh;
-  alertPinInst: THREE.InstancedMesh;
+  alertSprites: THREE.Sprite[];
   hitInst: THREE.InstancedMesh;
   placements: ReturnType<typeof getPlantPlacement>[];
 }
 
+type DiseasedClass = Exclude<TomatoDiseaseClass, 'Healthy'>;
+
+const DISEASED_CLASSES: DiseasedClass[] = [
+  'Early Blight',
+  'Late Blight',
+  'Bacterial Spot',
+  'Leaf Mold',
+  'Target Spot',
+];
+
+const BADGE_TILE_COLORS: Record<
+  DiseasedClass,
+  { bgTop: string; bgBottom: string; border: string }
+> = {
+  'Early Blight': { bgTop: '#FFFDF5', bgBottom: '#FBF0D4', border: '#D97706' },
+  'Late Blight': { bgTop: '#FFF8F8', bgBottom: '#F7E2E2', border: '#DC2626' },
+  'Bacterial Spot': { bgTop: '#FFFAF3', bgBottom: '#F8E9D4', border: '#D97706' },
+  'Leaf Mold': { bgTop: '#FEFEF4', bgBottom: '#F3EED0', border: '#CA8A04' },
+  'Target Spot': { bgTop: '#FFF9F6', bgBottom: '#F6E4DB', border: '#DC2626' },
+};
+
 /**
- * Creates a beveled 3D rounded warning-triangle badge with a crisp cutout "!"
- * matching the AlertTriangle icon used in the right-side "Kondisi Daun" panel.
+ * Generates a crisp 256x256 floating 3D badge texture matching DiseaseLeafIllustration
+ * so every diseased plant in the 3D garden displays its exact botanical leaf icon.
  */
-function createWarningTrianglePinGeometry(): THREE.BufferGeometry {
-  const shape = new THREE.Shape();
-  // Rounded equilateral warning triangle centered around (0, 0)
-  shape.moveTo(-0.018, 0.118);
-  shape.quadraticCurveTo(0, 0.142, 0.018, 0.118);
-  shape.lineTo(0.128, -0.072);
-  shape.quadraticCurveTo(0.142, -0.096, 0.114, -0.096);
-  shape.lineTo(-0.114, -0.096);
-  shape.quadraticCurveTo(-0.142, -0.096, -0.128, -0.072);
-  shape.closePath();
+function createDiseaseBadgeSpriteTexture(
+  disease: DiseasedClass
+): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
 
-  // Exclamation mark vertical bar hole
-  const barHole = new THREE.Path();
-  const bw = 0.014;
-  barHole.moveTo(-bw, -0.018);
-  barHole.lineTo(bw, -0.018);
-  barHole.lineTo(bw, 0.056);
-  barHole.lineTo(-bw, 0.056);
-  barHole.closePath();
-  shape.holes.push(barHole);
+    const palette = BADGE_TILE_COLORS[disease];
+    const x = 20;
+    const y = 20;
+    const w = 216;
+    const h = 216;
+    const r = 52;
 
-  // Exclamation mark dot hole
-  const dotHole = new THREE.Path();
-  dotHole.absarc(0, -0.052, 0.0155, 0, Math.PI * 2, true);
-  shape.holes.push(dotHole);
+    // Rounded square tile path
+    const drawRoundedRect = () => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    };
 
-  const depth = 0.032;
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness: 0.009,
-    bevelSize: 0.007,
-    bevelSegments: 2,
-    curveSegments: 10,
-  });
-  geo.translate(0, 0, -depth / 2);
-  geo.computeVertexNormals();
-  return geo;
+    // Soft outer drop shadow + pastel tile fill
+    ctx.save();
+    ctx.shadowColor = 'rgba(20, 38, 28, 0.24)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+    const bgGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+    bgGrad.addColorStop(0, palette.bgTop);
+    bgGrad.addColorStop(1, palette.bgBottom);
+    drawRoundedRect();
+    ctx.fillStyle = bgGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp colored border
+    drawRoundedRect();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = palette.border;
+    ctx.stroke();
+
+    // Petiole stem
+    ctx.strokeStyle = '#145338';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(52, 204);
+    ctx.lineTo(74, 182);
+    ctx.stroke();
+
+    // Diagonal serrated tomato leaflet silhouette (matching DiseaseLeafIllustration)
+    const drawLeafShape = () => {
+      ctx.beginPath();
+      ctx.moveTo(64, 192);
+      ctx.bezierCurveTo(52, 166, 56, 134, 72, 114);
+      ctx.lineTo(64, 102);
+      ctx.bezierCurveTo(80, 82, 98, 70, 118, 66);
+      ctx.lineTo(114, 54);
+      ctx.bezierCurveTo(140, 46, 174, 42, 206, 44);
+      ctx.bezierCurveTo(206, 78, 202, 112, 194, 140);
+      ctx.lineTo(182, 136);
+      ctx.bezierCurveTo(178, 156, 166, 174, 148, 190);
+      ctx.lineTo(136, 182);
+      ctx.bezierCurveTo(118, 198, 88, 202, 64, 192);
+      ctx.closePath();
+    };
+
+    ctx.save();
+    drawLeafShape();
+    ctx.clip();
+
+    const leafGrad = ctx.createLinearGradient(60, 196, 204, 48);
+    leafGrad.addColorStop(0, '#5BD182');
+    leafGrad.addColorStop(1, '#167A4A');
+    ctx.fillStyle = leafGrad;
+    ctx.fillRect(40, 36, 180, 180);
+
+    // Midrib and lateral veins
+    ctx.strokeStyle = 'rgba(220, 252, 231, 0.72)';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(68, 188);
+    ctx.lineTo(192, 62);
+    ctx.moveTo(100, 156);
+    ctx.lineTo(90, 120);
+    ctx.moveTo(100, 156);
+    ctx.lineTo(136, 166);
+    ctx.moveTo(136, 120);
+    ctx.lineTo(126, 86);
+    ctx.moveTo(136, 120);
+    ctx.lineTo(170, 130);
+    ctx.stroke();
+
+    // Disease-specific visual pathology
+    if (disease === 'Early Blight') {
+      [
+        { cx: 112, cy: 138, r: 22 },
+        { cx: 158, cy: 96, r: 19 },
+      ].forEach((s) => {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.65)';
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.r + 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350F';
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.r * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    } else if (disease === 'Late Blight') {
+      ctx.fillStyle = 'rgba(24, 24, 27, 0.88)';
+      ctx.beginPath();
+      ctx.ellipse(174, 78, 42, 34, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(166, 86, 36, Math.PI * 0.4, Math.PI * 1.15);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (disease === 'Bacterial Spot') {
+      [
+        [98, 148],
+        [114, 134],
+        [124, 152],
+        [136, 118],
+        [148, 132],
+        [156, 102],
+        [172, 114],
+        [164, 84],
+      ].forEach(([px, py]) => {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.78)';
+        ctx.beginPath();
+        ctx.arc(px!, py!, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#18181B';
+        ctx.beginPath();
+        ctx.arc(px!, py!, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (disease === 'Leaf Mold') {
+      [
+        { cx: 112, cy: 142, rx: 18, ry: 13 },
+        { cx: 144, cy: 118, rx: 17, ry: 12 },
+        { cx: 164, cy: 86, rx: 16, ry: 11 },
+      ].forEach((p) => {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.88)';
+        ctx.beginPath();
+        ctx.ellipse(p.cx, p.cy, p.rx, p.ry, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(113, 113, 74, 0.75)';
+        ctx.beginPath();
+        ctx.ellipse(p.cx, p.cy, p.rx * 0.48, p.ry * 0.48, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (disease === 'Target Spot') {
+      [
+        { cx: 108, cy: 148, r: 14 },
+        { cx: 138, cy: 128, r: 15 },
+        { cx: 164, cy: 96, r: 14 },
+        { cx: 132, cy: 96, r: 12 },
+      ].forEach((s) => {
+        ctx.fillStyle = '#7C2D12';
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#C2410C';
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.r * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FED7AA';
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    ctx.restore();
+
+    // Leaf outline accent
+    drawLeafShape();
+    ctx.strokeStyle = '#145338';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
 }
 
 function disposeGroupResources(target: THREE.Object3D) {
@@ -610,6 +800,19 @@ export function FarmPlot3DVisualizer({
     const outerBackdrop = buildOuterFarmBackdrop();
     scene.add(outerBackdrop.group);
 
+    // Pre-build 5 crisp DiseaseLeafIllustration billboard sprite materials
+    const diseaseSpriteMats = Object.fromEntries(
+      DISEASED_CLASSES.map((cls) => [
+        cls,
+        new THREE.SpriteMaterial({
+          map: createDiseaseBadgeSpriteTexture(cls),
+          transparent: true,
+          depthTest: true,
+          depthWrite: false,
+        }),
+      ])
+    ) as Record<DiseasedClass, THREE.SpriteMaterial>;
+
     const plotGroup = new THREE.Group();
     scene.add(plotGroup);
 
@@ -644,7 +847,7 @@ export function FarmPlot3DVisualizer({
         flowerInst,
         tomatoInst,
         ringInst,
-        alertPinInst,
+        alertSprites,
         hitInst,
         placements,
       } = activeLayers;
@@ -668,7 +871,7 @@ export function FarmPlot3DVisualizer({
           dummy.updateMatrix();
           stakeInst.setMatrixAt(i, dummy.matrix);
           stemInst.setMatrixAt(i, dummy.matrix);
-          alertPinInst.setMatrixAt(i, dummy.matrix);
+          alertSprites[i]!.visible = false;
 
           for (let b = 0; b < 4; b++) {
             branchInst.setMatrixAt(i * 4 + b, dummy.matrix);
@@ -914,14 +1117,15 @@ export function FarmPlot3DVisualizer({
         dummy.updateMatrix();
         ringInst.setMatrixAt(i, dummy.matrix);
 
-        // Floating disease alert pin
-        colorTmp.setHex(vis.pinHex);
-        alertPinInst.setColorAt(i, colorTmp);
-        dummy.position.set(p.x, isDiseased ? 1.54 : 0.1, p.z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.setScalar(isDiseased ? 1.0 : 0.0001);
-        dummy.updateMatrix();
-        alertPinInst.setMatrixAt(i, dummy.matrix);
+        // Floating DiseaseLeafIllustration badge sprite
+        const sprite = alertSprites[i]!;
+        if (isDiseased && slot.disease !== 'Healthy') {
+          sprite.material = diseaseSpriteMats[slot.disease];
+          sprite.position.set(p.x, 1.54, p.z);
+          sprite.visible = true;
+        } else {
+          sprite.visible = false;
+        }
       }
 
       stakeInst.instanceMatrix.needsUpdate = true;
@@ -933,7 +1137,6 @@ export function FarmPlot3DVisualizer({
       flowerInst.instanceMatrix.needsUpdate = true;
       tomatoInst.instanceMatrix.needsUpdate = true;
       ringInst.instanceMatrix.needsUpdate = true;
-      alertPinInst.instanceMatrix.needsUpdate = true;
       hitInst.instanceMatrix.needsUpdate = true;
       hitInst.computeBoundingSphere();
 
@@ -941,8 +1144,6 @@ export function FarmPlot3DVisualizer({
       if (tomatoInst.instanceColor)
         tomatoInst.instanceColor.needsUpdate = true;
       if (ringInst.instanceColor) ringInst.instanceColor.needsUpdate = true;
-      if (alertPinInst.instanceColor)
-        alertPinInst.instanceColor.needsUpdate = true;
     };
 
     const rebuildPlot = (bedsInput: number, rowsInput: number) => {
@@ -1108,15 +1309,13 @@ export function FarmPlot3DVisualizer({
         totalSlots
       );
 
-      const alertPinInst = new THREE.InstancedMesh(
-        createWarningTrianglePinGeometry(),
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          roughness: 0.28,
-          metalness: 0.08,
-        }),
-        totalSlots
-      );
+      const alertSprites: THREE.Sprite[] = placements.map((p) => {
+        const sprite = new THREE.Sprite(diseaseSpriteMats['Early Blight']);
+        sprite.position.set(p.x, 1.54, p.z);
+        sprite.scale.set(0.32, 0.32, 1);
+        sprite.visible = false;
+        return sprite;
+      });
 
       // Invisible unit raycast cylinders dynamically scaled per slot stage in syncSlotVisuals
       const hitInst = new THREE.InstancedMesh(
@@ -1140,7 +1339,6 @@ export function FarmPlot3DVisualizer({
         // Initialize instance colors so WebGL allocates color buffers up front
         colorTmp.setHex(0xffffff);
         ringInst.setColorAt(i, colorTmp);
-        alertPinInst.setColorAt(i, colorTmp);
         for (let l = 0; l < 18; l++) {
           leafInst.setColorAt(i * 18 + l, colorTmp);
         }
@@ -1163,8 +1361,8 @@ export function FarmPlot3DVisualizer({
         flowerInst,
         tomatoInst,
         ringInst,
-        alertPinInst,
-        hitInst
+        hitInst,
+        ...alertSprites
       );
 
       activeLayers = {
@@ -1180,7 +1378,7 @@ export function FarmPlot3DVisualizer({
         flowerInst,
         tomatoInst,
         ringInst,
-        alertPinInst,
+        alertSprites,
         hitInst,
         placements,
       };
@@ -1288,11 +1486,10 @@ export function FarmPlot3DVisualizer({
       outerBackdrop.updateAtmosphere(elapsed);
 
       if (activeLayers) {
-        const { totalSlots, alertPinInst, ringInst, placements } =
+        const { totalSlots, alertSprites, ringInst, placements } =
           activeLayers;
         const slotsMap = layoutRef.current.slots;
         const selIdx = selectedIdxRef.current;
-        let pinsMoved = false;
 
         for (let i = 0; i < totalSlots; i++) {
           const slot = slotsMap[i];
@@ -1300,16 +1497,8 @@ export function FarmPlot3DVisualizer({
           const p = placements[i]!;
 
           if (isDiseased) {
-            pinsMoved = true;
-            dummy.position.set(
-              p.x,
-              1.5 + Math.sin(elapsed * 3.2 + i) * 0.055,
-              p.z
-            );
-            dummy.rotation.set(0, elapsed * 1.4 + i, 0);
-            dummy.scale.setScalar(1.0);
-            dummy.updateMatrix();
-            alertPinInst.setMatrixAt(i, dummy.matrix);
+            alertSprites[i]!.position.y =
+              1.5 + Math.sin(elapsed * 3.2 + i) * 0.055;
           }
 
           if (i === selIdx) {
@@ -1320,9 +1509,6 @@ export function FarmPlot3DVisualizer({
             ringInst.setMatrixAt(i, dummy.matrix);
             ringInst.instanceMatrix.needsUpdate = true;
           }
-        }
-        if (pinsMoved) {
-          alertPinInst.instanceMatrix.needsUpdate = true;
         }
       }
 
@@ -1378,6 +1564,10 @@ export function FarmPlot3DVisualizer({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
       disposeGroupResources(plotGroup);
+      DISEASED_CLASSES.forEach((cls) => {
+        diseaseSpriteMats[cls].map?.dispose();
+        diseaseSpriteMats[cls].dispose();
+      });
       outerBackdrop.dispose();
       envTarget.dispose();
       renderer.dispose();
