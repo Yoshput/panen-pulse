@@ -31,9 +31,15 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
-import { listDiagnoses } from '@/services/diagnosisService';
-import { listFarms } from '@/services/farmService';
-import { listWeatherRecords } from '@/services/profileService';
+import {
+  getCachedDiagnoses,
+  listDiagnoses,
+} from '@/services/diagnosisService';
+import { getCachedFarms, listFarms } from '@/services/farmService';
+import {
+  getCachedWeatherRecords,
+  listWeatherRecords,
+} from '@/services/profileService';
 import { formatShortIdDate } from '@/services/farmPlotStorage';
 import {
   buildPerFarmAnalytics,
@@ -59,9 +65,13 @@ const STAGE_CHART_COLORS = [
 
 export function InsightsPage() {
   const { user, isConfigured } = useAuth();
-  const [records, setRecords] = useState<DiagnosisRecord[]>([]);
-  const [farms, setFarms] = useState<Farm[]>([]);
-  const [weatherLogs, setWeatherLogs] = useState<WeatherRecord[]>([]);
+  const [records, setRecords] = useState<DiagnosisRecord[]>(
+    () => getCachedDiagnoses(200) ?? []
+  );
+  const [farms, setFarms] = useState<Farm[]>(() => getCachedFarms() ?? []);
+  const [weatherLogs, setWeatherLogs] = useState<WeatherRecord[]>(
+    () => getCachedWeatherRecords(30) ?? []
+  );
   const [selectedFarmId, setSelectedFarmId] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshingAi, setIsRefreshingAi] = useState(false);
@@ -70,7 +80,11 @@ export function InsightsPage() {
 
   useEffect(() => {
     if (!user || !isConfigured) return;
-    setIsLoading(true);
+    const hasWarmCache =
+      getCachedDiagnoses(200) !== undefined &&
+      getCachedFarms() !== undefined &&
+      getCachedWeatherRecords(30) !== undefined;
+    if (!hasWarmCache) setIsLoading(true);
     Promise.all([listDiagnoses(200), listFarms(), listWeatherRecords(30)])
       .then(([diagRes, farmRes, weatherRes]) => {
         setRecords(diagRes);

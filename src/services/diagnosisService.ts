@@ -1,4 +1,10 @@
 import { supabase } from '@/services/supabase';
+import {
+  DATA_CACHE_TTL_MS,
+  fetchWithCache,
+  getCachedData,
+  invalidateCacheByPrefix,
+} from '@/lib/dataCache';
 import type {
   ClassProbability,
   DiagnosisRecord,
@@ -25,77 +31,95 @@ interface DiagnosisRow {
 }
 
 const LEAF_BUCKET = 'leaf-images';
+const DIAGNOSES_CACHE_KEY = 'diagnoses:list';
+const DEFAULT_DIAGNOSES_FETCH_LIMIT = 200;
 
 function sanitizeFileName(name: string): string {
   const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-64);
   return cleaned || 'leaf.jpg';
 }
 
-export async function listDiagnoses(limit = 50): Promise<DiagnosisRecord[]> {
+export function getCachedDiagnoses(limit = 50): DiagnosisRecord[] | undefined {
+  const cached = getCachedData<DiagnosisRecord[]>(DIAGNOSES_CACHE_KEY);
+  return cached ? cached.slice(0, limit) : undefined;
+}
+
+export async function listDiagnoses(
+  limit = 50,
+  options?: { force?: boolean }
+): Promise<DiagnosisRecord[]> {
   if (!supabase) return [];
 
-  const { data, error } = await supabase
-    .from('diagnoses')
-    .select(
-      `
-      id,
-      user_id,
-      farm_id,
-      model_version,
-      predicted_class,
-      confidence,
-      is_uncertain,
-      probabilities_json,
-      inference_duration_ms,
-      backend,
-      notes,
-      created_at,
-      farms ( name ),
-      diagnosis_images ( storage_path )
-    `
-    )
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  const fetchLimit = Math.max(limit, DEFAULT_DIAGNOSES_FETCH_LIMIT);
+  const allRecords = await fetchWithCache<DiagnosisRecord[]>(
+    DIAGNOSES_CACHE_KEY,
+    async () => {
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from('diagnoses')
+        .select(
+          `
+          id,
+          user_id,
+          farm_id,
+          model_version,
+          predicted_class,
+          confidence,
+          is_uncertain,
+          probabilities_json,
+          inference_duration_ms,
+          backend,
+          notes,
+          created_at,
+          farms ( name ),
+          diagnosis_images ( storage_path )
+        `
+        )
+        .order('created_at', { ascending: false })
+        .limit(fetchLimit);
 
-  if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message);
 
-  const rows = (data ?? []) as unknown as DiagnosisRow[];
+      const rows = (data ?? []) as unknown as DiagnosisRow[];
 
-  // Generate short-lived signed URLs for private leaf images owned by the user
-  const records = await Promise.all(
-    rows.map(async (row) => {
-      const storagePath = row.diagnosis_images?.[0]?.storage_path ?? null;
-      let signedUrl: string | null = null;
-      if (storagePath && supabase) {
-        const { data: urlData } = await supabase.storage
-          .from(LEAF_BUCKET)
-          .createSignedUrl(storagePath, 3600);
-        signedUrl = urlData?.signedUrl ?? null;
-      }
+      // Generate short-lived signed URLs for private leaf images owned by the user
+      return Promise.all(
+        rows.map(async (row) => {
+          const storagePath = row.diagnosis_images?.[0]?.storage_path ?? null;
+          let signedUrl: string | null = null;
+          if (storagePath && supabase) {
+            const { data: urlData } = await supabase.storage
+              .from(LEAF_BUCKET)
+              .createSignedUrl(storagePath, 3600);
+            signedUrl = urlData?.signedUrl ?? null;
+          }
 
-      return {
-        id: row.id,
-        userId: row.user_id,
-        farmId: row.farm_id,
-        farmName: row.farms?.name ?? null,
-        predictedClass: row.predicted_class,
-        confidence: Number(row.confidence),
-        isUncertain: Boolean(row.is_uncertain),
-        probabilities: Array.isArray(row.probabilities_json)
-          ? row.probabilities_json
-          : [],
-        modelVersion: row.model_version,
-        inferenceDurationMs: row.inference_duration_ms,
-        backend: row.backend,
-        imagePath: storagePath,
-        imageUrl: signedUrl,
-        notes: row.notes,
-        createdAt: row.created_at,
-      } satisfies DiagnosisRecord;
-    })
+          return {
+            id: row.id,
+            userId: row.user_id,
+            farmId: row.farm_id,
+            farmName: row.farms?.name ?? null,
+            predictedClass: row.predicted_class,
+            confidence: Number(row.confidence),
+            isUncertain: Boolean(row.is_uncertain),
+            probabilities: Array.isArray(row.probabilities_json)
+              ? row.probabilities_json
+              : [],
+            modelVersion: row.model_version,
+            inferenceDurationMs: row.inference_duration_ms,
+            backend: row.backend,
+            imagePath: storagePath,
+            imageUrl: signedUrl,
+            notes: row.notes,
+            createdAt: row.created_at,
+          } satisfies DiagnosisRecord;
+        })
+      );
+    },
+    { ttlMs: DATA_CACHE_TTL_MS, force: options?.force }
   );
 
-  return records;
+  return allRecords.slice(0, limit);
 }
 
 export async function saveDiagnosisRecord(params: {
@@ -172,6 +196,8 @@ export async function saveDiagnosisRecord(params: {
     }
   }
 
+  invalidateCacheByPrefix('diagnoses:');
+
   return {
     id: diagnosisRow.id,
     userId: diagnosisRow.user_id,
@@ -207,4 +233,5 @@ export async function deleteDiagnosisRecord(record: DiagnosisRecord): Promise<vo
     .delete()
     .eq('id', record.id);
   if (error) throw new Error(error.message);
+  invalidateCacheByPrefix('diagnoses:');
 }

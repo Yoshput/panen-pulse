@@ -33,6 +33,7 @@ import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
   createFarm,
   deleteFarm,
+  getCachedFarms,
   listFarms,
   updateFarm,
 } from '@/services/farmService';
@@ -67,7 +68,7 @@ export function FarmsPage() {
     return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
   }, [requestedSlotParam]);
 
-  const [farms, setFarms] = useState<Farm[]>([]);
+  const [farms, setFarms] = useState<Farm[]>(() => getCachedFarms() ?? []);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedFarmId, setSelectedFarmId] = useState<string | null>(null);
@@ -87,7 +88,9 @@ export function FarmsPage() {
 
   const fetchFarms = useCallback(async () => {
     if (!user || !isConfigured) return;
-    setIsLoading(true);
+    if (getCachedFarms() === undefined) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const data = await listFarms();

@@ -1,4 +1,10 @@
 import { supabase } from '@/services/supabase';
+import {
+  DATA_CACHE_TTL_MS,
+  fetchWithCache,
+  getCachedData,
+  invalidateCacheByPrefix,
+} from '@/lib/dataCache';
 import type { UserProfile, WeatherRecord, WeatherSnapshot } from '@/types/domain';
 
 interface ProfileRow {
@@ -28,25 +34,35 @@ interface WeatherRow {
   farms?: { name: string } | null;
 }
 
-export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+export async function getUserProfile(
+  userId: string,
+  options?: { force?: boolean }
+): Promise<UserProfile | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase
-    .from('farmer_profiles')
-    .select('*')
-    .eq('id', userId)
-    .maybeSingle();
+  return fetchWithCache<UserProfile | null>(
+    `profile:${userId}`,
+    async () => {
+      if (!supabase) return null;
+      const { data, error } = await supabase
+        .from('farmer_profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
 
-  if (error) throw new Error(error.message);
-  if (!data) return null;
+      if (error) throw new Error(error.message);
+      if (!data) return null;
 
-  const row = data as ProfileRow;
-  return {
-    id: row.id,
-    fullName: row.full_name ?? '',
-    defaultLocation: row.default_location ?? '',
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
+      const row = data as ProfileRow;
+      return {
+        id: row.id,
+        fullName: row.full_name ?? '',
+        defaultLocation: row.default_location ?? '',
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      };
+    },
+    { ttlMs: DATA_CACHE_TTL_MS, force: options?.force }
+  );
 }
 
 /**
@@ -101,6 +117,7 @@ export async function upsertUserProfile(
     .single();
 
   if (error) throw new Error(error.message);
+  invalidateCacheByPrefix(`profile:${userId}`);
   const row = data as ProfileRow;
   return {
     id: row.id,
@@ -138,64 +155,87 @@ export async function saveWeatherRecord(
   });
 
   if (error) throw new Error(error.message);
+  invalidateCacheByPrefix('weather-records:');
+}
+
+export function getCachedWeatherRecords(
+  limit = 20,
+  farmId?: string
+): WeatherRecord[] | undefined {
+  const key = `weather-records:${farmId ?? 'all'}`;
+  const cached = getCachedData<WeatherRecord[]>(key);
+  return cached ? cached.slice(0, limit) : undefined;
 }
 
 export async function listWeatherRecords(
   limit = 20,
-  farmId?: string
+  farmId?: string,
+  options?: { force?: boolean }
 ): Promise<WeatherRecord[]> {
   if (!supabase) return [];
 
-  let query = supabase
-    .from('weather_records')
-    .select(
-      `
-      id,
-      user_id,
-      farm_id,
-      location_name,
-      latitude,
-      longitude,
-      temperature_c,
-      relative_humidity,
-      precipitation_mm,
-      wind_speed_kmh,
-      condition_label,
-      source,
-      data_type,
-      observed_at,
-      created_at,
-      farms ( name )
-    `
-    )
-    .order('observed_at', { ascending: false })
-    .limit(limit);
+  const cacheKey = `weather-records:${farmId ?? 'all'}`;
+  const fetchLimit = Math.max(limit, 30);
 
-  if (farmId) {
-    query = query.eq('farm_id', farmId);
-  }
+  const records = await fetchWithCache<WeatherRecord[]>(
+    cacheKey,
+    async () => {
+      if (!supabase) return [];
+      let query = supabase
+        .from('weather_records')
+        .select(
+          `
+          id,
+          user_id,
+          farm_id,
+          location_name,
+          latitude,
+          longitude,
+          temperature_c,
+          relative_humidity,
+          precipitation_mm,
+          wind_speed_kmh,
+          condition_label,
+          source,
+          data_type,
+          observed_at,
+          created_at,
+          farms ( name )
+        `
+        )
+        .order('observed_at', { ascending: false })
+        .limit(fetchLimit);
 
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
+      if (farmId) {
+        query = query.eq('farm_id', farmId);
+      }
 
-  return ((data ?? []) as unknown as WeatherRow[]).map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    farmId: row.farm_id,
-    farmName: row.farms?.name ?? null,
-    locationName: row.location_name,
-    latitude: Number(row.latitude),
-    longitude: Number(row.longitude),
-    temperatureC: Number(row.temperature_c),
-    relativeHumidity: Number(row.relative_humidity),
-    precipitationMm: Number(row.precipitation_mm),
-    windSpeedKmh: Number(row.wind_speed_kmh),
-    conditionLabel: row.condition_label,
-    source: row.source,
-    dataType: row.data_type,
-    observedAt: row.observed_at,
-    createdAt: row.created_at,
-  }));
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+
+      return ((data ?? []) as unknown as WeatherRow[]).map((row) => ({
+        id: row.id,
+        userId: row.user_id,
+        farmId: row.farm_id,
+        farmName: row.farms?.name ?? null,
+        locationName: row.location_name,
+        latitude: Number(row.latitude),
+        longitude: Number(row.longitude),
+        temperatureC: Number(row.temperature_c),
+        relativeHumidity: Number(row.relative_humidity),
+        precipitationMm: Number(row.precipitation_mm),
+        windSpeedKmh: Number(row.wind_speed_kmh),
+        conditionLabel: row.condition_label,
+        source: row.source,
+        dataType: row.data_type,
+        observedAt: row.observed_at,
+        createdAt: row.created_at,
+      }));
+    },
+    { ttlMs: DATA_CACHE_TTL_MS, force: options?.force }
+  );
+
+  return records.slice(0, limit);
 }
 
 export async function deleteWeatherRecord(recordId: string): Promise<void> {
@@ -205,4 +245,5 @@ export async function deleteWeatherRecord(recordId: string): Promise<void> {
     .delete()
     .eq('id', recordId);
   if (error) throw new Error(error.message);
+  invalidateCacheByPrefix('weather-records:');
 }

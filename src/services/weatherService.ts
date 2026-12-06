@@ -1,3 +1,8 @@
+import {
+  DATA_CACHE_TTL_MS,
+  fetchWithCache,
+  invalidateCacheByPrefix,
+} from '@/lib/dataCache';
 import type {
   GeocodedLocation,
   WeatherForecastPoint,
@@ -101,76 +106,85 @@ function mapWmoCodeToIndonesian(code: number): string {
 export async function fetchOpenMeteoWeather(
   latitude = DEFAULT_LAT,
   longitude = DEFAULT_LON,
-  locationName = DEFAULT_LOCATION_NAME
+  locationName = DEFAULT_LOCATION_NAME,
+  options?: { forceRefresh?: boolean }
 ): Promise<WeatherSnapshot> {
-  const url = new URL('https://api.open-meteo.com/v1/forecast');
-  url.searchParams.set('latitude', String(latitude));
-  url.searchParams.set('longitude', String(longitude));
-  url.searchParams.set(
-    'current',
-    'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code'
-  );
-  url.searchParams.set(
-    'hourly',
-    'temperature_2m,relative_humidity_2m,precipitation'
-  );
-  url.searchParams.set('forecast_days', '2');
-  url.searchParams.set('timezone', 'Asia/Jakarta');
+  const cacheKey = `weather:open-meteo:${latitude.toFixed(3)},${longitude.toFixed(3)}:${locationName}`;
+  return fetchWithCache<WeatherSnapshot>(
+    cacheKey,
+    async () => {
+      const url = new URL('https://api.open-meteo.com/v1/forecast');
+      url.searchParams.set('latitude', String(latitude));
+      url.searchParams.set('longitude', String(longitude));
+      url.searchParams.set(
+        'current',
+        'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code'
+      );
+      url.searchParams.set(
+        'hourly',
+        'temperature_2m,relative_humidity_2m,precipitation'
+      );
+      url.searchParams.set('forecast_days', '2');
+      url.searchParams.set('timezone', 'Asia/Jakarta');
 
-  const response = await fetch(url.toString());
-  if (!response.ok) {
-    throw new Error(`Open-Meteo API gagal (${response.status})`);
-  }
-
-  const data = (await response.json()) as OpenMeteoResponse;
-  if (!data.current) {
-    throw new Error('Data cuaca saat ini tidak tersedia dari Open-Meteo.');
-  }
-
-  const hourlyForecast: WeatherForecastPoint[] = [];
-  if (data.hourly && data.hourly.time.length > 0) {
-    const nowMs = Date.now();
-    for (
-      let i = 0;
-      i < data.hourly.time.length && hourlyForecast.length < 24;
-      i++
-    ) {
-      const timeStr = data.hourly.time[i];
-      if (!timeStr) continue;
-      const normalizedTime = normalizeIsoTimestamp(timeStr, '+07:00');
-      if (new Date(normalizedTime).getTime() >= nowMs - 3600_000) {
-        hourlyForecast.push({
-          time: normalizedTime,
-          temperatureC: data.hourly.temperature_2m[i] ?? 0,
-          relativeHumidity: data.hourly.relative_humidity_2m[i] ?? 0,
-          precipitationMm: data.hourly.precipitation[i] ?? 0,
-          dataType: 'forecast',
-        });
+      const response = await fetch(url.toString());
+      if (!response.ok) {
+        throw new Error(`Open-Meteo API gagal (${response.status})`);
       }
-    }
-  }
 
-  return {
-    locationName,
-    latitude,
-    longitude,
-    current: {
-      temperatureC: data.current.temperature_2m,
-      relativeHumidity: data.current.relative_humidity_2m,
-      precipitationMm: data.current.precipitation,
-      windSpeedKmh: data.current.wind_speed_10m,
-      conditionLabel: mapWmoCodeToIndonesian(data.current.weather_code),
-      observedAt: normalizeIsoTimestamp(data.current.time, '+07:00'),
-      source: 'Open-Meteo',
-      dataType: 'current_observation',
+      const data = (await response.json()) as OpenMeteoResponse;
+      if (!data.current) {
+        throw new Error('Data cuaca saat ini tidak tersedia dari Open-Meteo.');
+      }
+
+      const hourlyForecast: WeatherForecastPoint[] = [];
+      if (data.hourly && data.hourly.time.length > 0) {
+        const nowMs = Date.now();
+        for (
+          let i = 0;
+          i < data.hourly.time.length && hourlyForecast.length < 24;
+          i++
+        ) {
+          const timeStr = data.hourly.time[i];
+          if (!timeStr) continue;
+          const normalizedTime = normalizeIsoTimestamp(timeStr, '+07:00');
+          if (new Date(normalizedTime).getTime() >= nowMs - 3600_000) {
+            hourlyForecast.push({
+              time: normalizedTime,
+              temperatureC: data.hourly.temperature_2m[i] ?? 0,
+              relativeHumidity: data.hourly.relative_humidity_2m[i] ?? 0,
+              precipitationMm: data.hourly.precipitation[i] ?? 0,
+              dataType: 'forecast',
+            });
+          }
+        }
+      }
+
+      return {
+        locationName,
+        latitude,
+        longitude,
+        current: {
+          temperatureC: data.current.temperature_2m,
+          relativeHumidity: data.current.relative_humidity_2m,
+          precipitationMm: data.current.precipitation,
+          windSpeedKmh: data.current.wind_speed_10m,
+          conditionLabel: mapWmoCodeToIndonesian(data.current.weather_code),
+          observedAt: normalizeIsoTimestamp(data.current.time, '+07:00'),
+          source: 'Open-Meteo',
+          dataType: 'current_observation',
+        },
+        hourlyForecast,
+        fetchedAt: new Date().toISOString(),
+      };
     },
-    hourlyForecast,
-    fetchedAt: new Date().toISOString(),
-  };
+    { ttlMs: DATA_CACHE_TTL_MS, force: options?.forceRefresh }
+  );
 }
 
 export async function fetchBmkgWeather(
-  adm4Code = DEFAULT_BMKG_ADM4
+  adm4Code = DEFAULT_BMKG_ADM4,
+  options?: { forceRefresh?: boolean }
 ): Promise<WeatherSnapshot> {
   const cleanCode = adm4Code.trim();
   if (!/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test(cleanCode)) {
@@ -179,60 +193,74 @@ export async function fetchBmkgWeather(
     );
   }
 
-  const response = await fetch(
-    `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${encodeURIComponent(cleanCode)}`
-  );
-  if (!response.ok) {
-    throw new Error(`BMKG Open Data gagal (${response.status}).`);
-  }
+  return fetchWithCache<WeatherSnapshot>(
+    `weather:bmkg:${cleanCode}`,
+    async () => {
+      const response = await fetch(
+        `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${encodeURIComponent(cleanCode)}`
+      );
+      if (!response.ok) {
+        throw new Error(`BMKG Open Data gagal (${response.status}).`);
+      }
 
-  const json = (await response.json()) as BmkgResponse;
-  const firstData = json.data?.[0];
-  const entries = (firstData?.cuaca ?? []).flat();
-  const firstEntry = entries[0];
+      const json = (await response.json()) as BmkgResponse;
+      const firstData = json.data?.[0];
+      const entries = (firstData?.cuaca ?? []).flat();
+      const firstEntry = entries[0];
 
-  if (!firstEntry || typeof firstEntry.t !== 'number') {
-    throw new Error('Respons BMKG tidak memiliki data prakiraan yang valid.');
-  }
+      if (!firstEntry || typeof firstEntry.t !== 'number') {
+        throw new Error(
+          'Respons BMKG tidak memiliki data prakiraan yang valid.'
+        );
+      }
 
-  const loc = firstData?.lokasi ?? json.lokasi;
-  const locationParts = [loc?.desa, loc?.kecamatan, loc?.kotkab].filter(Boolean);
-  const locationName =
-    locationParts.length > 0 ? locationParts.join(', ') : `ADM4 ${cleanCode}`;
+      const loc = firstData?.lokasi ?? json.lokasi;
+      const locationParts = [loc?.desa, loc?.kecamatan, loc?.kotkab].filter(
+        Boolean
+      );
+      const locationName =
+        locationParts.length > 0
+          ? locationParts.join(', ')
+          : `ADM4 ${cleanCode}`;
 
-  const hourlyForecast: WeatherForecastPoint[] = entries.slice(0, 24).map((e) => ({
-    time: e.utc_datetime
-      ? normalizeIsoTimestamp(e.utc_datetime, 'Z')
-      : e.local_datetime
-        ? normalizeIsoTimestamp(e.local_datetime, '+07:00')
-        : new Date().toISOString(),
-    temperatureC: e.t ?? 0,
-    relativeHumidity: e.hu ?? 0,
-    precipitationMm: e.tp ?? 0,
-    dataType: 'forecast',
-  }));
+      const hourlyForecast: WeatherForecastPoint[] = entries
+        .slice(0, 24)
+        .map((e) => ({
+          time: e.utc_datetime
+            ? normalizeIsoTimestamp(e.utc_datetime, 'Z')
+            : e.local_datetime
+              ? normalizeIsoTimestamp(e.local_datetime, '+07:00')
+              : new Date().toISOString(),
+          temperatureC: e.t ?? 0,
+          relativeHumidity: e.hu ?? 0,
+          precipitationMm: e.tp ?? 0,
+          dataType: 'forecast',
+        }));
 
-  return {
-    locationName,
-    latitude: loc?.lat ?? DEFAULT_LAT,
-    longitude: loc?.lon ?? DEFAULT_LON,
-    current: {
-      temperatureC: firstEntry.t,
-      relativeHumidity: firstEntry.hu ?? 0,
-      precipitationMm: firstEntry.tp ?? 0,
-      windSpeedKmh: firstEntry.ws ?? 0,
-      conditionLabel: firstEntry.weather_desc ?? 'Prakiraan BMKG',
-      observedAt: firstEntry.utc_datetime
-        ? normalizeIsoTimestamp(firstEntry.utc_datetime, 'Z')
-        : firstEntry.local_datetime
-          ? normalizeIsoTimestamp(firstEntry.local_datetime, '+07:00')
-          : new Date().toISOString(),
-      source: 'BMKG Open Data',
-      dataType: 'current_observation',
+      return {
+        locationName,
+        latitude: loc?.lat ?? DEFAULT_LAT,
+        longitude: loc?.lon ?? DEFAULT_LON,
+        current: {
+          temperatureC: firstEntry.t,
+          relativeHumidity: firstEntry.hu ?? 0,
+          precipitationMm: firstEntry.tp ?? 0,
+          windSpeedKmh: firstEntry.ws ?? 0,
+          conditionLabel: firstEntry.weather_desc ?? 'Prakiraan BMKG',
+          observedAt: firstEntry.utc_datetime
+            ? normalizeIsoTimestamp(firstEntry.utc_datetime, 'Z')
+            : firstEntry.local_datetime
+              ? normalizeIsoTimestamp(firstEntry.local_datetime, '+07:00')
+              : new Date().toISOString(),
+          source: 'BMKG Open Data',
+          dataType: 'current_observation',
+        },
+        hourlyForecast,
+        fetchedAt: new Date().toISOString(),
+      };
     },
-    hourlyForecast,
-    fetchedAt: new Date().toISOString(),
-  };
+    { ttlMs: DATA_CACHE_TTL_MS, force: options?.forceRefresh }
+  );
 }
 
 export interface AgronomicRiskAssessment {
@@ -423,6 +451,7 @@ let cachedDeviceCoords: { lat: number; lon: number; label: string } | null = nul
 
 export function clearDeviceCoordsCache(): void {
   cachedDeviceCoords = null;
+  invalidateCacheByPrefix('weather:');
 }
 
 interface BigDataCloudReverseResponse {
@@ -487,5 +516,7 @@ export async function fetchWeatherForCurrentDeviceLocation(options?: {
 
   const label = await reverseGeocodeCoordinates(coords.lat, coords.lon);
   cachedDeviceCoords = { lat: coords.lat, lon: coords.lon, label };
-  return fetchOpenMeteoWeather(coords.lat, coords.lon, label);
+  return fetchOpenMeteoWeather(coords.lat, coords.lon, label, {
+    forceRefresh: options?.forceRefresh,
+  });
 }

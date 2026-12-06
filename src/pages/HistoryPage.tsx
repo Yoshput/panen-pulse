@@ -7,6 +7,7 @@ import {
   ImageOff,
   Download,
   Printer,
+  RefreshCw,
   Sprout,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
@@ -22,9 +23,10 @@ import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import {
   deleteDiagnosisRecord,
+  getCachedDiagnoses,
   listDiagnoses,
 } from '@/services/diagnosisService';
-import { listFarms } from '@/services/farmService';
+import { getCachedFarms, listFarms } from '@/services/farmService';
 import { inspectFarmSlotFromNotes } from '@/services/farmPlotStorage';
 import {
   TOMATO_DISEASE_CLASSES,
@@ -45,9 +47,12 @@ type DateRangeFilter = 'all' | '7d' | '30d';
 export function HistoryPage() {
   const { user, isConfigured } = useAuth();
   const navigate = useNavigate();
-  const [records, setRecords] = useState<DiagnosisRecord[]>([]);
-  const [farms, setFarms] = useState<Farm[]>([]);
+  const [records, setRecords] = useState<DiagnosisRecord[]>(
+    () => getCachedDiagnoses(100) ?? []
+  );
+  const [farms, setFarms] = useState<Farm[]>(() => getCachedFarms() ?? []);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -63,28 +68,40 @@ export function HistoryPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPrintingReport, setIsPrintingReport] = useState(false);
 
-  const fetchHistory = useCallback(async () => {
-    if (!user || !isConfigured) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [diagData, farmData] = await Promise.all([
-        listDiagnoses(100),
-        listFarms(),
-      ]);
-      setRecords(diagData);
-      setFarms(farmData);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Gagal memuat riwayat diagnosis.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user, isConfigured]);
+  const fetchHistory = useCallback(
+    async (force = false) => {
+      if (!user || !isConfigured) return;
+      const hasWarmCache =
+        !force &&
+        getCachedDiagnoses(100) !== undefined &&
+        getCachedFarms() !== undefined;
+      if (force) {
+        setIsRefreshing(true);
+      } else if (!hasWarmCache) {
+        setIsLoading(true);
+      }
+      setError(null);
+      try {
+        const [diagData, farmData] = await Promise.all([
+          listDiagnoses(100, { force }),
+          listFarms({ force }),
+        ]);
+        setRecords(diagData);
+        setFarms(farmData);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Gagal memuat riwayat diagnosis.'
+        );
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [user, isConfigured]
+  );
 
   useEffect(() => {
-    fetchHistory();
+    void fetchHistory(false);
   }, [fetchHistory]);
 
   const filtered = useMemo(() => {
@@ -207,6 +224,22 @@ export function HistoryPage() {
       subtitle="Rekaman hasil pemindaian daun tomat pribadi yang dilindungi Supabase RLS."
       headerRight={
         <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {user && isConfigured && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 rounded-full bg-white px-3.5"
+              onClick={() => void fetchHistory(true)}
+              disabled={isRefreshing}
+              leftIcon={
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+                />
+              }
+            >
+              Muat Ulang
+            </Button>
+          )}
           {filtered.length > 0 && (
             <>
               <Button

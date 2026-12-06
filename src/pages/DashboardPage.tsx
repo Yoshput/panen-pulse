@@ -16,8 +16,7 @@ import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { HumidityForecastCard } from '@/components/dashboard/HumidityForecastCard';
 import { HealthyRatioCard } from '@/components/dashboard/HealthyRatioCard';
 import {
-  hasUserSeenAppTour,
-  markUserAppTourSeen,
+  DASHBOARD_TOUR_STORAGE_KEY,
   triggerAppTour,
 } from '@/lib/appTour';
 import { useAuth } from '@/hooks/useAuth';
@@ -27,8 +26,11 @@ import {
   fetchWeatherForCurrentDeviceLocation,
   fetchWeatherForLocationName,
 } from '@/services/weatherService';
-import { listDiagnoses } from '@/services/diagnosisService';
-import { listFarms } from '@/services/farmService';
+import {
+  getCachedDiagnoses,
+  listDiagnoses,
+} from '@/services/diagnosisService';
+import { getCachedFarms, listFarms } from '@/services/farmService';
 import { getUserProfile } from '@/services/profileService';
 import type { DiagnosisRecord, Farm, WeatherSnapshot } from '@/types/domain';
 import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
@@ -46,31 +48,30 @@ export function DashboardPage() {
       const next = new URLSearchParams(searchParams);
       next.delete('tour');
       setSearchParams(next, { replace: true });
-      return undefined;
+      return;
     }
 
-    if (authLoading || !user) {
-      return undefined;
+    try {
+      const done = window.localStorage.getItem(DASHBOARD_TOUR_STORAGE_KEY);
+      if (!done) {
+        const timer = window.setTimeout(() => triggerAppTour(), 700);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Ignore storage errors
     }
-
-    if (!hasUserSeenAppTour(user.id, user.user_metadata)) {
-      const timer = window.setTimeout(() => {
-        markUserAppTourSeen(user.id);
-        triggerAppTour();
-      }, 700);
-      return () => window.clearTimeout(timer);
-    }
-
     return undefined;
-  }, [authLoading, user, searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams]);
 
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [weatherError, setWeatherError] = useState<string | null>(null);
 
-  const [farms, setFarms] = useState<Farm[]>([]);
+  const [farms, setFarms] = useState<Farm[]>(() => getCachedFarms() ?? []);
   const [selectedFarmId, setSelectedFarmId] = useState<string>('all');
-  const [diagnoses, setDiagnoses] = useState<DiagnosisRecord[]>([]);
+  const [diagnoses, setDiagnoses] = useState<DiagnosisRecord[]>(
+    () => getCachedDiagnoses(100) ?? []
+  );
   const [profileLocation, setProfileLocation] = useState<string>('');
   const [accountReady, setAccountReady] = useState(false);
 
@@ -167,10 +168,10 @@ export function DashboardPage() {
 
   const risk = weather
     ? assessEnvironmentalDiseaseRisk(
-        weather.current.temperatureC,
-        weather.current.relativeHumidity,
-        weather.current.precipitationMm
-      )
+      weather.current.temperatureC,
+      weather.current.relativeHumidity,
+      weather.current.precipitationMm
+    )
     : null;
 
   const latestDiagnosis = filteredDiagnoses[0] ?? null;
@@ -355,126 +356,126 @@ export function DashboardPage() {
           data-tour="dashboard-metrics"
           className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4"
         >
-            <Card
-              data-bento
-              tone="green"
-              interactive
-              className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
-            >
-              <div className="flex items-center justify-between">
-                <MetricIllustration kind="farm" size="xs" />
-                <Link
-                  to="/diagnosis"
-                  aria-label="Mulai AI Diagnosis"
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
-                >
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <div className="mt-3">
-                <p className="text-xs font-medium text-white/95">
-                  Kondisi Sehat
-                </p>
-                <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
-                  {stats.total > 0 ? `${stats.healthyPct}%` : '—'}
-                </p>
-                <p className="mt-1 text-xs leading-snug text-white/85">
-                  {stats.total > 0
-                    ? `${stats.healthy} dari ${stats.total} pemindaian sehat.`
-                    : 'Belum ada pemindaian tersimpan.'}
-                </p>
-              </div>
-            </Card>
+          <Card
+            data-bento
+            tone="green"
+            interactive
+            className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
+          >
+            <div className="flex items-center justify-between">
+              <MetricIllustration kind="farm" size="xs" />
+              <Link
+                to="/diagnosis"
+                aria-label="Mulai AI Diagnosis"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+              >
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="mt-3">
+              <p className="text-xs font-medium text-white/95">
+                Kondisi Sehat
+              </p>
+              <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+                {stats.total > 0 ? `${stats.healthyPct}%` : '—'}
+              </p>
+              <p className="mt-1 text-xs leading-snug text-white/85">
+                {stats.total > 0
+                  ? `${stats.healthy} dari ${stats.total} pemindaian sehat.`
+                  : 'Belum ada pemindaian tersimpan.'}
+              </p>
+            </div>
+          </Card>
 
-            <Card
-              data-bento
-              interactive
-              className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
-            >
-              <div className="flex items-center justify-between">
-                <MetricIllustration kind="leaf-scan" size="xs" />
-                <Link
-                  to="/history"
-                  aria-label="Lihat Riwayat"
-                  className="text-[#718078] hover:text-[#18231D]"
-                >
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              </div>
-              <div className="mt-3">
-                <p className="text-xs font-medium text-[#5E6D64]">
-                  Total Diagnosis
-                </p>
-                <p className="mt-1 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
-                  {stats.total}
-                </p>
-                <p className="mt-1 text-xs text-[#66766D]">
-                  {user && isConfigured
-                    ? 'Rekaman akun Anda'
-                    : 'Masuk untuk menyimpan'}
-                </p>
-              </div>
-            </Card>
+          <Card
+            data-bento
+            interactive
+            className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
+          >
+            <div className="flex items-center justify-between">
+              <MetricIllustration kind="leaf-scan" size="xs" />
+              <Link
+                to="/history"
+                aria-label="Lihat Riwayat"
+                className="text-[#718078] hover:text-[#18231D]"
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-3">
+              <p className="text-xs font-medium text-[#5E6D64]">
+                Total Diagnosis
+              </p>
+              <p className="mt-1 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                {stats.total}
+              </p>
+              <p className="mt-1 text-xs text-[#66766D]">
+                {user && isConfigured
+                  ? 'Rekaman akun Anda'
+                  : 'Masuk untuk menyimpan'}
+              </p>
+            </div>
+          </Card>
 
-            <Card
-              data-bento
-              interactive
-              className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
-            >
-              <div className="flex items-center justify-between">
-                <MetricIllustration kind="analytics" size="xs" />
-              </div>
-              <div className="mt-3">
-                <p className="text-xs font-medium text-[#5E6D64]">
-                  Dugaan Gejala
-                </p>
-                <p className="mt-1 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
-                  {stats.suspected}
-                </p>
-                <p className="mt-1 text-xs text-[#66766D]">
-                  Kasus perlu perhatian
-                </p>
-              </div>
-            </Card>
+          <Card
+            data-bento
+            interactive
+            className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
+          >
+            <div className="flex items-center justify-between">
+              <MetricIllustration kind="analytics" size="xs" />
+            </div>
+            <div className="mt-3">
+              <p className="text-xs font-medium text-[#5E6D64]">
+                Dugaan Gejala
+              </p>
+              <p className="mt-1 font-display text-3xl font-semibold text-[#18231D] tabular-nums">
+                {stats.suspected}
+              </p>
+              <p className="mt-1 text-xs text-[#66766D]">
+                Kasus perlu perhatian
+              </p>
+            </div>
+          </Card>
 
-            <Card
-              data-bento
-              interactive
-              className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
-            >
-              <div className="flex items-center justify-between">
-                <MetricIllustration
-                  kind={
-                    riskTone === 'coral'
-                      ? 'shield-alert'
-                      : riskTone === 'amber'
-                        ? 'shield-warn'
-                        : 'shield-safe'
-                  }
-                  size="xs"
-                />
-                <Link
-                  to="/weather"
-                  aria-label="Detail Cuaca"
-                  className="text-[#718078] hover:text-[#18231D]"
-                >
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              </div>
-              <div className="mt-3">
-                <p className="text-xs font-medium text-[#5E6D64]">
-                  Risiko Cuaca
-                </p>
-                <p className="mt-1 font-display text-xl font-semibold uppercase text-[#18231D]">
-                  {risk ? risk.level : '—'}
-                </p>
-                <p className="mt-1 text-xs text-[#66766D]">
-                  {weather
-                    ? `RH ${weather.current.relativeHumidity}% · ${weather.current.precipitationMm} mm`
-                    : 'Memuat data cuaca'}
-                </p>
-              </div>
-            </Card>
+          <Card
+            data-bento
+            interactive
+            className="h-full min-w-0 flex flex-col justify-between p-4 sm:p-5"
+          >
+            <div className="flex items-center justify-between">
+              <MetricIllustration
+                kind={
+                  riskTone === 'coral'
+                    ? 'shield-alert'
+                    : riskTone === 'amber'
+                      ? 'shield-warn'
+                      : 'shield-safe'
+                }
+                size="xs"
+              />
+              <Link
+                to="/weather"
+                aria-label="Detail Cuaca"
+                className="text-[#718078] hover:text-[#18231D]"
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-3">
+              <p className="text-xs font-medium text-[#5E6D64]">
+                Risiko Cuaca
+              </p>
+              <p className="mt-1 font-display text-xl font-semibold uppercase text-[#18231D]">
+                {risk ? risk.level : '—'}
+              </p>
+              <p className="mt-1 text-xs text-[#66766D]">
+                {weather
+                  ? `RH ${weather.current.relativeHumidity}% · ${weather.current.precipitationMm} mm`
+                  : 'Memuat data cuaca'}
+              </p>
+            </div>
+          </Card>
         </div>
 
         {/* Row 3: Langkah Monitoring Kebun */}

@@ -40,6 +40,7 @@ import {
   clearDeviceCoordsCache,
   reverseGeocodeCoordinates,
 } from '@/services/weatherService';
+import { clearAllDataCache } from '@/lib/dataCache';
 import {
   clearRememberedCredentials,
   readRememberedEmailSync,
@@ -456,6 +457,7 @@ export function SettingsPage() {
 
   const handleResetLocalCache = () => {
     clearDeviceCoordsCache();
+    clearAllDataCache();
     resetLocalPreferencesCache();
     setPrefs(loadUserPreferences());
     setResetCacheConfirmOpen(false);

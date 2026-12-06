@@ -1,12 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { ensureFarmerProfile } from '@/services/profileService';
+import { clearAllDataCache } from '@/lib/dataCache';
 import { AuthContext } from './authContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
+  const lastUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -47,6 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (isMounted) {
+        const nextUserId = nextSession?.user?.id ?? null;
+        if (lastUserIdRef.current !== nextUserId) {
+          clearAllDataCache();
+          lastUserIdRef.current = nextUserId;
+        }
         setSession(nextSession);
         setIsLoading(false);
         syncProfile(nextSession);
@@ -60,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = async () => {
+    clearAllDataCache();
+    lastUserIdRef.current = null;
     if (!supabase) return;
     await supabase.auth.signOut();
   };
