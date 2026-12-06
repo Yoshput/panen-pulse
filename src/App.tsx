@@ -1,4 +1,10 @@
-import { lazy, Suspense, useEffect } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  type ReactNode,
+} from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -6,44 +12,107 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { AuthProvider } from '@/hooks/AuthProvider';
+import { PersistentAppChrome } from '@/components/layout/AppShell';
 import { LandingPage } from '@/pages/LandingPage';
 
-const PersistentAppChrome = lazy(() =>
-  import('@/components/layout/AppShell').then((m) => ({
-    default: m.PersistentAppChrome,
-  }))
-);
+/**
+ * Retries lazy chunk imports once and recovers cleanly from stale hashed chunks after deploys.
+ */
+async function retryImport<T>(
+  importer: () => Promise<T>,
+  chunkKey: string
+): Promise<T> {
+  try {
+    const mod = await importer();
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(`pp_chunk_reload_${chunkKey}`);
+    }
+    return mod;
+  } catch (firstErr) {
+    try {
+      await new Promise((r) => window.setTimeout(r, 250));
+      return await importer();
+    } catch {
+      if (typeof window !== 'undefined') {
+        const guardKey = `pp_chunk_reload_${chunkKey}`;
+        if (!window.sessionStorage.getItem(guardKey)) {
+          window.sessionStorage.setItem(guardKey, '1');
+          window.location.reload();
+          return new Promise<T>(() => {});
+        }
+      }
+      throw firstErr;
+    }
+  }
+}
+
 const AuthPage = lazy(() =>
-  import('@/pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+  retryImport(
+    () => import('@/pages/AuthPage').then((m) => ({ default: m.AuthPage })),
+    'auth'
+  )
 );
 const DashboardPage = lazy(() =>
-  import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+  retryImport(
+    () =>
+      import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+    'dashboard'
+  )
 );
 const DiagnosisPage = lazy(() =>
-  import('@/pages/DiagnosisPage').then((m) => ({ default: m.DiagnosisPage }))
+  retryImport(
+    () =>
+      import('@/pages/DiagnosisPage').then((m) => ({ default: m.DiagnosisPage })),
+    'diagnosis'
+  )
 );
 const DiseasesPage = lazy(() =>
-  import('@/pages/DiseasesPage').then((m) => ({ default: m.DiseasesPage }))
+  retryImport(
+    () =>
+      import('@/pages/DiseasesPage').then((m) => ({ default: m.DiseasesPage })),
+    'diseases'
+  )
 );
 const EducationPage = lazy(() =>
-  import('@/pages/EducationPage').then((m) => ({ default: m.EducationPage }))
+  retryImport(
+    () =>
+      import('@/pages/EducationPage').then((m) => ({ default: m.EducationPage })),
+    'education'
+  )
 );
 const WeatherPage = lazy(() =>
-  import('@/pages/WeatherPage').then((m) => ({ default: m.WeatherPage }))
+  retryImport(
+    () => import('@/pages/WeatherPage').then((m) => ({ default: m.WeatherPage })),
+    'weather'
+  )
 );
 const FarmsPage = lazy(() =>
-  import('@/pages/FarmsPage').then((m) => ({ default: m.FarmsPage }))
+  retryImport(
+    () => import('@/pages/FarmsPage').then((m) => ({ default: m.FarmsPage })),
+    'farms'
+  )
 );
 const HistoryPage = lazy(() =>
-  import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+  retryImport(
+    () => import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+    'history'
+  )
 );
 const InsightsPage = lazy(() =>
-  import('@/pages/InsightsPage').then((m) => ({ default: m.InsightsPage }))
+  retryImport(
+    () =>
+      import('@/pages/InsightsPage').then((m) => ({ default: m.InsightsPage })),
+    'insights'
+  )
 );
 const SettingsPage = lazy(() =>
-  import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+  retryImport(
+    () =>
+      import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+    'settings'
+  )
 );
 
 const CHROME_PREFIXES = [
@@ -66,6 +135,70 @@ function RouteFallback() {
   );
 }
 
+interface RouteErrorBoundaryProps {
+  resetKey: string;
+  children: ReactNode;
+}
+
+interface RouteErrorBoundaryState {
+  hasError: boolean;
+}
+
+class RouteErrorBoundary extends Component<
+  RouteErrorBoundaryProps,
+  RouteErrorBoundaryState
+> {
+  state: RouteErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): RouteErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: RouteErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-[65vh] items-center justify-center bg-[#F3F4F1] p-6">
+          <div className="max-w-md rounded-3xl border border-[#DCE5DA] bg-white p-6 text-center shadow-sm">
+            <h2 className="font-display text-lg font-semibold text-[#18231D]">
+              Halaman gagal dimuat
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-[#5E6D64]">
+              Terjadi kendala sementara saat membuka halaman ini. Muat ulang
+              untuk melanjutkan dengan aman.
+            </p>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="rounded-full bg-[#174C38] px-4 py-2 text-xs font-semibold text-white hover:bg-[#123D2D] cursor-pointer"
+              >
+                Muat Ulang Halaman
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  window.location.assign('/');
+                }}
+                className="rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-4 py-2 text-xs font-semibold text-[#18231D] hover:bg-white cursor-pointer"
+              >
+                Ke Beranda
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function AppRoutes() {
   const location = useLocation();
   const isChromeRoute = CHROME_PREFIXES.some(
@@ -81,20 +214,14 @@ function AppRoutes() {
   }, [location.pathname, location.hash]);
 
   if (!isChromeRoute) {
-    const isLanding = location.pathname === '/';
     return (
-      <Suspense fallback={<RouteFallback />}>
-        <AnimatePresence mode="wait" initial={false}>
+      <RouteErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<RouteFallback />}>
           <motion.div
             key={location.pathname}
-            initial={isLanding ? { opacity: 0 } : { opacity: 0, y: 10 }}
-            animate={isLanding ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={isLanding ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={
-              isLanding
-                ? { duration: 0.18, ease: 'easeOut' }
-                : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
-            }
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
           >
             <Routes location={location}>
               <Route path="/" element={<LandingPage />} />
@@ -107,40 +234,37 @@ function AppRoutes() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </motion.div>
-        </AnimatePresence>
-      </Suspense>
+        </Suspense>
+      </RouteErrorBoundary>
     );
   }
 
   return (
-    <Suspense fallback={<RouteFallback />}>
-      <PersistentAppChrome>
+    <PersistentAppChrome>
+      <RouteErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<RouteFallback />}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 12, scale: 0.994 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.996 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full min-w-0 overflow-x-clip"
-            >
-              <Routes location={location}>
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/diagnosis" element={<DiagnosisPage />} />
-                <Route path="/diseases" element={<DiseasesPage />} />
-                <Route path="/education" element={<EducationPage />} />
-                <Route path="/weather" element={<WeatherPage />} />
-                <Route path="/farms" element={<FarmsPage />} />
-                <Route path="/history" element={<HistoryPage />} />
-                <Route path="/insights" element={<InsightsPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-              </Routes>
-            </motion.div>
-          </AnimatePresence>
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="w-full min-w-0 overflow-x-clip"
+          >
+            <Routes location={location}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/diagnosis" element={<DiagnosisPage />} />
+              <Route path="/diseases" element={<DiseasesPage />} />
+              <Route path="/education" element={<EducationPage />} />
+              <Route path="/weather" element={<WeatherPage />} />
+              <Route path="/farms" element={<FarmsPage />} />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/insights" element={<InsightsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Routes>
+          </motion.div>
         </Suspense>
-      </PersistentAppChrome>
-    </Suspense>
+      </RouteErrorBoundary>
+    </PersistentAppChrome>
   );
 }
 
