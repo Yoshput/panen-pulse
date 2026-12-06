@@ -15,6 +15,7 @@ import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { HumidityForecastCard } from '@/components/dashboard/HumidityForecastCard';
 import { HealthyRatioCard } from '@/components/dashboard/HealthyRatioCard';
+import { DashboardPlantsCard } from '@/components/dashboard/DashboardPlantsCard';
 import {
   DASHBOARD_TOUR_STORAGE_KEY,
   triggerAppTour,
@@ -626,6 +627,13 @@ export function DashboardPage() {
             </Link>
           </Card>
         </div>
+
+        {/* Live Farm Plants List + Manual Add Plant */}
+        <DashboardPlantsCard
+          farms={farms}
+          selectedFarmId={selectedFarmId}
+          isSignedIn={Boolean(user && isConfigured)}
+        />
       </div>
     </AppShell>
   );
