@@ -3,12 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   BookOpen,
+  ChevronRight,
   CloudSun,
   Crosshair,
+  Database,
   Download,
   Eye,
   EyeOff,
   GraduationCap,
+  HelpCircle,
   KeyRound,
   LogOut,
   Printer,
@@ -18,6 +21,7 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
+  User,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -55,9 +59,63 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+type SettingsCategoryId =
+  | 'account'
+  | 'security'
+  | 'weather'
+  | 'data'
+  | 'app'
+  | 'help';
+
+const SETTINGS_CATEGORIES: Array<{
+  id: SettingsCategoryId;
+  label: string;
+  desc: string;
+  icon: typeof User;
+}> = [
+  {
+    id: 'account',
+    label: 'Profil & Akun',
+    desc: 'Nama petani & lokasi GPS default',
+    icon: User,
+  },
+  {
+    id: 'security',
+    label: 'Keamanan & Login',
+    desc: 'Kata sandi & fitur Ingat Saya',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'weather',
+    label: 'Cuaca & Risiko',
+    desc: 'Sumber cuaca & ambang kelembapan',
+    icon: CloudSun,
+  },
+  {
+    id: 'data',
+    label: 'Data & Pencadangan',
+    desc: 'Laporan PDF, CSV & reset cache',
+    icon: Database,
+  },
+  {
+    id: 'app',
+    label: 'Tampilan & Aplikasi',
+    desc: 'Pasang PWA & mode hemat baterai',
+    icon: Smartphone,
+  },
+  {
+    id: 'help',
+    label: 'Bantuan & Tentang',
+    desc: 'Panduan kebun & info versi',
+    icon: HelpCircle,
+  },
+];
+
 export function SettingsPage() {
   const { user, isConfigured, signOut } = useAuth();
   const navigate = useNavigate();
+  const [activeCategory, setActiveCategory] =
+    useState<SettingsCategoryId>('account');
 
   // Profile & password state
   const [fullName, setFullName] = useState('');
@@ -372,29 +430,111 @@ export function SettingsPage() {
 
   return (
     <AppShell
-      title="Pengaturan Akun"
-      subtitle="Kelola profil petani, preferensi cuaca, keamanan perangkat, pencadangan data, dan tampilan aplikasi."
+      title="Pengaturan"
+      subtitle="Pilih kategori pengaturan di bawah untuk mengelola akun, cuaca, keamanan, dan aplikasi."
     >
       <div className="grid gap-5 lg:grid-cols-12 items-start">
-        {/* LEFT COLUMN: Account, Password & Device Security */}
-        <div className="lg:col-span-6 space-y-5">
-          <Card>
-            <CardHeader
-              title="Informasi Akun"
-              description="Kelola profil petani, lokasi kebun default, dan kata sandi Anda."
-            />
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-                <span className="text-xs text-[#718078]">
-                  Pengguna Saat Ini
-                </span>
-                <span className="text-xs font-semibold text-[#18231D]">
-                  {user?.email ?? 'Belum Masuk'}
-                </span>
-              </div>
+        {/* SUB-MENU KATEGORI: Horizontal pills di mobile, Vertical sidebar card di desktop */}
+        <nav
+          aria-label="Kategori Pengaturan"
+          className="lg:col-span-4 lg:sticky lg:top-24"
+        >
+          {/* Mobile horizontal tabs */}
+          <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
+            {SETTINGS_CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const active = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                      : 'border-[#DCE5DA] bg-white text-[#5E6D64] hover:text-[#18231D]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
 
-              {user && isConfigured ? (
-                <>
+          {/* Desktop vertical sub-menu */}
+          <Card className="hidden lg:block p-2.5">
+            <div className="space-y-1">
+              {SETTINGS_CATEGORIES.map((cat) => {
+                const Icon = cat.icon;
+                const active = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveCategory(cat.id)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#E8F5EE] text-[#174C38]'
+                        : 'text-[#18231D] hover:bg-[#F6F7F4]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                          active
+                            ? 'bg-[#174C38] text-white'
+                            : 'bg-[#F3F5F0] text-[#5E6D64]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold truncate">
+                          {cat.label}
+                        </p>
+                        <p
+                          className={`text-[11px] truncate ${
+                            active ? 'text-[#174C38]/80' : 'text-[#718078]'
+                          }`}
+                        >
+                          {cat.desc}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight
+                      className={`h-4 w-4 shrink-0 transition-transform ${
+                        active
+                          ? 'text-[#174C38] translate-x-0.5'
+                          : 'text-[#9AA49D]'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+        </nav>
+
+        {/* MAIN CONTENT: Menampilkan hanya kategori yang dipilih */}
+        <div className="lg:col-span-8 space-y-5">
+          {activeCategory === 'account' && (
+            <Card>
+              <CardHeader
+                title="Profil & Akun Petani"
+                description="Kelola informasi profil pengguna dan lokasi kebun default Anda."
+              />
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
+                  <span className="text-xs text-[#718078]">
+                    Pengguna Saat Ini
+                  </span>
+                  <span className="text-xs font-semibold text-[#18231D]">
+                    {user?.email ?? 'Belum Masuk'}
+                  </span>
+                </div>
+
+                {user && isConfigured ? (
                   <form onSubmit={handleSaveProfile} className="space-y-3 pt-2">
                     {saveMessage && <Alert tone="healthy">{saveMessage}</Alert>}
                     {saveError && <Alert tone="danger">{saveError}</Alert>}
@@ -423,7 +563,7 @@ export function SettingsPage() {
                           : 'Gunakan Lokasi GPS Saat Ini'}
                       </button>
                     </div>
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <div className="flex flex-wrap gap-2 pt-2">
                       <Button
                         type="submit"
                         size="sm"
@@ -444,19 +584,28 @@ export function SettingsPage() {
                       </Button>
                     </div>
                   </form>
+                ) : (
+                  <div className="pt-1">
+                    <Link to="/login">
+                      <Button size="sm" className="rounded-full px-5">
+                        Masuk ke Akun
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
 
-                  <form
-                    onSubmit={handleUpdatePassword}
-                    className="space-y-3 border-t border-[#E6E8E3] pt-5 mt-5"
-                  >
-                    <div>
-                      <h3 className="font-display text-sm font-semibold text-[#18231D]">
-                        Ganti Kata Sandi
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#718078]">
-                        Perbarui kata sandi akun Anda secara berkala.
-                      </p>
-                    </div>
+          {activeCategory === 'security' && (
+            <>
+              <Card>
+                <CardHeader
+                  title="Ganti Kata Sandi"
+                  description="Perbarui kata sandi akun Anda secara berkala untuk menjaga keamanan."
+                />
+                {user && isConfigured ? (
+                  <form onSubmit={handleUpdatePassword} className="space-y-3">
                     {passwordMessage && (
                       <Alert tone="healthy">{passwordMessage}</Alert>
                     )}
@@ -525,7 +674,6 @@ export function SettingsPage() {
                       <Button
                         type="submit"
                         size="sm"
-                        variant="outline"
                         className="rounded-full px-5"
                         isLoading={isUpdatingPassword}
                         leftIcon={<KeyRound className="h-3.5 w-3.5" />}
@@ -534,305 +682,310 @@ export function SettingsPage() {
                       </Button>
                     </div>
                   </form>
-                </>
-              ) : (
-                <div className="pt-1">
-                  <Link to="/login">
-                    <Button size="sm" className="rounded-full px-5">
-                      Masuk ke Akun
-                    </Button>
-                  </Link>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {/* 2. Keamanan & Login Perangkat (Ingat Saya) */}
-          <Card>
-            <CardHeader
-              title="Keamanan & Login Perangkat"
-              description='Kelola kredensial terenkripsi fitur "Ingat Saya" pada browser ini.'
-            />
-            <div className="space-y-3">
-              {rememberMessage && (
-                <Alert tone="healthy">{rememberMessage}</Alert>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#18231D]">
-                      Status Ingat Saya
-                    </p>
-                    <p className="text-[11px] text-[#5E6D64] truncate">
-                      {rememberedState.rememberMe && rememberedState.email
-                        ? `Tersimpan untuk ${rememberedState.email}`
-                        : 'Tidak ada kredensial login tersimpan di browser ini'}
-                    </p>
-                  </div>
-                </div>
-                <Badge tone={rememberedState.rememberMe ? 'healthy' : 'neutral'}>
-                  {rememberedState.rememberMe ? 'Aktif' : 'Nonaktif'}
-                </Badge>
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!rememberedState.rememberMe && !rememberedState.email}
-                className="rounded-full text-[#B91C1C] border-[#F3C5C4] hover:bg-[#FEF2F2]"
-                onClick={() => setClearRememberConfirmOpen(true)}
-                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-              >
-                Hapus Login Tersimpan di Perangkat Ini
-              </Button>
-            </div>
-          </Card>
-        </div>
-
-        {/* RIGHT COLUMN: Weather Preferences, Data Backup, PWA & Help */}
-        <div className="lg:col-span-6 space-y-5">
-          {/* 3. Preferensi Cuaca & Peringatan Risiko */}
-          <Card>
-            <CardHeader
-              title="Preferensi Cuaca & Risiko Jamur"
-              description="Atur sumber data cuaca default serta ambang batas kewaspadaan kelembapan."
-            />
-            <div className="space-y-4">
-              {prefMessage && <Alert tone="healthy">{prefMessage}</Alert>}
-
-              <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#18231D]">
-                  <CloudSun className="h-3.5 w-3.5 text-[#1D9A5C]" />
-                  Sumber Cuaca Default
-                </label>
-                <SelectDropdown
-                  ariaLabel="Sumber Cuaca Default"
-                  value={prefs.weatherProvider}
-                  onChange={(next) =>
-                    updatePreference(
-                      { weatherProvider: next as PreferredWeatherProvider },
-                      `Sumber cuaca default diubah ke ${next === 'bmkg' ? 'BMKG Open Data' : 'Open-Meteo'}.`
-                    )
-                  }
-                  className="w-full"
-                  options={[
-                    {
-                      value: 'open-meteo',
-                      label: 'Open-Meteo (Otomatis & Cepat)',
-                    },
-                    {
-                      value: 'bmkg',
-                      label: 'BMKG Open Data (Resmi Indonesia)',
-                    },
-                  ]}
-                  triggerClassName="h-10 w-full rounded-xl border border-[#E3E7DF] bg-[#F7F9F6] px-3 text-xs font-medium text-[#18231D]"
-                />
-              </div>
-
-              <div>
-                <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
-                  Ambang Peringatan Kelembapan (Risiko Jamur)
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: 75, label: '75% · Ketat' },
-                    { value: 80, label: '80% · Ideal' },
-                    { value: 85, label: '85% · Tinggi' },
-                  ].map((opt) => {
-                    const active = prefs.humidityAlertThreshold === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() =>
-                          updatePreference(
-                            { humidityAlertThreshold: opt.value },
-                            `Batas peringatan kelembapan diatur ke ${opt.value}%.`
-                          )
-                        }
-                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                          active
-                            ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
-                            : 'border-[#DCE5DA] bg-[#F7FAF6] text-[#5E6D64] hover:text-[#18231D]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          {/* 4. Data & Pencadangan Pribadi */}
-          <Card>
-            <CardHeader
-              title="Data & Pencadangan Pribadi"
-              description="Unduh laporan riwayat pemindaian akun atau segarkan cache lokal browser."
-            />
-            <div className="space-y-3">
-              {dataMessage && <Alert tone="healthy">{dataMessage}</Alert>}
-              {dataError && <Alert tone="danger">{dataError}</Alert>}
-
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="rounded-full bg-white px-4"
-                  isLoading={isExportingPdf}
-                  onClick={() => void handleExportPdf()}
-                  leftIcon={<Printer className="h-3.5 w-3.5 text-[#174C38]" />}
-                >
-                  Unduh Laporan PDF
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="rounded-full bg-white px-4"
-                  isLoading={isExportingCsv}
-                  onClick={() => void handleExportCsv()}
-                  leftIcon={<Download className="h-3.5 w-3.5 text-[#174C38]" />}
-                >
-                  Ekspor Riwayat (CSV)
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="rounded-full border-[#F3C5C4] text-[#B91C1C] hover:bg-[#FEF2F2] px-4"
-                  onClick={() => setResetCacheConfirmOpen(true)}
-                  leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                >
-                  Reset Cache Lokal
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          {/* 5. Tampilan & Aplikasi (PWA) */}
-          <Card>
-            <CardHeader
-              title="Tampilan & Aplikasi (PWA)"
-              description="Pasang PANENPULSE ke layar utama perangkat atau aktifkan mode hemat baterai."
-            />
-            <div className="space-y-3">
-              {pwaMessage && <Alert tone="info">{pwaMessage}</Alert>}
-
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Smartphone className="h-4 w-4 shrink-0 text-[#174C38]" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#18231D]">
-                      Aplikasi Perangkat (PWA)
-                    </p>
-                    <p className="text-[11px] text-[#5E6D64]">
-                      {isInstalledPwa
-                        ? 'PANENPULSE sudah terpasang di perangkat ini.'
-                        : 'Akses lebih cepat langsung dari layar utama.'}
-                    </p>
-                  </div>
-                </div>
-                {isInstalledPwa ? (
-                  <Badge tone="healthy">Terpasang</Badge>
                 ) : (
+                  <Alert tone="info">
+                    Masuk ke akun Anda terlebih dahulu untuk mengganti kata
+                    sandi.
+                  </Alert>
+                )}
+              </Card>
+
+              <Card>
+                <CardHeader
+                  title="Login Tersimpan di Perangkat (Ingat Saya)"
+                  description='Kelola kredensial terenkripsi fitur "Ingat Saya" pada browser ini.'
+                />
+                <div className="space-y-3">
+                  {rememberMessage && (
+                    <Alert tone="healthy">{rememberMessage}</Alert>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#18231D]">
+                          Status Ingat Saya
+                        </p>
+                        <p className="text-[11px] text-[#5E6D64] truncate">
+                          {rememberedState.rememberMe && rememberedState.email
+                            ? `Tersimpan untuk ${rememberedState.email}`
+                            : 'Tidak ada kredensial login tersimpan di browser ini'}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge
+                      tone={rememberedState.rememberMe ? 'healthy' : 'neutral'}
+                    >
+                      {rememberedState.rememberMe ? 'Aktif' : 'Nonaktif'}
+                    </Badge>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      !rememberedState.rememberMe && !rememberedState.email
+                    }
+                    className="rounded-full text-[#B91C1C] border-[#F3C5C4] hover:bg-[#FEF2F2]"
+                    onClick={() => setClearRememberConfirmOpen(true)}
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  >
+                    Hapus Login Tersimpan di Perangkat Ini
+                  </Button>
+                </div>
+              </Card>
+            </>
+          )}
+
+          {activeCategory === 'weather' && (
+            <Card>
+              <CardHeader
+                title="Preferensi Cuaca & Risiko Jamur"
+                description="Atur sumber data cuaca default serta ambang batas kewaspadaan kelembapan."
+              />
+              <div className="space-y-4">
+                {prefMessage && <Alert tone="healthy">{prefMessage}</Alert>}
+
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#18231D]">
+                    <CloudSun className="h-3.5 w-3.5 text-[#1D9A5C]" />
+                    Sumber Cuaca Default
+                  </label>
+                  <SelectDropdown
+                    ariaLabel="Sumber Cuaca Default"
+                    value={prefs.weatherProvider}
+                    onChange={(next) =>
+                      updatePreference(
+                        { weatherProvider: next as PreferredWeatherProvider },
+                        `Sumber cuaca default diubah ke ${next === 'bmkg' ? 'BMKG Open Data' : 'Open-Meteo'}.`
+                      )
+                    }
+                    className="w-full"
+                    options={[
+                      {
+                        value: 'open-meteo',
+                        label: 'Open-Meteo (Otomatis & Cepat)',
+                      },
+                      {
+                        value: 'bmkg',
+                        label: 'BMKG Open Data (Resmi Indonesia)',
+                      },
+                    ]}
+                    triggerClassName="h-10 w-full rounded-xl border border-[#E3E7DF] bg-[#F7F9F6] px-3 text-xs font-medium text-[#18231D]"
+                  />
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
+                    Ambang Peringatan Kelembapan (Risiko Jamur)
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { value: 75, label: '75% · Ketat' },
+                      { value: 80, label: '80% · Ideal' },
+                      { value: 85, label: '85% · Tinggi' },
+                    ].map((opt) => {
+                      const active = prefs.humidityAlertThreshold === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            updatePreference(
+                              { humidityAlertThreshold: opt.value },
+                              `Batas peringatan kelembapan diatur ke ${opt.value}%.`
+                            )
+                          }
+                          className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                              : 'border-[#DCE5DA] bg-[#F7FAF6] text-[#5E6D64] hover:text-[#18231D]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {activeCategory === 'data' && (
+            <Card>
+              <CardHeader
+                title="Data & Pencadangan Pribadi"
+                description="Unduh laporan riwayat pemindaian akun atau segarkan cache lokal browser."
+              />
+              <div className="space-y-3">
+                {dataMessage && <Alert tone="healthy">{dataMessage}</Alert>}
+                {dataError && <Alert tone="danger">{dataError}</Alert>}
+
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
                     size="sm"
-                    className="rounded-full px-4 shrink-0"
-                    onClick={() => void handleInstallPwa()}
+                    variant="outline"
+                    className="rounded-full bg-white px-4"
+                    isLoading={isExportingPdf}
+                    onClick={() => void handleExportPdf()}
+                    leftIcon={
+                      <Printer className="h-3.5 w-3.5 text-[#174C38]" />
+                    }
                   >
-                    Pasang App
+                    Unduh Laporan PDF
                   </Button>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Sparkles className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#18231D]">
-                      Mode Hemat Baterai / Kurangi Animasi
-                    </p>
-                    <p className="text-[11px] text-[#5E6D64]">
-                      Meminimalkan transisi & animasi untuk perangkat ringan.
-                    </p>
-                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full bg-white px-4"
+                    isLoading={isExportingCsv}
+                    onClick={() => void handleExportCsv()}
+                    leftIcon={
+                      <Download className="h-3.5 w-3.5 text-[#174C38]" />
+                    }
+                  >
+                    Ekspor Riwayat (CSV)
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full border-[#F3C5C4] text-[#B91C1C] hover:bg-[#FEF2F2] px-4"
+                    onClick={() => setResetCacheConfirmOpen(true)}
+                    leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                  >
+                    Reset Cache Lokal
+                  </Button>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={prefs.reducedMotion}
-                  aria-label="Aktifkan mode hemat baterai / kurangi animasi"
-                  onClick={() =>
-                    updatePreference(
-                      { reducedMotion: !prefs.reducedMotion },
-                      !prefs.reducedMotion
-                        ? 'Mode hemat baterai / kurangi animasi diaktifkan.'
-                        : 'Animasi penuh diaktifkan kembali.'
-                    )
-                  }
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    prefs.reducedMotion ? 'bg-[#174C38]' : 'bg-[#CBD5CE]'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                      prefs.reducedMotion ? 'translate-x-5.5' : 'translate-x-1'
+              </div>
+            </Card>
+          )}
+
+          {activeCategory === 'app' && (
+            <Card>
+              <CardHeader
+                title="Tampilan & Aplikasi (PWA)"
+                description="Pasang PANENPULSE ke layar utama perangkat atau aktifkan mode hemat baterai."
+              />
+              <div className="space-y-3">
+                {pwaMessage && <Alert tone="info">{pwaMessage}</Alert>}
+
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Smartphone className="h-4 w-4 shrink-0 text-[#174C38]" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#18231D]">
+                        Aplikasi Perangkat (PWA)
+                      </p>
+                      <p className="text-[11px] text-[#5E6D64]">
+                        {isInstalledPwa
+                          ? 'PANENPULSE sudah terpasang di perangkat ini.'
+                          : 'Akses lebih cepat langsung dari layar utama.'}
+                      </p>
+                    </div>
+                  </div>
+                  {isInstalledPwa ? (
+                    <Badge tone="healthy">Terpasang</Badge>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-full px-4 shrink-0"
+                      onClick={() => void handleInstallPwa()}
+                    >
+                      Pasang App
+                    </Button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Sparkles className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#18231D]">
+                        Mode Hemat Baterai / Kurangi Animasi
+                      </p>
+                      <p className="text-[11px] text-[#5E6D64]">
+                        Meminimalkan transisi & animasi untuk perangkat ringan.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={prefs.reducedMotion}
+                    aria-label="Aktifkan mode hemat baterai / kurangi animasi"
+                    onClick={() =>
+                      updatePreference(
+                        { reducedMotion: !prefs.reducedMotion },
+                        !prefs.reducedMotion
+                          ? 'Mode hemat baterai / kurangi animasi diaktifkan.'
+                          : 'Animasi penuh diaktifkan kembali.'
+                      )
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                      prefs.reducedMotion ? 'bg-[#174C38]' : 'bg-[#CBD5CE]'
                     }`}
-                  />
-                </button>
+                  >
+                    <span
+                      className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                        prefs.reducedMotion ? 'translate-x-5.5' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          )}
 
-          {/* 6. Bantuan & Tentang Aplikasi */}
-          <Card>
-            <CardHeader
-              title="Bantuan & Tentang PANENPULSE"
-              description="Akses panduan perawatan kebun, referensi penyakit, dan informasi aplikasi."
-            />
-            <div className="space-y-3">
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Link
-                  to="/education"
-                  className="flex items-center justify-between rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-semibold text-[#18231D] hover:border-[#174C38]/35 hover:bg-white transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4 text-[#1D9A5C]" />
-                    Edukasi Kebun
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#718078]" />
-                </Link>
-                <Link
-                  to="/diseases"
-                  className="flex items-center justify-between rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-semibold text-[#18231D] hover:border-[#174C38]/35 hover:bg-white transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#1D9A5C]" />
-                    Info 6 Penyakit Daun
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#718078]" />
-                </Link>
-              </div>
+          {activeCategory === 'help' && (
+            <Card>
+              <CardHeader
+                title="Bantuan & Tentang PANENPULSE"
+                description="Akses panduan perawatan kebun, referensi penyakit, dan informasi aplikasi."
+              />
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Link
+                    to="/education"
+                    className="flex items-center justify-between rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-semibold text-[#18231D] hover:border-[#174C38]/35 hover:bg-white transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4 text-[#1D9A5C]" />
+                      Edukasi Kebun
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#718078]" />
+                  </Link>
+                  <Link
+                    to="/diseases"
+                    className="flex items-center justify-between rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-semibold text-[#18231D] hover:border-[#174C38]/35 hover:bg-white transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 text-[#1D9A5C]" />
+                      Info 6 Penyakit Daun
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#718078]" />
+                  </Link>
+                </div>
 
-              <div className="rounded-2xl bg-[#F6F7F4] p-3.5 text-[11px] leading-relaxed text-[#5E6D64]">
-                <p className="font-semibold text-[#18231D]">
-                  PANENPULSE v1.0.0 · Grow Smarter. Harvest Better.
-                </p>
-                <p className="mt-1">
-                  Hasil analisis AI merupakan alat bantu skrining awal untuk
-                  membantu petani mengenali gejala penyakit daun tomat lebih
-                  dini. Selalu padukan dengan pengamatan langsung di lapangan
-                  atau konsultasi penyuluh pertanian setempat.
-                </p>
+                <div className="rounded-2xl bg-[#F6F7F4] p-3.5 text-[11px] leading-relaxed text-[#5E6D64]">
+                  <p className="font-semibold text-[#18231D]">
+                    PANENPULSE v1.0.0 · Grow Smarter. Harvest Better.
+                  </p>
+                  <p className="mt-1">
+                    Hasil analisis AI merupakan alat bantu skrining awal untuk
+                    membantu petani mengenali gejala penyakit daun tomat lebih
+                    dini. Selalu padukan dengan pengamatan langsung di lapangan
+                    atau konsultasi penyuluh pertanian setempat.
+                  </p>
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          )}
         </div>
       </div>
 
