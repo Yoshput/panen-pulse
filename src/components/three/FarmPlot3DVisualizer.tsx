@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -34,6 +35,7 @@ import {
   Sparkles,
   Sprout,
   Trash2,
+  X,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -503,6 +505,8 @@ export function FarmPlot3DVisualizer({
   const [plantDate, setPlantDate] = useState<string>(() => getTodayIsoDate());
   const [previewDays, setPreviewDays] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenInspectorOpen, setFullscreenInspectorOpen] = useState(false);
+  const [fullscreenConfirmClear, setFullscreenConfirmClear] = useState(false);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
   const [clearAllConfirmOpen, setClearAllConfirmOpen] = useState(false);
   const [slotIndexToClear, setSlotIndexToClear] = useState<number | null>(null);
@@ -535,6 +539,8 @@ export function FarmPlot3DVisualizer({
   plantDateRef.current = plantDate;
   const previewDaysRef = useRef(previewDays);
   previewDaysRef.current = previewDays;
+  const isFullscreenRef = useRef(isFullscreen);
+  isFullscreenRef.current = isFullscreen;
   const onChangeRef = useRef(onChangeLayout);
   onChangeRef.current = onChangeLayout;
 
@@ -1446,8 +1452,13 @@ export function FarmPlot3DVisualizer({
 
       setSelectedIndex(idx);
       setPanelTab('slot');
+      setFullscreenConfirmClear(false);
       if (!layoutRef.current.slots[idx]) {
         plantAtSlot(idx, plantVarietyRef.current, plantDateRef.current);
+      }
+      if (isFullscreenRef.current) {
+        setFullscreenInspectorOpen(true);
+        focusPlantRef.current?.(idx);
       }
     };
 
@@ -1596,6 +1607,8 @@ export function FarmPlot3DVisualizer({
   const handleToggleFullscreen = useCallback(() => {
     setIsFullscreen((prev) => {
       const next = !prev;
+      setFullscreenInspectorOpen(false);
+      setFullscreenConfirmClear(false);
       if (next) {
         const el = viewportStageRef.current;
         if (el && typeof el.requestFullscreen === 'function') {
@@ -1620,6 +1633,8 @@ export function FarmPlot3DVisualizer({
     const onFullscreenChange = () => {
       if (!document.fullscreenElement) {
         setIsFullscreen(false);
+        setFullscreenInspectorOpen(false);
+        setFullscreenConfirmClear(false);
       }
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -1855,6 +1870,271 @@ export function FarmPlot3DVisualizer({
                 </span>
               </div>
             </div>
+
+            {/* Fullscreen Floating Right Inspector Overlay (Click any plant in fullscreen) */}
+            <AnimatePresence>
+              {isFullscreen && fullscreenInspectorOpen && (
+                <motion.aside
+                  initial={{ opacity: 0, x: 28, scale: 0.98 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 24, scale: 0.98 }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+                  aria-label={`Informasi Petak ${selectedPlacement.label}`}
+                  className="absolute top-14 right-3 bottom-3 z-20 flex w-[min(350px,calc(100vw-24px))] flex-col overflow-hidden rounded-[22px] border border-white/85 bg-white/95 shadow-[0_24px_60px_-14px_rgba(12,30,20,0.38)] backdrop-blur-xl"
+                >
+                  {/* Overlay Header */}
+                  <div className="flex items-center justify-between gap-2 border-b border-[#E6E8E3] px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1D9A5C]">
+                        Bedengan {selectedPlacement.bedIndex + 1} · Posisi{' '}
+                        {selectedPlacement.slotInBed + 1}
+                      </p>
+                      <h4 className="font-display text-base font-semibold text-[#18231D] truncate">
+                        Petak {selectedPlacement.label}
+                      </h4>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Petak sebelumnya"
+                        onClick={() => {
+                          const prev =
+                            (safeSelectedIndex - 1 + gridMetrics.totalSlots) %
+                            gridMetrics.totalSlots;
+                          setSelectedIndex(prev);
+                          setFullscreenConfirmClear(false);
+                          focusPlantRef.current?.(prev);
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Petak berikutnya"
+                        onClick={() => {
+                          const next =
+                            (safeSelectedIndex + 1) % gridMetrics.totalSlots;
+                          setSelectedIndex(next);
+                          setFullscreenConfirmClear(false);
+                          focusPlantRef.current?.(next);
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Tutup panel informasi tanaman"
+                        onClick={() => {
+                          setFullscreenInspectorOpen(false);
+                          setFullscreenConfirmClear(false);
+                        }}
+                        className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-[#718078] hover:bg-[#EFF2EC] hover:text-[#18231D] cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Overlay Scrollable Content */}
+                  <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5">
+                    {!selectedSlot || !selectedPhenology ? (
+                      <div className="rounded-2xl border border-[#DCE5DA] bg-[#F7FAF6] p-3.5 text-center space-y-3">
+                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#ECFDF5] text-[#174C38]">
+                          <Sprout className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-[#18231D]">
+                            Petak Masih Kosong
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#66766D]">
+                            Tanam bibit tomat pada petak ini untuk mulai
+                            memantau pertumbuhan dan kondisi daun.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="w-full rounded-full"
+                          onClick={() =>
+                            plantAtSlot(safeSelectedIndex, plantVariety, plantDate)
+                          }
+                          leftIcon={<Sprout className="h-4 w-4" />}
+                        >
+                          Tanam Bibit di {selectedPlacement.label}
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Current Status + Growth Summary */}
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <Badge tone={DISEASE_VISUALS[selectedDisease].badgeTone}>
+                            {selectedGuide.indonesianName.split(' (')[0]}
+                          </Badge>
+                          <span className="rounded-full bg-[#174C38]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38] tabular-nums">
+                            {selectedPhenology.hst} HST ·{' '}
+                            {selectedPhenology.stageLabel}
+                          </span>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#DCE5DA] bg-[#F7FAF6] p-3 text-xs space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#5E6D64]">Varietas</span>
+                            <span className="font-semibold text-[#18231D]">
+                              {TOMATO_VARIETIES[selectedSlot.variety].name}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#5E6D64]">Muncul Buah</span>
+                            <span className="font-semibold text-[#15803D] tabular-nums">
+                              {selectedPhenology.daysToFruitSet === 0
+                                ? 'Sudah muncul buah!'
+                                : `${selectedPhenology.daysToFruitSet} hr lagi`}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#5E6D64]">Siap Panen</span>
+                            <span className="font-semibold text-[#18231D] tabular-nums">
+                              {selectedPhenology.daysToHarvest === 0
+                                ? 'Siap dipanen!'
+                                : `${selectedPhenology.daysToHarvest} hr lagi`}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Mark Disease / Healthy */}
+                        <div>
+                          <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
+                            Tandai Kondisi Daun / Penyakit
+                          </p>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {TOMATO_DISEASE_CLASSES.map((cls) => {
+                              const vis = DISEASE_VISUALS[cls];
+                              const active = selectedDisease === cls;
+                              const isHealthy = cls === 'Healthy';
+                              const isDanger = vis.badgeTone === 'danger';
+                              return (
+                                <button
+                                  key={cls}
+                                  type="button"
+                                  onClick={() =>
+                                    updateSlotPatch(safeSelectedIndex, {
+                                      disease: cls,
+                                    })
+                                  }
+                                  className={cn(
+                                    'flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left text-xs font-medium transition-all cursor-pointer',
+                                    active
+                                      ? isHealthy
+                                        ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                                        : isDanger
+                                          ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] shadow-xs'
+                                          : 'border-[#D97706] bg-[#FFFBEB] text-[#92400E] shadow-xs'
+                                      : 'border-[#DCE3D9] bg-white text-[#18231D] hover:border-[#B8CABA]'
+                                  )}
+                                >
+                                  <DiseaseLeafIllustration
+                                    disease={cls}
+                                    size="xs"
+                                    className="h-6 w-6 shrink-0 rounded-lg"
+                                  />
+                                  <span className="truncate">
+                                    {DISEASE_GUIDES[cls].indonesianName.split(
+                                      ' ('
+                                    )[0]}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Short Note */}
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
+                            Catatan Tanaman
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Catatan singkat tanaman ini..."
+                            value={selectedSlot.note ?? ''}
+                            onChange={(e) =>
+                              updateSlotPatch(safeSelectedIndex, {
+                                note: e.target.value,
+                              })
+                            }
+                            className="w-full rounded-xl border border-[#DCE3D9] bg-white px-3 py-2 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:outline-none"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Overlay Footer Actions */}
+                  {selectedSlot && (
+                    <div className="border-t border-[#E6E8E3] bg-[#F8FAF7] px-4 py-2.5">
+                      {fullscreenConfirmClear ? (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-[#B91C1C]">
+                            Yakin cabut {selectedPlacement.label}?
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setFullscreenConfirmClear(false)}
+                              className="rounded-full border border-[#DCE3D9] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearSlot(safeSelectedIndex);
+                                setFullscreenConfirmClear(false);
+                              }}
+                              className="rounded-full bg-[#DC2626] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B91C1C] cursor-pointer"
+                            >
+                              Ya, Cabut
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <Link
+                            to={`/diagnosis?farmId=${encodeURIComponent(layout.farmId)}&slot=${safeSelectedIndex}`}
+                            onClick={() => {
+                              if (
+                                typeof document !== 'undefined' &&
+                                document.fullscreenElement &&
+                                typeof document.exitFullscreen === 'function'
+                              ) {
+                                void document.exitFullscreen().catch(() => {});
+                              }
+                              setIsFullscreen(false);
+                              setFullscreenInspectorOpen(false);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline"
+                          >
+                            <ScanLine className="h-3.5 w-3.5" />
+                            Scan Daun AI
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setFullscreenConfirmClear(true)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#F3C5C4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Cabut
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </motion.aside>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Clean Compact Time-Simulation Bar */}
