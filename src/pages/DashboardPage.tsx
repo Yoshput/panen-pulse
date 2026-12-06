@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ScanLine,
   ArrowUpRight,
   MapPin,
+  Compass,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
@@ -14,6 +15,10 @@ import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { HumidityForecastCard } from '@/components/dashboard/HumidityForecastCard';
 import { HealthyRatioCard } from '@/components/dashboard/HealthyRatioCard';
+import {
+  DASHBOARD_TOUR_STORAGE_KEY,
+  DashboardTourOverlay,
+} from '@/components/dashboard/DashboardTourOverlay';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -29,8 +34,32 @@ import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
 
 export function DashboardPage() {
   const { user, isConfigured, isLoading: authLoading } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
   useBentoReveal(containerRef);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    const requestedTour = searchParams.get('tour') === '1';
+    if (requestedTour) {
+      setTourOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('tour');
+      setSearchParams(next, { replace: true });
+      return;
+    }
+
+    try {
+      const done = window.localStorage.getItem(DASHBOARD_TOUR_STORAGE_KEY);
+      if (!done) {
+        const timer = window.setTimeout(() => setTourOpen(true), 700);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return undefined;
+  }, [searchParams, setSearchParams]);
 
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
@@ -155,7 +184,20 @@ export function DashboardPage() {
       title={`Halo, ${greetingName}!`}
       subtitle="Ringkasan kondisi kebun tomat dan pemantauan lingkungan hari ini."
       headerRight={
-        <>
+        <div
+          data-tour="dashboard-header-actions"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setTourOpen(true)}
+            className="h-10 rounded-full bg-white px-3.5 text-xs font-medium"
+            leftIcon={<Compass className="h-3.5 w-3.5 text-[#1D9A5C]" />}
+          >
+            Tour
+          </Button>
           {farms.length > 0 ? (
             <SelectDropdown
               ariaLabel="Pilih Kebun"
@@ -190,12 +232,15 @@ export function DashboardPage() {
               Mulai Diagnosis
             </Button>
           </Link>
-        </>
+        </div>
       }
     >
       <div ref={containerRef}>
         {/* Row 1: Weather + Greenhouse Hero Scanner */}
-        <div className="grid gap-4 lg:grid-cols-12 items-stretch">
+        <div
+          data-tour="dashboard-weather-scanner"
+          className="grid gap-4 lg:grid-cols-12 items-stretch"
+        >
           <div className="lg:col-span-7 min-w-0">
             <Card data-bento className="h-full flex flex-col justify-center p-5 sm:p-6">
               {weatherLoading ? (
@@ -303,7 +348,10 @@ export function DashboardPage() {
         </div>
 
         {/* Row 2: 4 Metric Cards */}
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+        <div
+          data-tour="dashboard-metrics"
+          className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4"
+        >
             <Card
               data-bento
               tone="green"
@@ -575,6 +623,8 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
+
+      <DashboardTourOverlay open={tourOpen} onClose={() => setTourOpen(false)} />
     </AppShell>
   );
 }

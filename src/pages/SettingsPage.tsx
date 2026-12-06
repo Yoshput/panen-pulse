@@ -998,6 +998,17 @@ export function SettingsPage() {
               <CardHeader
                 title="Cara Menggunakan PANENPULSE"
                 description="Ikuti 5 langkah singkat berikut untuk memantau kesehatan daun tomat dan kebun Anda secara optimal."
+                action={
+                  <Link to="/dashboard?tour=1">
+                    <Button
+                      size="sm"
+                      className="rounded-full px-4"
+                      leftIcon={<Compass className="h-3.5 w-3.5 text-[#B8E986]" />}
+                    >
+                      Mulai Tour Dashboard
+                    </Button>
+                  </Link>
+                }
               />
               <div className="space-y-3">
                 {USAGE_GUIDE_STEPS.map((item) => (

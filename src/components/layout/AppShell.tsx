@@ -176,6 +176,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
       <div className="min-h-screen w-full overflow-x-clip bg-[#F3F4F1] text-[#18231D]">
         {/* Desktop iOS-style Slim / Expandable Sidebar */}
         <aside
+          data-tour="nav-sidebar"
           className={cn(
             'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col border-r border-[#E6E8E3] bg-[#F8F9F7] transition-all duration-200 ease-out',
             expanded ? 'lg:w-[260px]' : 'lg:w-[76px]'
@@ -217,6 +218,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 <Link
                   key={item.to}
                   to={item.to}
+                  data-tour={`nav-${item.to.replace('/', '')}`}
                   title={item.label}
                   aria-label={item.label}
                   aria-current={isActive ? 'page' : undefined}
@@ -408,6 +410,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
         {/* Mobile Dedicated Liquid-Glass Dock Navigation */}
         <nav
+          data-tour="nav-mobile"
           aria-label="Navigasi Mobile"
           className="fixed inset-x-2.5 bottom-2.5 z-40 flex items-center justify-between gap-1 rounded-[24px] border border-white/85 bg-white/86 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_34px_rgba(16,36,26,0.14)] backdrop-blur-xl lg:hidden"
         >
@@ -461,6 +464,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           <Link
             to="/diagnosis"
+            data-tour="mobile-scan"
             aria-label="AI Diagnosis"
             className={cn(
               'relative flex shrink-0 -mt-5 mx-1 h-13 w-13 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-[#1FA363] to-[#174C38] text-white shadow-[0_10px_24px_rgba(23,76,56,0.38)] transition-all duration-200 active:scale-95',
@@ -472,6 +476,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           <Link
             to="/history"
+            data-tour="mobile-history"
             className={cn(
               'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200',
               isRouteMatch(pathname, '/history') && !mobileMenuOpen
@@ -500,6 +505,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           <button
             type="button"
+            data-tour="mobile-more"
             onClick={() => setMobileMenuOpen(true)}
             className={cn(
               'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200 cursor-pointer',
