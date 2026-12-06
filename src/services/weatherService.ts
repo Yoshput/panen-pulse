@@ -386,3 +386,74 @@ export async function fetchWeatherForLocationName(
     preferred.displayName
   );
 }
+
+let cachedDeviceCoords: { lat: number; lon: number; label: string } | null = null;
+
+export function clearDeviceCoordsCache(): void {
+  cachedDeviceCoords = null;
+}
+
+interface BigDataCloudReverseResponse {
+  city?: string;
+  locality?: string;
+  principalSubdivision?: string;
+}
+
+export async function reverseGeocodeCoordinates(
+  lat: number,
+  lon: number
+): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 2500);
+  try {
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return 'Lokasi Saat Ini';
+    const data = (await res.json()) as BigDataCloudReverseResponse;
+    const area = data.city || data.locality;
+    const parts = [area, data.principalSubdivision].filter(Boolean);
+    return parts.length > 0 ? parts.join(', ') : 'Lokasi Saat Ini';
+  } catch {
+    return 'Lokasi Saat Ini';
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export async function fetchWeatherForCurrentDeviceLocation(options?: {
+  forceRefresh?: boolean;
+}): Promise<WeatherSnapshot> {
+  if (cachedDeviceCoords && !options?.forceRefresh) {
+    return fetchOpenMeteoWeather(
+      cachedDeviceCoords.lat,
+      cachedDeviceCoords.lon,
+      cachedDeviceCoords.label
+    );
+  }
+
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return fetchOpenMeteoWeather();
+  }
+
+  const coords = await new Promise<{ lat: number; lon: number } | null>(
+    (resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            lat: Number(pos.coords.latitude.toFixed(4)),
+            lon: Number(pos.coords.longitude.toFixed(4)),
+          }),
+        () => resolve(null),
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300_000 }
+      );
+    }
+  );
+
+  if (!coords) {
+    return fetchOpenMeteoWeather();
+  }
+
+  const label = await reverseGeocodeCoordinates(coords.lat, coords.lon);
+  cachedDeviceCoords = { lat: coords.lat, lon: coords.lon, label };
+  return fetchOpenMeteoWeather(coords.lat, coords.lon, label);
+}

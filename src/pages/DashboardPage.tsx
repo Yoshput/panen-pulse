@@ -17,6 +17,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
   assessEnvironmentalDiseaseRisk,
+  fetchWeatherForCurrentDeviceLocation,
   fetchWeatherForLocationName,
 } from '@/services/weatherService';
 import { listDiagnoses } from '@/services/diagnosisService';
@@ -26,7 +27,7 @@ import type { DiagnosisRecord, Farm, WeatherSnapshot } from '@/types/domain';
 import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
 
 export function DashboardPage() {
-  const { user, isConfigured } = useAuth();
+  const { user, isConfigured, isLoading: authLoading } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   useBentoReveal(containerRef);
 
@@ -38,12 +39,16 @@ export function DashboardPage() {
   const [selectedFarmId, setSelectedFarmId] = useState<string>('all');
   const [diagnoses, setDiagnoses] = useState<DiagnosisRecord[]>([]);
   const [profileLocation, setProfileLocation] = useState<string>('');
+  const [accountReady, setAccountReady] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return;
+
     if (!user || !isConfigured) {
       setFarms([]);
       setDiagnoses([]);
       setProfileLocation('');
+      setAccountReady(true);
       return;
     }
 
@@ -57,21 +62,30 @@ export function DashboardPage() {
       })
       .catch(() => {
         // Keep empty arrays safely when tables aren't initialized yet
+      })
+      .finally(() => {
+        if (active) setAccountReady(true);
       });
 
     return () => {
       active = false;
     };
-  }, [user, isConfigured]);
+  }, [user, isConfigured, authLoading]);
 
   useEffect(() => {
+    if (authLoading || !accountReady) return;
+
     let active = true;
     const selectedFarm = farms.find((f) => f.id === selectedFarmId);
     const targetLocation =
       selectedFarm?.location || profileLocation || farms[0]?.location || '';
 
     setWeatherLoading(true);
-    fetchWeatherForLocationName(targetLocation)
+    const request = targetLocation
+      ? fetchWeatherForLocationName(targetLocation)
+      : fetchWeatherForCurrentDeviceLocation();
+
+    request
       .then((snapshot) => {
         if (active) {
           setWeather(snapshot);
@@ -92,7 +106,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [farms, selectedFarmId, profileLocation]);
+  }, [farms, selectedFarmId, profileLocation, authLoading, accountReady]);
 
   const filteredDiagnoses = useMemo(() => {
     if (selectedFarmId === 'all') return diagnoses;
@@ -162,11 +176,11 @@ export function DashboardPage() {
             </div>
           ) : (
             <Link
-              to="/farms"
+              to={user ? '/farms' : '/weather'}
               className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E6E8E3] bg-white px-4 text-xs font-medium text-[#18231D] hover:bg-[#F6F7F4] transition-colors"
             >
               <MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />
-              <span>{weather?.locationName ?? 'Lembang, Jawa Barat'}</span>
+              <span>{weather?.locationName ?? 'Mendeteksi lokasi...'}</span>
             </Link>
           )}
 

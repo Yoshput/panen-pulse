@@ -35,7 +35,9 @@ import {
   DEFAULT_BMKG_ADM4,
   fetchBmkgWeather,
   fetchOpenMeteoWeather,
+  fetchWeatherForCurrentDeviceLocation,
   fetchWeatherForLocationName,
+  reverseGeocodeCoordinates,
 } from '@/services/weatherService';
 import type { Farm, WeatherRecord, WeatherSnapshot } from '@/types/domain';
 import { formatIndonesianDate } from '@/lib/utils';
@@ -118,7 +120,28 @@ export function WeatherPage() {
   };
 
   useEffect(() => {
-    loadOpenMeteo();
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    fetchWeatherForCurrentDeviceLocation()
+      .then((res) => {
+        if (active) setWeather(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Gagal mengambil data cuaca lokasi saat ini.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleUseGps = () => {
@@ -127,15 +150,17 @@ export function WeatherPage() {
       setError('Perangkat tidak mendukung geolokasi browser.');
       return;
     }
+    setIsLoading(true);
+    setError(null);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        loadOpenMeteo(
-          Number(pos.coords.latitude.toFixed(4)),
-          Number(pos.coords.longitude.toFixed(4)),
-          'Lokasi GPS Saat Ini'
-        );
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lon = Number(pos.coords.longitude.toFixed(4));
+        const label = await reverseGeocodeCoordinates(lat, lon);
+        loadOpenMeteo(lat, lon, label);
       },
       () => {
+        setIsLoading(false);
         setError('Izin lokasi ditolak. Menampilkan lokasi default.');
       }
     );

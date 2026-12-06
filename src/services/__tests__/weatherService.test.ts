@@ -1,13 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   assessEnvironmentalDiseaseRisk,
+  clearDeviceCoordsCache,
   fetchOpenMeteoWeather,
+  fetchWeatherForCurrentDeviceLocation,
   geocodeLocation,
 } from '@/services/weatherService';
 
 describe('weatherService', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    clearDeviceCoordsCache();
   });
 
   it('assesses low disease risk in dry moderate conditions', () => {
@@ -113,5 +116,90 @@ describe('weatherService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(hits).toHaveLength(1);
     expect(hits[0]?.displayName).toBe('Purwokerto, Jawa Tengah, Indonesia');
+  });
+
+  it('auto-detects current device GPS coordinates and reverse-geocodes city for guests', async () => {
+    Object.defineProperty(globalThis.navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: vi.fn((success) =>
+          success({
+            coords: { latitude: -7.7956, longitude: 110.3695 },
+          })
+        ),
+      },
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          city: 'Yogyakarta',
+          principalSubdivision: 'Daerah Istimewa Yogyakarta',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          current: {
+            time: '2026-12-06T14:00',
+            temperature_2m: 28.5,
+            relative_humidity_2m: 72,
+            precipitation: 0,
+            wind_speed_10m: 7.2,
+            weather_code: 1,
+          },
+          hourly: {
+            time: [],
+            temperature_2m: [],
+            relative_humidity_2m: [],
+            precipitation: [],
+          },
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const snap = await fetchWeatherForCurrentDeviceLocation();
+    expect(snap.locationName).toBe('Yogyakarta, Daerah Istimewa Yogyakarta');
+    expect(snap.latitude).toBe(-7.7956);
+    expect(snap.longitude).toBe(110.3695);
+    expect(snap.current.temperatureC).toBe(28.5);
+  });
+
+  it('falls back gracefully to default Open-Meteo weather when GPS permission is denied', async () => {
+    Object.defineProperty(globalThis.navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: vi.fn((_success, error) => error()),
+      },
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          current: {
+            time: '2026-12-06T14:00',
+            temperature_2m: 24.8,
+            relative_humidity_2m: 61,
+            precipitation: 0.15,
+            wind_speed_10m: 8.5,
+            weather_code: 51,
+          },
+          hourly: {
+            time: [],
+            temperature_2m: [],
+            relative_humidity_2m: [],
+            precipitation: [],
+          },
+        }),
+      })
+    );
+
+    const snap = await fetchWeatherForCurrentDeviceLocation();
+    expect(snap.locationName).toBe('Lembang, Jawa Barat');
+    expect(snap.current.temperatureC).toBe(24.8);
   });
 });
