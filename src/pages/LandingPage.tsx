@@ -67,9 +67,9 @@ const HOW_IT_WORKS: Array<{
     },
     {
       step: '02',
-      title: 'Analisis ONNX di Perangkat',
+      title: 'Analisis AI Langsung di Perangkat',
       description:
-        'Inferensi MobileNetV3Small berjalan lokal di browser via WebGPU atau WASM.',
+        'AI memeriksa gejala daun langsung di HP atau laptop Anda tanpa proses lama.',
       detail: 'Dilengkapi deteksi keyakinan rendah untuk mencegah tebakan semu saat foto buram.',
       kind: 'analytics',
     },

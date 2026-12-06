@@ -327,10 +327,10 @@ export function DashboardPage() {
                 <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl border border-white/30 bg-[#10261A]/65 px-3.5 py-2.5 text-white backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_16px_36px_rgba(0,0,0,0.3)]">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold truncate">
-                      Pemindai Daun MobileNetV3Small
+                      Pemindai Daun Tomat AI
                     </p>
                     <p className="mt-0.5 text-xs text-white/85 truncate">
-                      6 Kelas · Inferensi Client-Side ONNX
+                      Deteksi 6 Kondisi · Cepat di Perangkat
                     </p>
                   </div>
                   <Link

@@ -60,7 +60,7 @@ const TOUR_STEPS: TourStep[] = [
       'Pusat ringkasan harian kondisi kebun tomat dan lingkungan di lokasi Anda.',
     highlights: [
       'Kartu Cuaca real-time: suhu udara, kecepatan angin, dan kelembapan',
-      'Pintasan Pemindai Daun AI (MobileNetV3Small ONNX)',
+      'Pintasan Pemindai Daun Tomat AI untuk skrining cepat',
       '4 kartu metrik: Kondisi Sehat, Total Diagnosis, Dugaan Gejala, & Risiko Cuaca',
     ],
     howToUse:

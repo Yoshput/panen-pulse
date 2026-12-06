@@ -409,7 +409,7 @@ export function DiagnosisPage() {
   return (
     <AppShell
       title="AI Diagnosis Daun Tomat"
-      subtitle="Skrining visual daun tomat langsung di browser menggunakan MobileNetV3Small (ONNX)."
+      subtitle="Deteksi penyakit daun tomat secara cepat langsung dari perangkat Anda."
     >
       {modelState.status === 'unavailable' && (
         <Alert tone="warning" title="AI Model Not Available" className="mb-5">
@@ -555,10 +555,10 @@ export function DiagnosisPage() {
             <div className="mt-5 border-t border-[#E6E8E3] pt-4">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#18231D]">
-                  Uji Cepat Sampel Daun (Held-Out Test Split)
+                  Contoh Foto Daun untuk Uji Cepat
                 </span>
                 <span className="text-[11px] text-[#718078]">
-                  Klik untuk inferensi ONNX real-time
+                  Klik foto untuk langsung mencoba pemindai AI
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
