@@ -999,7 +999,6 @@ export function createSymptomLeafTexture(
 }
 
 export interface ThreeStageHandle {
-  renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
@@ -1010,48 +1009,226 @@ export interface ThreeStageHandle {
   dispose: () => void;
 }
 
+interface RegisteredStage {
+  canvas: HTMLCanvasElement;
+  ctx2d: CanvasRenderingContext2D;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  controls: OrbitControls;
+  getCssSize: () => { w: number; h: number };
+  getFrameCb: () => ((elapsed: number) => void) | null;
+}
+
+interface SharedRendererPool {
+  renderer: THREE.WebGLRenderer;
+  pmremGenerator: THREE.PMREMGenerator;
+  envTarget: THREE.WebGLRenderTarget;
+  bufW: number;
+  bufH: number;
+  stages: Set<RegisteredStage>;
+  rafId: number;
+  isLooping: boolean;
+  clock: THREE.Clock;
+  cleanupTimer: number | null;
+  onVisibilityChange: () => void;
+}
+
+let sharedPool: SharedRendererPool | null = null;
+
+function ensureSharedPool(): SharedRendererPool | null {
+  if (sharedPool) {
+    if (sharedPool.cleanupTimer !== null) {
+      window.clearTimeout(sharedPool.cleanupTimer);
+      sharedPool.cleanupTimer = null;
+    }
+    return sharedPool;
+  }
+
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: false,
+    });
+  } catch {
+    return null;
+  }
+
+  const initW = 960;
+  const initH = 640;
+  renderer.setPixelRatio(1);
+  renderer.setSize(initW, initH, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+
+  const pool: SharedRendererPool = {
+    renderer,
+    pmremGenerator,
+    envTarget,
+    bufW: initW,
+    bufH: initH,
+    stages: new Set(),
+    rafId: 0,
+    isLooping: false,
+    clock: new THREE.Clock(),
+    cleanupTimer: null,
+    onVisibilityChange: () => {
+      if (document.hidden) {
+        pool.isLooping = false;
+        cancelAnimationFrame(pool.rafId);
+      } else if (pool.stages.size > 0 && !pool.isLooping) {
+        startSharedLoop(pool);
+      }
+    },
+  };
+
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    pool.envTarget.dispose();
+    pool.envTarget = pool.pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    pool.stages.forEach((st) => {
+      st.scene.environment = pool.envTarget.texture;
+    });
+  });
+
+  document.addEventListener('visibilitychange', pool.onVisibilityChange);
+  sharedPool = pool;
+  return pool;
+}
+
+function startSharedLoop(pool: SharedRendererPool) {
+  if (pool.isLooping || document.hidden || pool.stages.size === 0) return;
+  pool.isLooping = true;
+  if (!pool.clock.running) {
+    pool.clock.start();
+  }
+
+  const renderFrame = () => {
+    if (!pool.isLooping || document.hidden || pool.stages.size === 0) {
+      pool.isLooping = false;
+      return;
+    }
+    pool.rafId = requestAnimationFrame(renderFrame);
+
+    const elapsed = pool.clock.getElapsedTime();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    pool.stages.forEach((stage) => {
+      const rect = stage.canvas.getBoundingClientRect();
+      // Skip rendering only when far outside viewport, keep visible or near-visible stages live
+      if (
+        rect.width === 0 ||
+        rect.height === 0 ||
+        rect.bottom < -60 ||
+        rect.top > window.innerHeight + 60
+      ) {
+        return;
+      }
+
+      const frameCb = stage.getFrameCb();
+      frameCb?.(elapsed);
+      stage.controls.update();
+
+      const { w: cssW, h: cssH } = stage.getCssSize();
+      const pw = Math.max(1, Math.round(cssW * dpr));
+      const ph = Math.max(1, Math.round(cssH * dpr));
+
+      if (stage.canvas.width !== pw || stage.canvas.height !== ph) {
+        stage.canvas.width = pw;
+        stage.canvas.height = ph;
+      }
+
+      if (pw > pool.bufW || ph > pool.bufH) {
+        pool.bufW = Math.max(pool.bufW, pw);
+        pool.bufH = Math.max(pool.bufH, ph);
+        pool.renderer.setSize(pool.bufW, pool.bufH, false);
+      }
+
+      pool.renderer.setViewport(0, 0, pw, ph);
+      pool.renderer.setScissor(0, 0, pw, ph);
+      pool.renderer.setScissorTest(true);
+      pool.renderer.render(stage.scene, stage.camera);
+
+      stage.ctx2d.clearRect(0, 0, pw, ph);
+      stage.ctx2d.drawImage(
+        pool.renderer.domElement,
+        0,
+        pool.bufH - ph,
+        pw,
+        ph,
+        0,
+        0,
+        pw,
+        ph
+      );
+    });
+  };
+
+  renderFrame();
+}
+
+function schedulePoolCleanup(pool: SharedRendererPool) {
+  if (pool.stages.size > 0) return;
+  pool.isLooping = false;
+  cancelAnimationFrame(pool.rafId);
+
+  if (pool.cleanupTimer !== null) {
+    window.clearTimeout(pool.cleanupTimer);
+  }
+
+  pool.cleanupTimer = window.setTimeout(() => {
+    if (sharedPool !== pool || pool.stages.size > 0) return;
+    document.removeEventListener('visibilitychange', pool.onVisibilityChange);
+    pool.envTarget.dispose();
+    pool.pmremGenerator.dispose();
+    pool.renderer.dispose();
+    pool.renderer.forceContextLoss();
+    sharedPool = null;
+  }, 1000);
+}
+
 export function createThreeStage(
   container: HTMLElement,
   initialCamPos: [number, number, number],
   initialTarget: [number, number, number],
   options: { minDistance?: number; maxDistance?: number; maxPolarAngle?: number } = {}
 ): ThreeStageHandle | null {
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
-  } catch {
-    return null;
-  }
+  const pool = ensureSharedPool();
+  if (!pool) return null;
 
-  const width = Math.max(280, container.clientWidth);
-  const height = Math.max(200, container.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(width, height, false);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.domElement.style.width = '100%';
-  renderer.domElement.style.height = '100%';
-  renderer.domElement.style.display = 'block';
-  container.appendChild(renderer.domElement);
+  const canvas = document.createElement('canvas');
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.display = 'block';
+
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) return null;
+
+  let cssW = Math.max(280, container.clientWidth);
+  let cssH = Math.max(200, container.clientHeight);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  container.appendChild(canvas);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#eef4ee');
   scene.fog = new THREE.Fog('#eef4ee', 5.2, 13.5);
-
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = envTarget.texture;
+  scene.environment = pool.envTarget.texture;
   scene.environmentIntensity = 0.72;
 
-  const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 30);
+  const camera = new THREE.PerspectiveCamera(36, cssW / cssH, 0.1, 30);
   camera.position.set(...initialCamPos);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
+  const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
@@ -1083,69 +1260,35 @@ export function createThreeStage(
   scene.add(fillLight);
 
   const resizeObserver = new ResizeObserver(() => {
-    const w = Math.max(240, container.clientWidth);
-    const h = Math.max(180, container.clientHeight);
-    camera.aspect = w / h;
+    cssW = Math.max(240, container.clientWidth);
+    cssH = Math.max(180, container.clientHeight);
+    camera.aspect = cssW / cssH;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
   });
   resizeObserver.observe(container);
 
-  const clock = new THREE.Clock();
-  let rafId = 0;
-  let isRunning = false;
-  let inViewport = true;
   let frameCb: ((elapsed: number) => void) | null = null;
 
-  const tick = () => {
-    if (!isRunning) return;
-    rafId = requestAnimationFrame(tick);
-    const elapsed = clock.getElapsedTime();
-    frameCb?.(elapsed);
-    controls.update();
-    renderer.render(scene, camera);
+  const registered: RegisteredStage = {
+    canvas,
+    ctx2d,
+    scene,
+    camera,
+    controls,
+    getCssSize: () => ({ w: cssW, h: cssH }),
+    getFrameCb: () => frameCb,
   };
-
-  const resume = () => {
-    if (isRunning || !frameCb) return;
-    isRunning = true;
-    clock.start();
-    tick();
-  };
-
-  const pause = () => {
-    if (!isRunning) return;
-    isRunning = false;
-    cancelAnimationFrame(rafId);
-  };
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      inViewport = Boolean(entries[0]?.isIntersecting);
-      if (inViewport && !document.hidden) resume();
-      else pause();
-    },
-    { threshold: 0.05 }
-  );
-  io.observe(container);
-
-  const onVisibilityChange = () => {
-    if (document.hidden) pause();
-    else if (inViewport) resume();
-  };
-  document.addEventListener('visibilitychange', onVisibilityChange);
+  pool.stages.add(registered);
 
   const startLoop = (onFrame: (elapsed: number) => void) => {
     frameCb = onFrame;
-    if (inViewport && !document.hidden) resume();
+    startSharedLoop(pool);
   };
 
   const dispose = () => {
-    pause();
     frameCb = null;
-    io.disconnect();
+    pool.stages.delete(registered);
     resizeObserver.disconnect();
-    document.removeEventListener('visibilitychange', onVisibilityChange);
     controls.dispose();
 
     const geos = new Set<THREE.BufferGeometry>();
@@ -1162,16 +1305,13 @@ export function createThreeStage(
     geos.forEach((g) => g.dispose());
     mats.forEach((m) => m.dispose());
 
-    envTarget.dispose();
-    pmremGenerator.dispose();
-    renderer.dispose();
-    if (renderer.domElement.parentNode === container) {
-      container.removeChild(renderer.domElement);
+    if (canvas.parentNode === container) {
+      container.removeChild(canvas);
     }
+    schedulePoolCleanup(pool);
   };
 
   return {
-    renderer,
     scene,
     camera,
     controls,

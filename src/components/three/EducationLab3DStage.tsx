@@ -127,14 +127,22 @@ export function PhotoAngle3DStage({ mode }: { mode: PhotoAngleMode }) {
     scene.add(phoneProp.group);
 
     const sunGoal = new THREE.Vector3();
-    const camGoal = new THREE.Vector3();
+    const camGoal = new THREE.Vector3(0.58, 0.94, 1.38);
+    const targetGoal = new THREE.Vector3(0.1, 0.72, 0.08);
+    let camTransitionActive = false;
     let prevMode: PhotoAngleMode | null = null;
+
+    const onControlStart = () => {
+      camTransitionActive = false;
+    };
+    controls.addEventListener('start', onControlStart);
 
     startLoop((elapsed) => {
       const m = modeRef.current;
       plant.canopyPivot.rotation.z = Math.sin(elapsed * 1.4) * 0.018;
 
       if (m !== prevMode) {
+        const isFirst = prevMode === null;
         prevMode = m;
         if (m === 'backlight') {
           phoneProp.reticleMat.color.set('#f87171');
@@ -153,6 +161,15 @@ export function PhotoAngle3DStage({ mode }: { mode: PhotoAngleMode }) {
           sunLight.intensity = 2.25;
           scene.background = new THREE.Color('#eef4ee');
         }
+
+        if (m === 'too-far') {
+          camGoal.set(0.95, 1.36, 2.52);
+          targetGoal.set(0, 0.62, 0);
+        } else {
+          camGoal.set(0.58, 0.94, 1.38);
+          targetGoal.set(0.1, 0.72, 0.08);
+        }
+        camTransitionActive = !isFirst;
       }
 
       sunGoal.set(
@@ -163,15 +180,14 @@ export function PhotoAngle3DStage({ mode }: { mode: PhotoAngleMode }) {
       sunOrb.position.lerp(sunGoal, 0.1);
       sunOrb.scale.setScalar(m === 'backlight' ? 1.35 : 1.0);
 
-      if (m === 'too-far') {
-        camGoal.set(0.95, 1.36, 2.52);
-        camera.position.lerp(camGoal, 0.07);
-        controls.target.lerp(new THREE.Vector3(0, 0.62, 0), 0.07);
-      } else {
-        camGoal.set(0.58, 0.94, 1.38);
-        if (camera.position.distanceTo(camGoal) > 0.06) {
-          camera.position.lerp(camGoal, 0.06);
-          controls.target.lerp(new THREE.Vector3(0.1, 0.72, 0.08), 0.06);
+      if (camTransitionActive) {
+        camera.position.lerp(camGoal, 0.08);
+        controls.target.lerp(targetGoal, 0.08);
+        if (
+          camera.position.distanceTo(camGoal) < 0.02 &&
+          controls.target.distanceTo(targetGoal) < 0.02
+        ) {
+          camTransitionActive = false;
         }
       }
 
@@ -184,6 +200,7 @@ export function PhotoAngle3DStage({ mode }: { mode: PhotoAngleMode }) {
     });
 
     return () => {
+      controls.removeEventListener('start', onControlStart);
       dispose();
       assets.woodTex.dispose();
       assets.soilTex.dispose();
@@ -477,9 +494,10 @@ export function LeafSymptom3DStage({
     leafPivot.rotation.z = 0.03;
 
     startLoop((elapsed) => {
-      const targetRotX = undersideRef.current ? Math.PI : -0.22;
-      leafPivot.rotation.x += (targetRotX - leafPivot.rotation.x) * 0.12;
-      leafPivot.rotation.y = Math.sin(elapsed * 1.4) * 0.04;
+      const targetRotX = undersideRef.current ? Math.PI - 0.22 : -0.34;
+      leafPivot.rotation.x += (targetRotX - leafPivot.rotation.x) * 0.14;
+      leafPivot.rotation.y = Math.sin(elapsed * 1.45) * 0.12;
+      leafPivot.rotation.z = 0.03 + Math.cos(elapsed * 1.1) * 0.03;
     });
 
     return () => {
@@ -529,9 +547,9 @@ export function WateringPruning3DStage({
     const container = mountRef.current;
     if (!container) return;
 
-    const stage = createThreeStage(container, [0.12, 0.74, 1.48], [0.02, 0.56, 0], {
+    const stage = createThreeStage(container, [0.14, 0.84, 1.92], [0.02, 0.64, 0], {
       minDistance: 0.95,
-      maxDistance: 3.1,
+      maxDistance: 3.4,
     });
     if (!stage) {
       setWebglUnsupported(true);
