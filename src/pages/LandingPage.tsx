@@ -862,7 +862,7 @@ export function LandingPage() {
                       className="mt-4 sm:mt-5 max-w-xl text-sm sm:text-lg leading-relaxed text-white/88"
                     >
                       Skrining penyakit daun tomat langsung dari ponsel dan
-                      pantau risiko cuaca kebun secara real-time—tanpa perangkat
+                      pantau risiko cuaca kebun secara real-time, tanpa perangkat
                       keras tambahan maupun biaya server berbayar.
                     </p>
 
@@ -956,21 +956,21 @@ export function LandingPage() {
                   <li data-solusi-check className="flex items-center gap-2.5">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
                     <span>
-                      Scan Daun — Foto langsung dari kamera atau unggah dari
+                      Scan Daun: Foto langsung dari kamera atau unggah dari
                       galeri
                     </span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
                     <span>
-                      Analisis &amp; Pencegahan — Ketahui gejala penyakit beserta
+                      Analisis &amp; Pencegahan: Ketahui gejala penyakit beserta
                       langkah penanganan awal
                     </span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
                     <span>
-                      Simpan ke Kebun — Catat riwayat dan tandai posisi tanaman
+                      Simpan ke Kebun: Catat riwayat dan tandai posisi tanaman
                       di peta kebun Anda
                     </span>
                   </li>
@@ -1483,7 +1483,7 @@ export function LandingPage() {
                 dilindungi.
               </p>
               <p>
-                Alat bantu skrining awal tanaman tomat — bukan pengganti
+                Alat bantu skrining awal tanaman tomat, bukan pengganti
                 diagnosis laboratorium atau ahli agronomi.
               </p>
             </div>
