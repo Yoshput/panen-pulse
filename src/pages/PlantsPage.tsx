@@ -105,8 +105,22 @@ export function PlantsPage() {
   const [note, setNote] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [plantToDelete, setPlantToDelete] = useState<PlantListItem | null>(null);
+  const [todayIso, setTodayIso] = useState<string>(() => getTodayIsoDate());
 
-  const todayIso = getTodayIsoDate();
+  useEffect(() => {
+    const syncDay = () => {
+      const latest = getTodayIsoDate();
+      setTodayIso((prev) => (prev === latest ? prev : latest));
+    };
+    const intervalId = window.setInterval(syncDay, 60_000);
+    window.addEventListener('focus', syncDay);
+    document.addEventListener('visibilitychange', syncDay);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncDay);
+      document.removeEventListener('visibilitychange', syncDay);
+    };
+  }, []);
 
   useEffect(() => {
     if (!user || !isConfigured) return;
@@ -128,6 +142,7 @@ export function PlantsPage() {
 
   const { allPlants, totalCapacity } = useMemo(() => {
     void version;
+    void todayIso;
     const items: PlantListItem[] = [];
     let capacity = 0;
 
@@ -169,7 +184,7 @@ export function PlantsPage() {
     });
 
     return { allPlants: items, totalCapacity: capacity };
-  }, [scopedFarms, version]);
+  }, [scopedFarms, version, todayIso]);
 
   const counts = useMemo(() => {
     const healthy = allPlants.filter((p) => p.slot.disease === 'Healthy').length;
@@ -565,7 +580,7 @@ export function PlantsPage() {
                             {TOMATO_VARIETIES[item.slot.variety].name}
                           </p>
                         </div>
-                        <div>
+                        <div className="text-right">
                           <p className="text-[#718078]">Umur &amp; Fase</p>
                           <p className="font-semibold text-[#18231D] tabular-nums">
                             {item.hst} HST · {item.stageLabel}
