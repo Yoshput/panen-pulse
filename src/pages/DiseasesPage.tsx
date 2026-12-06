@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Database } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -20,7 +20,6 @@ export function DiseasesPage() {
   const [dbRecommendations, setDbRecommendations] = useState<
     Partial<Record<TomatoDiseaseClass, SupabaseRecommendation>>
   >({});
-  const [isSyncedFromDb, setIsSyncedFromDb] = useState(false);
 
   useEffect(() => {
     listSupabaseRecommendations()
@@ -32,7 +31,6 @@ export function DiseasesPage() {
           map[row.diseaseClass] = row;
         }
         setDbRecommendations(map);
-        setIsSyncedFromDb(true);
       })
       .catch(() => {
         // Keep verified local agronomic reference fallback
@@ -64,14 +62,6 @@ export function DiseasesPage() {
     <AppShell
       title="Informasi Penyakit Daun Tomat"
       subtitle="Referensi agronomi untuk 6 kondisi daun tomat yang didukung oleh model PANENPULSE."
-      headerRight={
-        isSyncedFromDb ? (
-          <div className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#174C38]">
-            <Database className="h-3.5 w-3.5 text-[#1D9A5C]" />
-            <span>Tersinkronisasi Supabase</span>
-          </div>
-        ) : undefined
-      }
     >
       <Card className="mb-5 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
