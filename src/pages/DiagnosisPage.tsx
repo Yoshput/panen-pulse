@@ -725,13 +725,7 @@ export function DiagnosisPage() {
                   </Alert>
                 )}
 
-                <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#718078]">
-                  <span>Versi: {result.modelVersion}</span>
-                  <span>·</span>
-                  <span>Runtime: {result.backend.toUpperCase()}</span>
-                  <span>·</span>
-                  <span>Durasi: {result.inferenceDurationMs} ms</span>
-                  <span>·</span>
+                <div className="mt-3 text-[11px] text-[#718078]">
                   <span>{formatIndonesianDate(result.timestamp)}</span>
                 </div>
               </div>
