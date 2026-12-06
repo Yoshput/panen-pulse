@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { AlertTriangle, MousePointerClick } from 'lucide-react';
 import {
+  buildOuterFarmBackdrop,
+  buildPlantingTent,
   createCurvedTomatoLeafGeometry,
+  createTomatoCalyxGeometry,
+  createTomatoFlowerGeometry,
   createTomatoFruitGeometry,
-  createWoodGrainTexture,
 } from './buildFarmPlotEnvironment';
 import {
   TOMATO_VARIETIES,
@@ -36,22 +40,22 @@ const DISEASE_FOLIAGE_HEX: Record<TomatoDiseaseClass, number> = {
 
 function createBedSignTexture(label: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 192;
+  canvas.width = 200;
   canvas.height = 72;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = 'rgba(23, 76, 56, 0.92)';
     ctx.beginPath();
-    ctx.roundRect(6, 6, 180, 60, 30);
+    ctx.roundRect(6, 6, 188, 60, 30);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(184, 233, 134, 0.85)';
+    ctx.strokeStyle = 'rgba(184, 233, 134, 0.9)';
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+    ctx.font = '700 26px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 96, 37);
+    ctx.fillText(label, 100, 37);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -72,7 +76,7 @@ function createSlotBadgeTexture(
     ctx.beginPath();
     ctx.roundRect(6, 6, 148, 52, 26);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = textHex;
@@ -86,24 +90,34 @@ function createSlotBadgeTexture(
   return tex;
 }
 
-function disposeObjectTree(root: THREE.Object3D) {
+function disposePlotTree(
+  root: THREE.Object3D,
+  sharedTextures: Set<THREE.Texture>
+) {
+  const disposedGeos = new Set<THREE.BufferGeometry>();
+  const disposedMats = new Set<THREE.Material>();
+
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (mesh.geometry) {
+    if (mesh.geometry && !disposedGeos.has(mesh.geometry)) {
+      disposedGeos.add(mesh.geometry);
       mesh.geometry.dispose();
     }
-    const mat = (mesh as { material?: THREE.Material | THREE.Material[] })
+    const rawMat = (mesh as { material?: THREE.Material | THREE.Material[] })
       .material;
-    if (Array.isArray(mat)) {
-      mat.forEach((m) => {
-        const map = (m as { map?: THREE.Texture | null }).map;
-        map?.dispose();
-        m.dispose();
-      });
-    } else if (mat) {
-      const map = (mat as { map?: THREE.Texture | null }).map;
-      map?.dispose();
-      mat.dispose();
+    const mats = Array.isArray(rawMat) ? rawMat : rawMat ? [rawMat] : [];
+    for (const m of mats) {
+      if (disposedMats.has(m)) continue;
+      disposedMats.add(m);
+      const map = (m as { map?: THREE.Texture | null }).map;
+      if (map && !sharedTextures.has(map)) {
+        map.dispose();
+      }
+      const bumpMap = (m as { bumpMap?: THREE.Texture | null }).bumpMap;
+      if (bumpMap && !sharedTextures.has(bumpMap)) {
+        bumpMap.dispose();
+      }
+      m.dispose();
     }
   });
 }
@@ -147,13 +161,13 @@ export function FarmSlotPicker3D({
 
   const flyTargetRef = useRef<{ active: boolean; pos: THREE.Vector3 }>({
     active: false,
-    pos: new THREE.Vector3(0, 0.5, 0),
+    pos: new THREE.Vector3(0, 0.55, 0),
   });
 
   useEffect(() => {
     if (selectedSlotIndex !== null && placements[selectedSlotIndex]) {
       const p = placements[selectedSlotIndex]!;
-      flyTargetRef.current.pos.set(p.x, 0.55, p.z);
+      flyTargetRef.current.pos.set(p.x, 0.6, p.z);
       flyTargetRef.current.active = true;
     }
   }, [selectedSlotIndex, placements]);
@@ -175,7 +189,9 @@ export function FarmSlotPicker3D({
     }
 
     const isMobile = window.innerWidth < 768;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2)
+    );
     renderer.setSize(
       Math.max(1, container.clientWidth),
       Math.max(1, container.clientHeight),
@@ -187,98 +203,121 @@ export function FarmSlotPicker3D({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbece0);
-    scene.fog = new THREE.Fog(0xdbece0, 18, 46);
+    scene.background = new THREE.Color(0xd8ead6);
+    scene.fog = new THREE.Fog(0xd8ead6, 34, 80);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.36;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(
-      42,
+      44,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.1,
-      90
+      130
     );
 
-    const span = Math.max(bedCount * 2.4, rowsPerBed * 0.92, 4.2);
-    const camDist = span * 0.98 + 2.5;
-    camera.position.set(camDist * 0.62, camDist * 0.55 + 1.1, camDist * 0.78);
+    const span = Math.max(bedCount * 2.4, rowsPerBed * 0.92, 4.4);
+    const camDist = span * 0.92 + 2.6;
+    camera.position.set(camDist * 0.62, camDist * 0.34 + 1.1, camDist * 0.78);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.09;
+    controls.dampingFactor = 0.08;
     controls.minDistance = 2.4;
-    controls.maxDistance = 22;
-    controls.maxPolarAngle = Math.PI / 2 - 0.1;
-    controls.target.set(0, 0.45, 0);
+    controls.maxDistance = 30;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.target.set(0, 0.72, 0);
     controls.update();
 
-    const hemi = new THREE.HemisphereLight(0xf6fbf7, 0x4e6c44, 1.15);
+    const hemi = new THREE.HemisphereLight(0xf3faf5, 0x4f6d44, 1.1);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff4de, 1.45);
-    sun.position.set(7, 13, 6);
+    const sun = new THREE.DirectionalLight(0xfff4de, 1.5);
+    sun.position.set(9, 15, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
     sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 35;
-    sun.shadow.camera.left = -10;
-    sun.shadow.camera.right = 10;
-    sun.shadow.camera.top = 10;
-    sun.shadow.camera.bottom = -10;
-    sun.shadow.bias = -0.0006;
+    sun.shadow.camera.far = 42;
+    sun.shadow.camera.left = -12;
+    sun.shadow.camera.right = 12;
+    sun.shadow.camera.top = 12;
+    sun.shadow.camera.bottom = -12;
+    sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    const rootGroup = new THREE.Group();
-    scene.add(rootGroup);
+    // Rich highland farm environment (meadow, rolling hills, wooden fences, trees, water tank, clouds)
+    const outerBackdrop = buildOuterFarmBackdrop();
+    scene.add(outerBackdrop.group);
 
-    // Meadow ground + greenhouse pad
-    const outerGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(70, 70),
-      new THREE.MeshStandardMaterial({ color: 0x8eb17d, roughness: 0.95 })
-    );
-    outerGround.rotation.x = -Math.PI / 2;
-    outerGround.position.y = -0.02;
-    outerGround.receiveShadow = true;
-    rootGroup.add(outerGround);
+    const sharedTextures = new Set<THREE.Texture>([
+      outerBackdrop.woodTex,
+      outerBackdrop.soilTex,
+      outerBackdrop.weedmatTex,
+      outerBackdrop.leafletTex,
+    ]);
 
-    const padW = bedCount * 2.4 + 2.4;
-    const padL = rowsPerBed * 0.92 + 2.4;
-    const padMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(padW, 0.05, padL),
-      new THREE.MeshStandardMaterial({ color: 0xdad8cf, roughness: 0.92 })
-    );
-    padMesh.position.y = -0.01;
-    padMesh.receiveShadow = true;
-    rootGroup.add(padMesh);
+    const plotGroup = new THREE.Group();
+    scene.add(plotGroup);
 
-    const woodTex = createWoodGrainTexture();
-    const woodMat = new THREE.MeshStandardMaterial({
-      map: woodTex,
-      roughness: 0.82,
+    // Dynamic greenhouse planting tent sized to the user's bedengan layout
+    buildPlantingTent(plotGroup, bedCount, rowsPerBed, {
+      weedmatTex: outerBackdrop.weedmatTex,
     });
-    const mulchMat = new THREE.MeshStandardMaterial({
-      color: 0x3b4441,
-      roughness: 0.52,
-      metalness: 0.16,
+
+    const woodMat = new THREE.MeshStandardMaterial({
+      map: outerBackdrop.woodTex,
+      bumpMap: outerBackdrop.woodTex,
+      bumpScale: 0.014,
+      color: 0x9b7954,
+      roughness: 0.8,
     });
     const soilMat = new THREE.MeshStandardMaterial({
-      color: 0x4e3928,
+      map: outerBackdrop.soilTex,
+      bumpMap: outerBackdrop.soilTex,
+      bumpScale: 0.02,
       roughness: 0.95,
+    });
+    const holeSoilMat = new THREE.MeshStandardMaterial({
+      color: 0x22160f,
+      roughness: 0.98,
+    });
+    const pipeMat = new THREE.MeshStandardMaterial({
+      color: 0x222a26,
+      roughness: 0.4,
+      metalness: 0.25,
     });
     const stakeMat = new THREE.MeshStandardMaterial({
       color: 0xb79964,
       roughness: 0.85,
     });
     const stemMat = new THREE.MeshStandardMaterial({
-      color: 0x377a3a,
+      color: 0x357a3a,
       roughness: 0.72,
     });
+    const calyxMat = new THREE.MeshStandardMaterial({
+      color: 0x2f6d31,
+      roughness: 0.7,
+    });
+    const flowerMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.18,
+      roughness: 0.45,
+      side: THREE.DoubleSide,
+    });
 
-    const bedW = 1.56;
+    const bedW = 1.48;
     const bedH = 0.28;
-    const bedL = rowsPerBed * 0.92 + 0.56;
+    const bedL = Math.max(1.8, rowsPerBed * 0.92 + 0.55);
     const bedPitch = 2.4;
 
     for (let b = 0; b < bedCount; b++) {
@@ -291,15 +330,24 @@ export function FarmSlotPicker3D({
       frame.position.set(bx, bedH / 2, 0);
       frame.castShadow = true;
       frame.receiveShadow = true;
-      rootGroup.add(frame);
+      plotGroup.add(frame);
 
-      const mulch = new THREE.Mesh(
-        new THREE.BoxGeometry(bedW - 0.12, 0.03, bedL - 0.12),
-        mulchMat
+      const soilTop = new THREE.Mesh(
+        new THREE.BoxGeometry(bedW - 0.1, 0.04, bedL - 0.1),
+        soilMat
       );
-      mulch.position.set(bx, bedH + 0.01, 0);
-      mulch.receiveShadow = true;
-      rootGroup.add(mulch);
+      soilTop.position.set(bx, bedH + 0.005, 0);
+      soilTop.receiveShadow = true;
+      plotGroup.add(soilTop);
+
+      // Drip irrigation line down center of each raised bed
+      const dripPipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.016, 0.016, bedL - 0.16, 8),
+        pipeMat
+      );
+      dripPipe.rotation.x = Math.PI / 2;
+      dripPipe.position.set(bx, bedH + 0.036, 0);
+      plotGroup.add(dripPipe);
 
       const signSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -308,24 +356,26 @@ export function FarmSlotPicker3D({
           depthTest: false,
         })
       );
-      signSprite.position.set(bx, 0.52, bedL / 2 + 0.36);
-      signSprite.scale.set(0.95, 0.36, 1);
-      rootGroup.add(signSprite);
+      signSprite.position.set(bx, 0.56, bedL / 2 + 0.42);
+      signSprite.scale.set(0.95, 0.34, 1);
+      plotGroup.add(signSprite);
     }
 
     const leafGeo = createCurvedTomatoLeafGeometry();
     const fruitGeo = createTomatoFruitGeometry();
-    const holeGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.03, 18);
-    const emptyRingGeo = new THREE.RingGeometry(0.165, 0.205, 24);
-    const stakeGeo = new THREE.CylinderGeometry(0.018, 0.022, 1.05, 8);
-    const stemGeo = new THREE.CylinderGeometry(0.022, 0.032, 0.65, 8);
-    const hitGeo = new THREE.CylinderGeometry(0.36, 0.36, 1.35, 12);
+    const calyxGeo = createTomatoCalyxGeometry();
+    const flowerGeo = createTomatoFlowerGeometry();
+    const holeGeo = new THREE.CylinderGeometry(0.165, 0.165, 0.025, 20);
+    const emptyRingGeo = new THREE.RingGeometry(0.17, 0.215, 24);
+    const stakeGeo = new THREE.CylinderGeometry(0.018, 0.022, 1.12, 8);
+    const stemGeo = new THREE.CylinderGeometry(0.024, 0.034, 0.72, 8);
+    const hitGeo = new THREE.CylinderGeometry(0.36, 0.36, 1.4, 12);
 
     const emptyRingMat = new THREE.MeshBasicMaterial({
-      color: 0xd3c4ae,
+      color: 0xd9ccb8,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.85,
     });
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     const hitInst = new THREE.InstancedMesh(hitGeo, hitMat, totalSlots);
@@ -337,87 +387,113 @@ export function FarmSlotPicker3D({
       const p = placements[i]!;
       const slot = layout.slots[i];
 
-      // Invisible hit target cylinder for easy clicking/tapping
-      dummy.position.set(p.x, bedH + 0.62, p.z);
+      // Clickable hit collider
+      dummy.position.set(p.x, bedH + 0.65, p.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       hitInst.setMatrixAt(i, dummy.matrix);
 
       // Soil hole
-      const hole = new THREE.Mesh(holeGeo, soilMat);
-      hole.position.set(p.x, bedH + 0.02, p.z);
+      const hole = new THREE.Mesh(holeGeo, holeSoilMat);
+      hole.position.set(p.x, bedH + 0.024, p.z);
       hole.receiveShadow = true;
-      rootGroup.add(hole);
+      plotGroup.add(hole);
 
       if (!slot) {
         const ring = new THREE.Mesh(emptyRingGeo, emptyRingMat);
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(p.x, bedH + 0.038, p.z);
-        rootGroup.add(ring);
+        ring.position.set(p.x, bedH + 0.042, p.z);
+        plotGroup.add(ring);
         continue;
       }
 
       const phenology = predictPlantPhenology(slot);
       const heightFactor =
         phenology.stage === 'seedling'
-          ? 0.45
+          ? 0.48
           : phenology.stage === 'vegetative'
-            ? 0.72
-            : 1.0;
+            ? 0.76
+            : 1.05;
 
-      // Stake
+      // Bamboo stake
       const stake = new THREE.Mesh(stakeGeo, stakeMat);
-      stake.position.set(p.x - 0.07, bedH + 0.52, p.z - 0.05);
+      stake.position.set(p.x - 0.07, bedH + 0.56, p.z - 0.05);
       stake.castShadow = true;
-      rootGroup.add(stake);
+      plotGroup.add(stake);
 
-      // Stem
+      // Main stem
       const stem = new THREE.Mesh(stemGeo, stemMat);
       stem.scale.set(1, heightFactor, 1);
-      stem.position.set(p.x, bedH + 0.32 * heightFactor, p.z);
+      stem.position.set(p.x, bedH + 0.36 * heightFactor, p.z);
       stem.castShadow = true;
-      rootGroup.add(stem);
+      plotGroup.add(stem);
 
-      // Foliage canopy
+      // Realistic veined compound tomato leaves
       const leafMat = new THREE.MeshStandardMaterial({
+        map: outerBackdrop.leafletTex,
         color: DISEASE_FOLIAGE_HEX[slot.disease] ?? 0x2f8a48,
-        roughness: 0.62,
+        roughness: 0.58,
         side: THREE.DoubleSide,
       });
-      const leafTiers = phenology.stage === 'seedling' ? 4 : 7;
+      const leafTiers = phenology.stage === 'seedling' ? 5 : 9;
       for (let l = 0; l < leafTiers; l++) {
-        const angle = (l / leafTiers) * Math.PI * 2 + i * 0.7;
-        const tierY = bedH + (0.16 + (l / leafTiers) * 0.52) * heightFactor;
+        const angle = (l / leafTiers) * Math.PI * 2 + i * 0.75;
+        const tierY = bedH + (0.16 + (l / leafTiers) * 0.58) * heightFactor;
         const leaf = new THREE.Mesh(leafGeo, leafMat);
         leaf.position.set(p.x, tierY, p.z);
-        leaf.rotation.set(0.32, angle, 0.14);
-        const s = (0.36 + (l % 3) * 0.08) * Math.max(0.65, heightFactor);
+        leaf.rotation.set(0.3 + (l % 2) * 0.12, angle, 0.12);
+        const s = (0.4 + (l % 3) * 0.09) * Math.max(0.68, heightFactor);
         leaf.scale.set(s, s, s);
         leaf.castShadow = true;
-        rootGroup.add(leaf);
+        plotGroup.add(leaf);
       }
 
-      // Fruits when fruiting or harvest
-      if (phenology.stage === 'fruiting' || phenology.stage === 'harvest') {
-        const fruitMat = new THREE.MeshStandardMaterial({
-          color: phenology.stage === 'harvest' ? 0xd93829 : 0x7bc244,
-          roughness: 0.3,
-        });
-        for (let f = 0; f < 3; f++) {
-          const fa = f * 2.1 + i;
-          const fruit = new THREE.Mesh(fruitGeo, fruitMat);
-          fruit.position.set(
+      // Flowers when flowering or fruiting
+      if (
+        phenology.stage === 'flowering' ||
+        phenology.stage === 'fruiting'
+      ) {
+        for (let fl = 0; fl < 3; fl++) {
+          const fa = fl * 2.1 + i * 0.9;
+          const flower = new THREE.Mesh(flowerGeo, flowerMat);
+          flower.position.set(
             p.x + Math.cos(fa) * 0.14,
-            bedH + 0.34 + f * 0.08,
+            bedH + (0.48 + fl * 0.08) * heightFactor,
             p.z + Math.sin(fa) * 0.14
           );
-          fruit.scale.setScalar(0.055);
-          rootGroup.add(fruit);
+          flower.scale.setScalar(0.55);
+          plotGroup.add(flower);
         }
       }
 
-      // Alert pin if currently diseased
+      // Fruit trusses when fruiting or harvest
+      if (phenology.stage === 'fruiting' || phenology.stage === 'harvest') {
+        const fruitMat = new THREE.MeshStandardMaterial({
+          color: phenology.stage === 'harvest' ? 0xd93829 : 0x7bc244,
+          roughness: 0.26,
+          metalness: 0.04,
+        });
+        for (let f = 0; f < 4; f++) {
+          const fa = f * 1.58 + i;
+          const fx = p.x + Math.cos(fa) * 0.15;
+          const fy = bedH + 0.32 + f * 0.085;
+          const fz = p.z + Math.sin(fa) * 0.15;
+
+          const fruit = new THREE.Mesh(fruitGeo, fruitMat);
+          fruit.position.set(fx, fy, fz);
+          fruit.scale.setScalar(0.062);
+          fruit.castShadow = true;
+          plotGroup.add(fruit);
+
+          const calyx = new THREE.Mesh(calyxGeo, calyxMat);
+          calyx.position.set(fx, fy + 0.055, fz);
+          calyx.scale.setScalar(0.55);
+          plotGroup.add(calyx);
+        }
+      }
+
+      // Floating alert badge if currently diseased
       if (slot.disease !== 'Healthy') {
         const pin = new THREE.Sprite(
           new THREE.SpriteMaterial({
@@ -426,16 +502,16 @@ export function FarmSlotPicker3D({
             depthTest: false,
           })
         );
-        pin.position.set(p.x, bedH + 1.05, p.z);
-        pin.scale.set(0.34, 0.16, 1);
-        pin.userData = { baseY: bedH + 1.05, phase: i * 0.8 };
-        rootGroup.add(pin);
+        pin.position.set(p.x, bedH + 1.15, p.z);
+        pin.scale.set(0.36, 0.17, 1);
+        pin.userData = { baseY: bedH + 1.15, phase: i * 0.8 };
+        plotGroup.add(pin);
         diseasePins.push(pin);
       }
     }
 
     hitInst.instanceMatrix.needsUpdate = true;
-    rootGroup.add(hitInst);
+    plotGroup.add(hitInst);
 
     // Interactive Hover Ring
     const hoverRing = new THREE.Mesh(
@@ -444,14 +520,14 @@ export function FarmSlotPicker3D({
         color: 0xffffff,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
       })
     );
     hoverRing.rotation.x = -Math.PI / 2;
     hoverRing.visible = false;
-    rootGroup.add(hoverRing);
+    plotGroup.add(hoverRing);
 
-    // Interactive Selected Ring + Floating Pin Marker
+    // Interactive Selected Ring + Floating Pin Beacon + Label
     const selectedRing = new THREE.Mesh(
       new THREE.RingGeometry(0.25, 0.35, 36),
       new THREE.MeshBasicMaterial({
@@ -463,7 +539,7 @@ export function FarmSlotPicker3D({
     );
     selectedRing.rotation.x = -Math.PI / 2;
     selectedRing.visible = false;
-    rootGroup.add(selectedRing);
+    plotGroup.add(selectedRing);
 
     const selectedBeacon = new THREE.Mesh(
       new THREE.ConeGeometry(0.11, 0.24, 16),
@@ -476,14 +552,14 @@ export function FarmSlotPicker3D({
     );
     selectedBeacon.rotation.x = Math.PI;
     selectedBeacon.visible = false;
-    rootGroup.add(selectedBeacon);
+    plotGroup.add(selectedBeacon);
 
     const selectedLabelSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ transparent: true, depthTest: false })
     );
-    selectedLabelSprite.scale.set(0.72, 0.29, 1);
+    selectedLabelSprite.scale.set(0.76, 0.31, 1);
     selectedLabelSprite.visible = false;
-    rootGroup.add(selectedLabelSprite);
+    plotGroup.add(selectedLabelSprite);
 
     let lastLabelSlot: number | null = null;
     const syncSelectedBadgeTexture = (idx: number | null) => {
@@ -501,7 +577,7 @@ export function FarmSlotPicker3D({
       selectedLabelSprite.visible = true;
     };
 
-    // Pointer raycasting (tap vs drag)
+    // Pointer raycasting (distinguishing tap vs orbit drag)
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let downX = 0;
@@ -572,11 +648,14 @@ export function FarmSlotPicker3D({
       if (!running) return;
       rafId = requestAnimationFrame(renderLoop);
       const elapsed = clock.elapsedTime;
+      clock.getDelta();
+
+      outerBackdrop.updateAtmosphere(elapsed);
 
       const hov = hoveredIdxRef.current;
       if (hov !== null && placements[hov]) {
         const hp = placements[hov]!;
-        hoverRing.position.set(hp.x, bedH + 0.044, hp.z);
+        hoverRing.position.set(hp.x, bedH + 0.048, hp.z);
         hoverRing.visible = true;
       } else {
         hoverRing.visible = false;
@@ -586,16 +665,16 @@ export function FarmSlotPicker3D({
       syncSelectedBadgeTexture(sel);
       if (sel !== null && placements[sel]) {
         const sp = placements[sel]!;
-        selectedRing.position.set(sp.x, bedH + 0.048, sp.z);
+        selectedRing.position.set(sp.x, bedH + 0.052, sp.z);
         selectedRing.scale.setScalar(1.0 + Math.sin(elapsed * 4.5) * 0.08);
         selectedRing.visible = true;
 
-        const bounceY = bedH + 1.15 + Math.sin(elapsed * 4) * 0.07;
+        const bounceY = bedH + 1.24 + Math.sin(elapsed * 4) * 0.07;
         selectedBeacon.position.set(sp.x, bounceY, sp.z);
         selectedBeacon.rotation.y = elapsed * 2.2;
         selectedBeacon.visible = true;
 
-        selectedLabelSprite.position.set(sp.x, bounceY + 0.28, sp.z);
+        selectedLabelSprite.position.set(sp.x, bounceY + 0.3, sp.z);
         selectedLabelSprite.visible = true;
       } else {
         selectedRing.visible = false;
@@ -658,8 +737,9 @@ export function FarmSlotPicker3D({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
-      disposeObjectTree(rootGroup);
-      woodTex.dispose();
+      disposePlotTree(plotGroup, sharedTextures);
+      outerBackdrop.dispose();
+      envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -682,7 +762,7 @@ export function FarmSlotPicker3D({
   }
 
   return (
-    <div className="relative h-[240px] sm:h-[270px] w-full overflow-hidden rounded-xl border border-[#DCE3D9] bg-[#DBECE0]">
+    <div className="relative h-[270px] sm:h-[310px] w-full overflow-hidden rounded-xl border border-[#DCE3D9] bg-[#D8EAD6]">
       <div
         ref={mountRef}
         aria-label="Pemilih posisi tanaman kebun 3D"

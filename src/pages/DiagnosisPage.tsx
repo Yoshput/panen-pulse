@@ -878,7 +878,7 @@ export function DiagnosisPage() {
                         {slotPickerMode === '3d' ? (
                           <Suspense
                             fallback={
-                              <Skeleton className="h-[240px] sm:h-[270px] w-full rounded-xl" />
+                              <Skeleton className="h-[270px] sm:h-[310px] w-full rounded-xl" />
                             }
                           >
                             <FarmSlotPicker3D
