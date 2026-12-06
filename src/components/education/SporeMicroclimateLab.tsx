@@ -1,7 +1,13 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { lazy, Suspense, useState } from 'react';
 import { Wind } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
+
+const SporeMicroclimate3DStage = lazy(() =>
+  import('@/components/three/EducationLab3DStage').then((mod) => ({
+    default: mod.SporeMicroclimate3DStage,
+  }))
+);
 
 type SpacingMode = 'wide' | 'dense';
 
@@ -40,16 +46,6 @@ export function SporeMicroclimateLab() {
             action: 'Pertahankan jarak tanam 50–60 cm serta pemantauan rutin.',
             sporeCount: 1,
           };
-
-  const sporePoints = [
-    { x: 145, y: 82 },
-    { x: 175, y: 66 },
-    { x: 205, y: 92 },
-    { x: 162, y: 112 },
-    { x: 222, y: 74 },
-    { x: 188, y: 122 },
-    { x: 132, y: 100 },
-  ].slice(0, risk.sporeCount);
 
   return (
     <Card data-bento className="min-w-0 flex flex-col justify-between p-5 sm:p-6">
@@ -120,133 +116,20 @@ export function SporeMicroclimateLab() {
           </div>
         </div>
 
-        {/* Animated Greenhouse Canopy Stage */}
-        <div className="mt-4 overflow-hidden rounded-2xl border border-[#DCE5DA] bg-gradient-to-b from-[#EFF6F9] to-[#E6EFE7] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
-          <svg
-            viewBox="0 0 360 185"
-            className="w-full h-44 sm:h-48 select-none"
-            role="img"
-            aria-label={`Simulasi spora pada kelembapan ${rh}% dengan jarak tanam ${spacing === 'wide' ? 'lega' : 'rapat'}`}
+        {/* Interactive 3D Greenhouse Canopy Stage */}
+        <div className="mt-4">
+          <Suspense
+            fallback={
+              <Skeleton className="h-52 sm:h-56 w-full rounded-2xl" />
+            }
           >
-            {/* Humid Mist Backdrop */}
-            <motion.rect
-              width="360"
-              height="185"
-              rx="14"
-              fill="#60A5FA"
-              animate={{ opacity: Math.max(0.03, (rh - 50) / 140) }}
-              transition={{ duration: 0.35 }}
+            <SporeMicroclimate3DStage
+              rh={rh}
+              spacing={spacing}
+              sporeCount={risk.sporeCount}
+              isHighRisk={effectiveScore >= 86}
             />
-
-            {/* Wind Airflow Ribbons */}
-            <motion.g
-              animate={{
-                x: spacing === 'wide' ? [-18, 22, -18] : [-5, 5, -5],
-                opacity: spacing === 'wide' ? 0.85 : 0.25,
-              }}
-              transition={{
-                duration: spacing === 'wide' ? 2.6 : 4.5,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-            >
-              <path
-                d="M28 58 Q95 46 165 58 T305 56"
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray="18 10"
-              />
-              <path
-                d="M42 104 Q115 92 180 104 T320 100"
-                fill="none"
-                stroke="#2DD4BF"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray="14 10"
-              />
-            </motion.g>
-
-            {/* Soil Bed */}
-            <rect x="0" y="152" width="360" height="33" fill="#7C5E46" />
-            <rect x="0" y="148" width="360" height="6" fill="#9A785C" />
-
-            {/* Left Tomato Plant */}
-            <motion.g
-              animate={{ x: spacing === 'dense' ? 38 : 0 }}
-              transition={{ type: 'spring', stiffness: 190, damping: 20 }}
-            >
-              <path d="M112 150 V66" stroke="#145338" strokeWidth="5" strokeLinecap="round" />
-              <ellipse cx="90" cy="84" rx="22" ry="11" transform="rotate(-18 90 84)" fill="#22C55E" />
-              <ellipse cx="134" cy="94" rx="24" ry="12" transform="rotate(14 134 94)" fill="#1D9A5C" />
-              <ellipse cx="88" cy="118" rx="22" ry="11" transform="rotate(-12 88 118)" fill="#16A34A" />
-              <ellipse cx="132" cy="126" rx="22" ry="11" transform="rotate(12 132 126)" fill="#15803D" />
-              <circle cx="102" cy="108" r="6.5" fill="#EF4444" />
-            </motion.g>
-
-            {/* Right Tomato Plant */}
-            <motion.g
-              animate={{ x: spacing === 'dense' ? -38 : 0 }}
-              transition={{ type: 'spring', stiffness: 190, damping: 20 }}
-            >
-              <path d="M248 150 V66" stroke="#145338" strokeWidth="5" strokeLinecap="round" />
-              <ellipse cx="226" cy="94" rx="24" ry="12" transform="rotate(-14 226 94)" fill="#1D9A5C" />
-              <ellipse cx="270" cy="84" rx="22" ry="11" transform="rotate(18 270 84)" fill="#22C55E" />
-              <ellipse cx="228" cy="126" rx="22" ry="11" transform="rotate(-12 228 126)" fill="#15803D" />
-              <ellipse cx="272" cy="118" rx="22" ry="11" transform="rotate(12 272 118)" fill="#16A34A" />
-              <circle cx="258" cy="108" r="6.5" fill="#EF4444" />
-            </motion.g>
-
-            {/* Animated Floating Fungal Spores */}
-            {sporePoints.map((pt, i) => (
-              <motion.g
-                key={i}
-                initial={{ opacity: 0, scale: 0.4 }}
-                animate={{
-                  opacity: [0.35, 0.95, 0.35],
-                  y: [-5, 5, -5],
-                  x: [0, i % 2 === 0 ? 6 : -6, 0],
-                  scale: 1,
-                }}
-                transition={{
-                  duration: 2.2 + i * 0.25,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-              >
-                <circle
-                  cx={pt.x}
-                  cy={pt.y}
-                  r="4.5"
-                  fill={effectiveScore >= 86 ? '#DC2626' : '#D97706'}
-                  stroke="#FFFFFF"
-                  strokeWidth="1.2"
-                />
-              </motion.g>
-            ))}
-
-            {/* Airflow Tag */}
-            <g transform="translate(14, 14)">
-              <rect
-                width="148"
-                height="24"
-                rx="12"
-                fill="rgba(255,255,255,0.9)"
-                stroke="#DCE5DA"
-              />
-              <text
-                x="74"
-                y="15.5"
-                textAnchor="middle"
-                fontSize="10.5"
-                fontWeight="600"
-                fill="#18231D"
-              >
-                {spacing === 'wide' ? 'Aliran Udara Lancar' : 'Udara Terjebak Lembap'}
-              </text>
-            </g>
-          </svg>
+          </Suspense>
         </div>
       </div>
 
