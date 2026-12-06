@@ -8,6 +8,11 @@ import {
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {
+  buildOuterFarmBackdrop,
+  buildPlantingTent,
+} from './buildFarmPlotEnvironment';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -457,49 +462,49 @@ export function FarmPlot3DVisualizer({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe4efe6);
-    scene.fog = new THREE.Fog(0xe4efe6, 20, 48);
+    scene.background = new THREE.Color(0xd8ead6);
+    scene.fog = new THREE.Fog(0xd8ead6, 36, 82);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.36;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(
       44,
       container.clientWidth / Math.max(1, container.clientHeight),
       0.1,
-      85
+      130
     );
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minDistance = 2.2;
-    controls.maxDistance = 26;
-    controls.maxPolarAngle = Math.PI / 2 - 0.08;
+    controls.maxDistance = 34;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
 
-    const hemiLight = new THREE.HemisphereLight(0xf3faf5, 0x4f6d44, 1.15);
+    const hemiLight = new THREE.HemisphereLight(0xf3faf5, 0x4f6d44, 1.08);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4de, 1.45);
-    sunLight.position.set(7, 12, 6);
+    const sunLight = new THREE.DirectionalLight(0xfff4de, 1.5);
+    sunLight.position.set(9, 15, 8);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(512, 512);
+    sunLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
     sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 36;
+    sunLight.shadow.camera.far = 42;
     sunLight.shadow.camera.left = -12;
     sunLight.shadow.camera.right = 12;
     sunLight.shadow.camera.top = 12;
     sunLight.shadow.camera.bottom = -12;
-    sunLight.shadow.bias = -0.0006;
+    sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(56, 56),
-      new THREE.MeshStandardMaterial({
-        color: 0xd9dbd3,
-        roughness: 0.92,
-      })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    const outerBackdrop = buildOuterFarmBackdrop();
+    scene.add(outerBackdrop.group);
 
     const plotGroup = new THREE.Group();
     scene.add(plotGroup);
@@ -514,10 +519,10 @@ export function FarmPlot3DVisualizer({
     };
 
     const resetCameraForGrid = (beds: number, rows: number) => {
-      const span = Math.max(beds * 2.4, rows * 0.92, 4.2);
-      const dist = span * 1.08 + 2.6;
-      camera.position.set(dist * 0.68, dist * 0.64, dist * 0.78);
-      controls.target.set(0, 0.4, 0);
+      const span = Math.max(beds * 2.4, rows * 0.92, 4.4);
+      const dist = span * 1.04 + 2.8;
+      camera.position.set(dist * 0.66, dist * 0.29 + 0.85, dist * 0.78);
+      controls.target.set(0, 0.82, 0);
       flyTargetRef.active = false;
       controls.update();
     };
@@ -734,12 +739,21 @@ export function FarmPlot3DVisualizer({
       const bedWidth = 1.48;
       const bedPitch = 2.4;
 
+      buildPlantingTent(plotGroup, bedCount, rowsPerBed, {
+        weedmatTex: outerBackdrop.weedmatTex,
+      });
+
       const woodMat = new THREE.MeshStandardMaterial({
-        color: 0x8f6b47,
-        roughness: 0.82,
+        map: outerBackdrop.woodTex,
+        bumpMap: outerBackdrop.woodTex,
+        bumpScale: 0.014,
+        color: 0x9b7954,
+        roughness: 0.8,
       });
       const soilMat = new THREE.MeshStandardMaterial({
-        color: 0x3b281c,
+        map: outerBackdrop.soilTex,
+        bumpMap: outerBackdrop.soilTex,
+        bumpScale: 0.02,
         roughness: 0.95,
       });
       const holeSoilMat = new THREE.MeshStandardMaterial({
@@ -1034,6 +1048,7 @@ export function FarmPlot3DVisualizer({
 
       const elapsed = clock.elapsedTime;
       clock.getDelta();
+      outerBackdrop.updateAtmosphere(elapsed);
 
       if (activeLayers) {
         const { totalSlots, alertPinInst, ringInst, placements } =
@@ -1125,7 +1140,9 @@ export function FarmPlot3DVisualizer({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
-      disposeGroupResources(scene);
+      disposeGroupResources(plotGroup);
+      outerBackdrop.dispose();
+      envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
