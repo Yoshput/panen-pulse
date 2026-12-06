@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  ChevronDown,
   FlaskConical,
   Search,
 } from 'lucide-react';
@@ -37,6 +39,12 @@ export function DiseasesPage() {
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
   const [medicineDiseaseFilter, setMedicineDiseaseFilter] =
     useState<DiseaseMedicineFilter>('all');
+  const [expandedDiseases, setExpandedDiseases] = useState<
+    Partial<Record<TomatoDiseaseClass, boolean>>
+  >({});
+  const [expandedMedicines, setExpandedMedicines] = useState<
+    Partial<Record<TomatoDiseaseClass, boolean>>
+  >({});
   const [dbRecommendations, setDbRecommendations] = useState<
     Partial<Record<TomatoDiseaseClass, SupabaseRecommendation>>
   >({});
@@ -104,8 +112,23 @@ export function DiseasesPage() {
     });
   }, [search, medicineDiseaseFilter]);
 
+  const toggleDiseaseCard = (cls: TomatoDiseaseClass) => {
+    setExpandedDiseases((prev) => ({
+      ...prev,
+      [cls]: !prev[cls],
+    }));
+  };
+
+  const toggleMedicineCard = (cls: TomatoDiseaseClass) => {
+    setExpandedMedicines((prev) => ({
+      ...prev,
+      [cls]: !prev[cls],
+    }));
+  };
+
   const handleJumpToMedicine = (cls: Exclude<TomatoDiseaseClass, 'Healthy'>) => {
     setMedicineDiseaseFilter(cls);
+    setExpandedMedicines((prev) => ({ ...prev, [cls]: true }));
     setSearch('');
     setActiveCategory('medicines');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -116,7 +139,7 @@ export function DiseasesPage() {
       title="Informasi Penyakit & Obat Tomat"
       subtitle="Referensi agronomi untuk 6 kondisi daun tomat beserta panduan bahan aktif obat terverifikasi."
     >
-      {/* Top Category Switcher: Penyakit vs Rekomendasi Obat */}
+      {/* Top Category Switcher: Info Penyakit vs Rekomendasi Obat */}
       <div className="mb-4 inline-flex w-full sm:w-auto rounded-2xl border border-[#DCE3D9] bg-white p-1.5 shadow-xs">
         <button
           type="button"
@@ -228,7 +251,10 @@ export function DiseasesPage() {
                 <button
                   key={cls}
                   type="button"
-                  onClick={() => setMedicineDiseaseFilter(cls)}
+                  onClick={() => {
+                    setMedicineDiseaseFilter(cls);
+                    setExpandedMedicines((prev) => ({ ...prev, [cls]: true }));
+                  }}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     medicineDiseaseFilter === cls
                       ? 'bg-[#18231D] text-white'
@@ -244,7 +270,7 @@ export function DiseasesPage() {
       </Card>
 
       {activeCategory === 'diseases' ? (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           {filteredClasses.map((cls) => {
             const guide = DISEASE_GUIDES[cls];
             const dbRec = dbRecommendations[cls];
@@ -260,101 +286,134 @@ export function DiseasesPage() {
                 : guide.severity === 'danger'
                   ? 'danger'
                   : 'warning';
+            const isOpen = Boolean(expandedDiseases[cls]);
 
             return (
-              <Card
-                key={cls}
-                interactive
-                className="flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <DiseaseLeafIllustration disease={cls} size="sm" />
-                      <Badge tone={tone}>{cls}</Badge>
-                    </div>
-                    <span className="text-xs italic text-[#718078]">
-                      {guide.scientificName}
-                    </span>
-                  </div>
-
-                  <h2 className="mt-3 text-lg font-semibold text-[#18231D]">
-                    {dbRec?.title ?? guide.indonesianName}
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#718078]">
-                    {dbRec?.summary ?? guide.shortDescription}
-                  </p>
-
-                  <div className="mt-4 space-y-3 text-xs text-[#18231D]">
-                    <div>
-                      <p className="font-semibold text-[#174C38]">
-                        Gejala Visual
+              <Card key={cls} padded={false} className="overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => toggleDiseaseCard(cls)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-start justify-between gap-3 p-4 sm:p-5 text-left transition-colors hover:bg-[#FAFBF9] cursor-pointer"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <DiseaseLeafIllustration
+                      disease={cls}
+                      size="sm"
+                      className="mt-0.5 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone={tone}>{cls}</Badge>
+                        <span className="text-[11px] italic text-[#718078] truncate">
+                          {guide.scientificName}
+                        </span>
+                      </div>
+                      <h2 className="mt-1.5 text-base font-semibold text-[#18231D]">
+                        {dbRec?.title ?? guide.indonesianName}
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-[#718078] line-clamp-2">
+                        {dbRec?.summary ?? guide.shortDescription}
                       </p>
-                      <ul className="mt-1 list-disc pl-4 space-y-1 text-[#718078]">
-                        {guide.visualSymptoms.map((s, idx) => (
-                          <li key={idx}>{s}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div>
-                      <p className="font-semibold text-[#174C38]">Pencegahan</p>
-                      <ul className="mt-1 list-disc pl-4 space-y-1 text-[#718078]">
-                        {prevention.map((p, idx) => (
-                          <li key={idx}>{p}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div>
-                      <p className="font-semibold text-[#174C38]">Penanganan</p>
-                      <ul className="mt-1 list-disc pl-4 space-y-1 text-[#718078]">
-                        {management.map((m, idx) => (
-                          <li key={idx}>{m}</li>
-                        ))}
-                      </ul>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-5 border-t border-[#E6E8E3] pt-3 space-y-2.5">
-                  {cls !== 'Healthy' && (
-                    <button
-                      type="button"
-                      onClick={() => handleJumpToMedicine(cls)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-3 py-1.5 text-xs font-semibold text-[#174C38] hover:bg-[#174C38] hover:text-white transition-colors cursor-pointer"
+                  <span
+                    className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all ${
+                      isOpen
+                        ? 'border-[#174C38] bg-[#174C38] text-white rotate-180'
+                        : 'border-[#DCE3D9] bg-[#F7F9F6] text-[#5E6D64]'
+                    }`}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
                     >
-                      <FlaskConical className="h-3.5 w-3.5" />
-                      <span>
-                        Lihat {guide.recommendedTreatments.length} Rekomendasi
-                        Obat
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                      <div className="border-t border-[#E6E8E3] px-4 pb-5 pt-4 sm:px-5 space-y-4 text-xs text-[#18231D]">
+                        <div>
+                          <p className="font-semibold text-[#174C38]">
+                            Gejala Visual
+                          </p>
+                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-[#5E6D64]">
+                            {guide.visualSymptoms.map((s, idx) => (
+                              <li key={idx}>{s}</li>
+                            ))}
+                          </ul>
+                        </div>
 
-                  <div>
-                    <p className="text-[11px] font-semibold text-[#718078]">
-                      Referensi:
-                    </p>
-                    <ul className="mt-1 space-y-0.5 text-[11px] text-[#9AA49D]">
-                      {dbRec?.referenceSource && (
-                        <li>{dbRec.referenceSource}</li>
-                      )}
-                      {guide.references.map((ref, idx) => (
-                        <li key={idx}>
-                          {ref.title} ({ref.source})
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                        <div>
+                          <p className="font-semibold text-[#174C38]">
+                            Pencegahan
+                          </p>
+                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-[#5E6D64]">
+                            {prevention.map((p, idx) => (
+                              <li key={idx}>{p}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div>
+                          <p className="font-semibold text-[#174C38]">
+                            Penanganan
+                          </p>
+                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-[#5E6D64]">
+                            {management.map((m, idx) => (
+                              <li key={idx}>{m}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="border-t border-[#E6E8E3] pt-3 space-y-2.5">
+                          {cls !== 'Healthy' && (
+                            <button
+                              type="button"
+                              onClick={() => handleJumpToMedicine(cls)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-3 py-1.5 text-xs font-semibold text-[#174C38] hover:bg-[#174C38] hover:text-white transition-colors cursor-pointer"
+                            >
+                              <FlaskConical className="h-3.5 w-3.5" />
+                              <span>
+                                Lihat {guide.recommendedTreatments.length}{' '}
+                                Rekomendasi Obat
+                              </span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+
+                          <div>
+                            <p className="text-[11px] font-semibold text-[#718078]">
+                              Referensi:
+                            </p>
+                            <ul className="mt-1 space-y-0.5 text-[11px] text-[#9AA49D]">
+                              {dbRec?.referenceSource && (
+                                <li>{dbRec.referenceSource}</li>
+                              )}
+                              {guide.references.map((ref, idx) => (
+                                <li key={idx}>
+                                  {ref.title} ({ref.source})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </Card>
             );
           })}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           {filteredMedicineClasses.length === 0 ? (
             <Card className="p-8 text-center">
               <p className="text-sm font-semibold text-[#18231D]">
@@ -369,89 +428,128 @@ export function DiseasesPage() {
             filteredMedicineClasses.map((cls) => {
               const guide = DISEASE_GUIDES[cls];
               const tone = guide.severity === 'danger' ? 'danger' : 'warning';
+              const isOpen =
+                Boolean(expandedMedicines[cls]) ||
+                medicineDiseaseFilter === cls ||
+                search.trim().length > 0;
 
               return (
-                <Card key={cls} className="p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E8E3] pb-3.5">
-                    <div className="flex items-center gap-3">
-                      <DiseaseLeafIllustration disease={cls} size="sm" />
-                      <div>
+                <Card key={cls} padded={false} className="overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => toggleMedicineCard(cls)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-3 p-4 sm:p-5 text-left transition-colors hover:bg-[#FAFBF9] cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <DiseaseLeafIllustration
+                        disease={cls}
+                        size="sm"
+                        className="shrink-0"
+                      />
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-semibold text-[#18231D]">
+                          <h2 className="text-sm sm:text-base font-semibold text-[#18231D]">
                             {guide.indonesianName}
                           </h2>
                           <Badge tone={tone}>{cls}</Badge>
                         </div>
-                        <p className="text-xs italic text-[#718078]">
-                          Patogen: {guide.scientificName}
+                        <p className="mt-0.5 text-xs italic text-[#718078] truncate">
+                          Patogen: {guide.scientificName} ·{' '}
+                          {guide.recommendedTreatments.length} Bahan Aktif
                         </p>
                       </div>
                     </div>
 
-                    <span className="rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-3 py-1 text-[11px] font-semibold text-[#174C38]">
-                      {guide.recommendedTreatments.length} Bahan Aktif
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all ${
+                        isOpen
+                          ? 'border-[#174C38] bg-[#174C38] text-white rotate-180'
+                          : 'border-[#DCE3D9] bg-[#F7F9F6] text-[#5E6D64]'
+                      }`}
+                    >
+                      <ChevronDown className="h-4 w-4" />
                     </span>
-                  </div>
+                  </button>
 
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {guide.recommendedTreatments.map((item) => (
-                      <div
-                        key={item.activeIngredient}
-                        className="flex flex-col justify-between rounded-2xl border border-[#E3EAE1] bg-[#FAFBF9] p-3.5 space-y-2"
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{
+                          duration: 0.24,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="overflow-hidden"
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap items-start justify-between gap-1.5">
-                            <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
-                              {item.activeIngredient}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                  item.category === 'Bakterisida'
-                                    ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                                    : item.category === 'Hayati / Organik'
-                                      ? 'bg-[#ECFDF5] text-[#15803D]'
-                                      : item.category === 'Fungisida Kontak'
-                                        ? 'bg-[#EEF5F0] text-[#174C38]'
-                                        : 'bg-[#FFFBEB] text-[#B45309]'
-                                }`}
+                        <div className="border-t border-[#E6E8E3] p-4 sm:p-5 space-y-4">
+                          <div className="grid gap-3 md:grid-cols-2">
+                            {guide.recommendedTreatments.map((item) => (
+                              <div
+                                key={item.activeIngredient}
+                                className="flex flex-col justify-between rounded-2xl border border-[#E3EAE1] bg-[#FAFBF9] p-3.5 space-y-2"
                               >
-                                {item.category}
-                              </span>
-                              {item.fracCode && (
-                                <span className="rounded-full border border-[#E6E8E3] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5E6D64]">
-                                  {item.fracCode}
-                                </span>
-                              )}
-                            </div>
+                                <div className="space-y-1.5">
+                                  <div className="flex flex-wrap items-start justify-between gap-1.5">
+                                    <p className="text-xs sm:text-[13px] font-semibold text-[#18231D]">
+                                      {item.activeIngredient}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      <span
+                                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                          item.category === 'Bakterisida'
+                                            ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                            : item.category ===
+                                                'Hayati / Organik'
+                                              ? 'bg-[#ECFDF5] text-[#15803D]'
+                                              : item.category ===
+                                                  'Fungisida Kontak'
+                                                ? 'bg-[#EEF5F0] text-[#174C38]'
+                                                : 'bg-[#FFFBEB] text-[#B45309]'
+                                        }`}
+                                      >
+                                        {item.category}
+                                      </span>
+                                      {item.fracCode && (
+                                        <span className="rounded-full border border-[#E6E8E3] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5E6D64]">
+                                          {item.fracCode}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <p className="text-xs leading-relaxed text-[#526058]">
+                                    {item.usageRole}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E8E3] pt-2 text-[11px] text-[#718078]">
+                                  <span>
+                                    Contoh produk:{' '}
+                                    <strong className="font-semibold text-[#18231D]">
+                                      {item.exampleProducts}
+                                    </strong>
+                                  </span>
+                                  <span className="text-[10px] text-[#8A968E]">
+                                    {item.source}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
                           </div>
 
-                          <p className="text-xs leading-relaxed text-[#526058]">
-                            {item.usageRole}
-                          </p>
+                          {guide.treatmentCaution && (
+                            <div className="flex items-start gap-2 rounded-2xl border border-[#F2DDB6] bg-[#FFFBF2] px-3.5 py-2.5 text-xs leading-relaxed text-[#7A6338]">
+                              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+                              <span>{guide.treatmentCaution}</span>
+                            </div>
+                          )}
                         </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E8E3] pt-2 text-[11px] text-[#718078]">
-                          <span>
-                            Contoh produk:{' '}
-                            <strong className="font-semibold text-[#18231D]">
-                              {item.exampleProducts}
-                            </strong>
-                          </span>
-                          <span className="text-[10px] text-[#8A968E]">
-                            {item.source}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {guide.treatmentCaution && (
-                    <div className="flex items-start gap-2 rounded-2xl border border-[#F2DDB6] bg-[#FFFBF2] px-3.5 py-2.5 text-xs leading-relaxed text-[#7A6338]">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
-                      <span>{guide.treatmentCaution}</span>
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </Card>
               );
             })
