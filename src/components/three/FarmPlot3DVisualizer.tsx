@@ -1531,28 +1531,32 @@ export function FarmPlot3DVisualizer({
               </div>
             </div>
 
-            {/* Bottom Floating Bar inside 3D: Stage Legend */}
+            {/* Bottom Floating Bar inside 3D: Growth Stage Legend */}
             <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-2">
-              <div className="hidden sm:inline-flex items-center gap-2.5 rounded-full border border-white/80 bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#5E6D64] shadow-sm backdrop-blur-sm">
+              <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#5E6D64] shadow-sm backdrop-blur-sm">
+                <span className="font-semibold text-[#174C38]">
+                  Fase Tumbuh:
+                </span>
+                <span className="h-3 w-px bg-[#DCE3D9]" />
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#A38F78]" />
+                  <span className="h-2.5 w-2.5 rounded-xs border border-dashed border-[#A38F78] bg-[#A38F78]/25" />
                   Kosong
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#5CC968]" />
+                  <Sprout className="h-3 w-3 text-[#269B68]" />
                   Bibit
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#FACC15]" />
+                  <Sparkles className="h-3 w-3 text-[#EAB308]" />
                   Bunga
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#7BC244]" />
-                  Buah
+                  <span className="h-2 w-2 rounded-full bg-[#7BC244] ring-2 ring-[#7BC244]/25" />
+                  Buah Muda
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#D93829]" />
-                  Panen
+                  <span className="h-2 w-2 rounded-full bg-[#D93829] ring-2 ring-[#D93829]/25" />
+                  Siap Panen
                 </span>
               </div>
             </div>
@@ -1862,6 +1866,8 @@ export function FarmPlot3DVisualizer({
                       {TOMATO_DISEASE_CLASSES.map((cls) => {
                         const vis = DISEASE_VISUALS[cls];
                         const active = selectedDisease === cls;
+                        const isHealthy = cls === 'Healthy';
+                        const isDanger = vis.badgeTone === 'danger';
                         return (
                           <button
                             key={cls}
@@ -1874,16 +1880,31 @@ export function FarmPlot3DVisualizer({
                             className={cn(
                               'flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all cursor-pointer',
                               active
-                                ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                                ? isHealthy
+                                  ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                                  : isDanger
+                                    ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] shadow-xs'
+                                    : 'border-[#D97706] bg-[#FFFBEB] text-[#92400E] shadow-xs'
                                 : 'border-[#DCE3D9] bg-white text-[#18231D] hover:border-[#B8CABA]'
                             )}
                           >
-                            <span
-                              className={cn(
-                                'h-2 w-2 shrink-0 rounded-full',
-                                active ? 'bg-[#B8E986]' : vis.dotClass
-                              )}
-                            />
+                            {isHealthy ? (
+                              <CheckCircle2
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0',
+                                  active ? 'text-[#B8E986]' : 'text-[#269B68]'
+                                )}
+                              />
+                            ) : (
+                              <AlertTriangle
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0',
+                                  isDanger
+                                    ? 'text-[#DC2626]'
+                                    : 'text-[#D97706]'
+                                )}
+                              />
+                            )}
                             <span className="truncate">
                               {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
                             </span>
