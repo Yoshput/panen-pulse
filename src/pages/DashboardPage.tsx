@@ -143,12 +143,6 @@ export function DashboardPage() {
 
   const latestDiagnosis = filteredDiagnoses[0] ?? null;
 
-  const todayFormatted = new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
-
   const riskTone =
     risk?.level === 'tinggi'
       ? 'coral'
@@ -229,9 +223,6 @@ export function DashboardPage() {
                       <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#174C38]">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1D9A5C]" />
                         <span className="truncate">{weather.locationName}</span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-[#5E6D64]">
-                        {todayFormatted}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#808F86]">
                         {weather.current.source} ·{' '}
