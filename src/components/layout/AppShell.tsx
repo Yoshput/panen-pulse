@@ -22,6 +22,7 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { Button } from '@/components/ui/Button';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
@@ -127,6 +128,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [expanded, setExpanded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [pressedBottomBtn, setPressedBottomBtn] = useState<
     'expand' | 'auth' | null
   >(null);
@@ -147,9 +149,14 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
     setExpanded((prev) => !prev);
   };
 
-  const handleSignOut = () => {
+  const handleRequestSignOut = () => {
     triggerBottomFlash('auth');
     setMobileMenuOpen(false);
+    setLogoutConfirmOpen(true);
+  };
+
+  const handleConfirmSignOut = () => {
+    setLogoutConfirmOpen(false);
     navigate('/', { replace: true });
     void signOut();
   };
@@ -312,7 +319,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.92 }}
-                onClick={handleSignOut}
+                onClick={handleRequestSignOut}
                 title={`Keluar (${user.email ?? 'Akun'})`}
                 aria-label="Keluar dari akun"
                 className={cn(
@@ -593,7 +600,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             {user ? (
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={handleRequestSignOut}
                 className="flex w-full items-center justify-center gap-2 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] py-2.5 text-xs font-semibold text-[#5E6862] active:bg-[#FDECEC] active:text-[#DC2626] transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
@@ -609,6 +616,39 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 Masuk / Daftar Akun Petani
               </Link>
             )}
+          </div>
+        </ResponsiveModal>
+
+        <ResponsiveModal
+          open={logoutConfirmOpen}
+          onClose={() => setLogoutConfirmOpen(false)}
+          title="Yakin ingin Logout?"
+          subtitle={
+            user?.email
+              ? `Anda akan keluar dari akun ${user.email}.`
+              : 'Sesi akun Anda akan diakhiri dari perangkat ini.'
+          }
+        >
+          <div className="mt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              className="rounded-full px-5"
+              onClick={() => setLogoutConfirmOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="md"
+              className="rounded-full px-5"
+              onClick={handleConfirmSignOut}
+              leftIcon={<LogOut className="h-4 w-4" />}
+            >
+              Ya, Logout
+            </Button>
           </div>
         </ResponsiveModal>
       </div>

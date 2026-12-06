@@ -1,16 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, Save } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, KeyRound, LogOut, Save } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
+import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/services/supabase';
 import { getUserProfile, upsertUserProfile } from '@/services/profileService';
 
 export function SettingsPage() {
   const { user, isConfigured, signOut } = useAuth();
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [defaultLocation, setDefaultLocation] = useState('Lembang, Jawa Barat');
   const [isSaving, setIsSaving] = useState(false);
@@ -23,6 +26,7 @@ export function SettingsPage() {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!user || !isConfigured) return;
@@ -147,7 +151,7 @@ export function SettingsPage() {
                       variant="outline"
                       size="sm"
                       className="rounded-full"
-                      onClick={signOut}
+                      onClick={() => setLogoutConfirmOpen(true)}
                     >
                       Keluar
                     </Button>
@@ -246,6 +250,43 @@ export function SettingsPage() {
           </div>
         </Card>
       </div>
+
+      <ResponsiveModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+        title="Yakin ingin Logout?"
+        subtitle={
+          user?.email
+            ? `Anda akan keluar dari akun ${user.email}.`
+            : 'Sesi akun Anda akan diakhiri dari perangkat ini.'
+        }
+      >
+        <div className="mt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            className="rounded-full px-5"
+            onClick={() => setLogoutConfirmOpen(false)}
+          >
+            Batal
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="md"
+            className="rounded-full px-5"
+            onClick={() => {
+              setLogoutConfirmOpen(false);
+              navigate('/', { replace: true });
+              void signOut();
+            }}
+            leftIcon={<LogOut className="h-4 w-4" />}
+          >
+            Ya, Logout
+          </Button>
+        </div>
+      </ResponsiveModal>
     </AppShell>
   );
 }
