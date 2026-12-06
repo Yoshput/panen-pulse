@@ -17,6 +17,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { LiveCameraModal } from '@/components/diagnosis/LiveCameraModal';
@@ -789,19 +790,20 @@ export function DiagnosisPage() {
                 ) : (
                   <>
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      <select
-                        aria-label="Pilih Kebun"
+                      <SelectDropdown
+                        ariaLabel="Pilih Kebun"
                         value={selectedFarmId}
-                        onChange={(e) => setSelectedFarmId(e.target.value)}
-                        className="h-10 rounded-xl border border-[#E3E7DF] bg-white px-3 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                      >
-                        <option value="">Tanpa Kebun Spesifik</option>
-                        {farms.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setSelectedFarmId}
+                        className="w-full"
+                        options={[
+                          { value: '', label: 'Tanpa Kebun Spesifik' },
+                          ...farms.map((f) => ({
+                            value: f.id,
+                            label: f.name,
+                          })),
+                        ]}
+                        triggerClassName="h-10 w-full rounded-xl border border-[#E3E7DF] bg-white px-3 text-xs text-[#18231D]"
+                      />
                       <input
                         type="text"
                         placeholder="Catatan singkat (opsional)"

@@ -40,6 +40,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import {
   MAX_BEDS,
@@ -1693,19 +1694,19 @@ export function FarmPlot3DVisualizer({
                       <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
                         Varietas Bibit Tomat
                       </label>
-                      <select
+                      <SelectDropdown
+                        ariaLabel="Varietas Bibit Tomat"
                         value={plantVariety}
-                        onChange={(e) =>
-                          setPlantVariety(e.target.value as TomatoVarietyId)
+                        onChange={(next) =>
+                          setPlantVariety(next as TomatoVarietyId)
                         }
-                        className="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                      >
-                        {TOMATO_VARIETY_LIST.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name} (Buah ~{v.fruitSetDays} HST)
-                          </option>
-                        ))}
-                      </select>
+                        className="w-full"
+                        options={TOMATO_VARIETY_LIST.map((v) => ({
+                          value: v.id,
+                          label: `${v.name} (Buah ~${v.fruitSetDays} HST)`,
+                        }))}
+                        triggerClassName="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-semibold text-[#18231D]"
+                      />
                     </div>
 
                     <div>
@@ -1813,23 +1814,23 @@ export function FarmPlot3DVisualizer({
                       <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
                         Varietas
                       </label>
-                      <select
+                      <SelectDropdown
+                        ariaLabel="Varietas tanaman"
                         value={selectedSlot.variety}
-                        onChange={(e) => {
-                          const nextVariety = e.target.value as TomatoVarietyId;
+                        onChange={(next) => {
+                          const nextVariety = next as TomatoVarietyId;
                           setPlantVariety(nextVariety);
                           updateSlotPatch(safeSelectedIndex, {
                             variety: nextVariety,
                           });
                         }}
-                        className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                      >
-                        {TOMATO_VARIETY_LIST.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name}
-                          </option>
-                        ))}
-                      </select>
+                        className="w-full"
+                        options={TOMATO_VARIETY_LIST.map((v) => ({
+                          value: v.id,
+                          label: v.name,
+                        }))}
+                        triggerClassName="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D]"
+                      />
                     </div>
 
                     <div>
@@ -2027,19 +2028,17 @@ export function FarmPlot3DVisualizer({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <select
+                  <SelectDropdown
+                    ariaLabel="Varietas tanam serentak"
                     value={plantVariety}
-                    onChange={(e) =>
-                      setPlantVariety(e.target.value as TomatoVarietyId)
-                    }
-                    className="h-9 rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D]"
-                  >
-                    {TOMATO_VARIETY_LIST.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(next) => setPlantVariety(next as TomatoVarietyId)}
+                    className="w-full"
+                    options={TOMATO_VARIETY_LIST.map((v) => ({
+                      value: v.id,
+                      label: v.name,
+                    }))}
+                    triggerClassName="h-9 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D]"
+                  />
                   <input
                     type="date"
                     value={plantDate}

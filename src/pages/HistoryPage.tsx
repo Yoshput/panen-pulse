@@ -16,6 +16,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -227,53 +228,55 @@ export function HistoryPage() {
               </div>
 
               <div className="sm:col-span-3">
-                <select
-                  aria-label="Filter kelas penyakit"
+                <SelectDropdown
+                  ariaLabel="Filter kelas penyakit"
                   value={classFilter}
-                  onChange={(e) =>
-                    setClassFilter(e.target.value as 'all' | TomatoDiseaseClass)
+                  onChange={(next) =>
+                    setClassFilter(next as 'all' | TomatoDiseaseClass)
                   }
-                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                >
-                  <option value="all">Semua Kelas (6)</option>
-                  {TOMATO_DISEASE_CLASSES.map((cls) => (
-                    <option key={cls} value={cls}>
-                      {cls}
-                    </option>
-                  ))}
-                </select>
+                  className="w-full"
+                  options={[
+                    { value: 'all', label: 'Semua Kelas (6)' },
+                    ...TOMATO_DISEASE_CLASSES.map((cls) => ({
+                      value: cls,
+                      label: cls,
+                    })),
+                  ]}
+                  triggerClassName="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D]"
+                />
               </div>
 
               <div className="sm:col-span-3">
-                <select
-                  aria-label="Filter kebun"
+                <SelectDropdown
+                  ariaLabel="Filter kebun"
                   value={farmFilter}
-                  onChange={(e) => setFarmFilter(e.target.value)}
-                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                >
-                  <option value="all">Semua Kebun</option>
-                  <option value="none">Tanpa Kebun</option>
-                  {farms.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setFarmFilter}
+                  className="w-full"
+                  options={[
+                    { value: 'all', label: 'Semua Kebun' },
+                    { value: 'none', label: 'Tanpa Kebun' },
+                    ...farms.map((f) => ({
+                      value: f.id,
+                      label: f.name,
+                    })),
+                  ]}
+                  triggerClassName="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D]"
+                />
               </div>
 
               <div className="sm:col-span-2">
-                <select
-                  aria-label="Filter rentang waktu"
+                <SelectDropdown
+                  ariaLabel="Filter rentang waktu"
                   value={dateFilter}
-                  onChange={(e) =>
-                    setDateFilter(e.target.value as DateRangeFilter)
-                  }
-                  className="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                >
-                  <option value="all">Semua</option>
-                  <option value="7d">7 Hari</option>
-                  <option value="30d">30 Hari</option>
-                </select>
+                  onChange={(next) => setDateFilter(next as DateRangeFilter)}
+                  className="w-full"
+                  options={[
+                    { value: 'all', label: 'Semua' },
+                    { value: '7d', label: '7 Hari' },
+                    { value: '30d', label: '30 Hari' },
+                  ]}
+                  triggerClassName="h-10 w-full rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D]"
+                />
               </div>
             </div>
           </Card>

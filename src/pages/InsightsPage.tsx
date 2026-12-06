@@ -17,6 +17,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { listDiagnoses } from '@/services/diagnosisService';
@@ -117,19 +118,19 @@ export function InsightsPage() {
         user && isConfigured ? (
           <div className="flex flex-wrap items-center gap-2">
             {farms.length > 0 && (
-              <select
-                aria-label="Filter Analitik Kebun"
+              <SelectDropdown
+                ariaLabel="Filter Analitik Kebun"
                 value={selectedFarmId}
-                onChange={(e) => setSelectedFarmId(e.target.value)}
-                className="h-10 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D] focus:border-[#174C38] focus:outline-none"
-              >
-                <option value="all">Semua Kebun ({farms.length})</option>
-                {farms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedFarmId}
+                options={[
+                  { value: 'all', label: `Semua Kebun (${farms.length})` },
+                  ...farms.map((f) => ({
+                    value: f.id,
+                    label: f.name,
+                  })),
+                ]}
+                triggerClassName="h-10 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D]"
+              />
             )}
             {filteredRecords.length > 0 && (
               <Button

@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
@@ -351,19 +352,19 @@ export function WeatherPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               {farms.length > 0 && (
-                <select
-                  aria-label="Cuaca Kebun Saya"
+                <SelectDropdown
+                  ariaLabel="Cuaca Kebun Saya"
                   value={selectedFarmId}
-                  onChange={(e) => handleSelectFarm(e.target.value)}
-                  className="h-9 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                >
-                  <option value="">Lokasi Default / Pencarian</option>
-                  {farms.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      Kebun: {f.name} ({f.location})
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleSelectFarm}
+                  options={[
+                    { value: '', label: 'Lokasi Default / Pencarian' },
+                    ...farms.map((f) => ({
+                      value: f.id,
+                      label: `Kebun: ${f.name} (${f.location})`,
+                    })),
+                  ]}
+                  triggerClassName="h-9 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D]"
+                />
               )}
 
               {user && isConfigured && weather && (

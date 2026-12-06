@@ -9,6 +9,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { HumidityForecastCard } from '@/components/dashboard/HumidityForecastCard';
@@ -158,22 +159,20 @@ export function DashboardPage() {
       headerRight={
         <>
           {farms.length > 0 ? (
-            <div className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D]">
-              <MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />
-              <select
-                aria-label="Pilih Kebun"
-                value={selectedFarmId}
-                onChange={(e) => setSelectedFarmId(e.target.value)}
-                className="bg-transparent text-xs font-medium text-[#18231D] focus:outline-none cursor-pointer"
-              >
-                <option value="all">Semua Kebun ({farms.length})</option>
-                {farms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectDropdown
+              ariaLabel="Pilih Kebun"
+              value={selectedFarmId}
+              onChange={setSelectedFarmId}
+              leftIcon={<MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />}
+              options={[
+                { value: 'all', label: `Semua Kebun (${farms.length})` },
+                ...farms.map((f) => ({
+                  value: f.id,
+                  label: f.name,
+                })),
+              ]}
+              triggerClassName="h-10 rounded-full border border-[#E6E8E3] bg-white px-3.5 text-xs font-medium text-[#18231D]"
+            />
           ) : (
             <Link
               to={user ? '/farms' : '/weather'}
