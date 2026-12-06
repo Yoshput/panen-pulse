@@ -8,10 +8,14 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useAuth } from '@/hooks/useAuth';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import {
+  clearRememberedCredentials,
+  loadRememberedCredentials,
+  readRememberedEmailSync,
+  saveRememberedCredentials,
+} from '@/services/rememberedLoginStorage';
 
 export type AuthMode = 'login' | 'register' | 'forgot';
-
-const REMEMBER_LOGIN_KEY = 'panenpulse_remembered_login_v1';
 
 interface PasswordCredentialLike extends Credential {
   password?: string;
@@ -22,39 +26,6 @@ type PasswordCredentialConstructor = new (init: {
   password: string;
   name?: string;
 }) => Credential;
-
-function readRememberedLogin(): { email: string; rememberMe: boolean } {
-  if (typeof window === 'undefined') {
-    return { email: '', rememberMe: false };
-  }
-  try {
-    const raw = window.localStorage.getItem(REMEMBER_LOGIN_KEY);
-    if (!raw) return { email: '', rememberMe: false };
-    const parsed = JSON.parse(raw) as { email?: unknown; rememberMe?: unknown };
-    return {
-      email: typeof parsed.email === 'string' ? parsed.email : '',
-      rememberMe: Boolean(parsed.rememberMe),
-    };
-  } catch {
-    return { email: '', rememberMe: false };
-  }
-}
-
-function writeRememberedLogin(email: string | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    if (email) {
-      window.localStorage.setItem(
-        REMEMBER_LOGIN_KEY,
-        JSON.stringify({ email, rememberMe: true })
-      );
-    } else {
-      window.localStorage.removeItem(REMEMBER_LOGIN_KEY);
-    }
-  } catch {
-    // Ignore storage quota errors gracefully
-  }
-}
 
 function getPasswordCredentialCtor(): PasswordCredentialConstructor | null {
   if (typeof window === 'undefined') return null;
@@ -70,10 +41,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
   const [rememberMe, setRememberMe] = useState(
-    () => readRememberedLogin().rememberMe
+    () => readRememberedEmailSync().rememberMe
   );
   const [email, setEmail] = useState(() =>
-    mode === 'login' ? readRememberedLogin().email : ''
+    mode === 'login' ? readRememberedEmailSync().email : ''
   );
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -98,39 +69,46 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       return;
     }
 
-    const remembered = readRememberedLogin();
-    setRememberMe(remembered.rememberMe);
-    if (remembered.email) {
-      setEmail(remembered.email);
+    const syncState = readRememberedEmailSync();
+    setRememberMe(syncState.rememberMe);
+    if (syncState.email) {
+      setEmail(syncState.email);
     }
 
-    if (
-      !remembered.rememberMe ||
-      typeof navigator === 'undefined' ||
-      !navigator.credentials?.get
-    ) {
+    if (!syncState.rememberMe) {
       return;
     }
 
     let active = true;
-    const reqOptions = {
-      password: true,
-      mediation: 'optional',
-    } as CredentialRequestOptions;
 
-    navigator.credentials
-      .get(reqOptions)
-      .then((cred) => {
-        if (!active || !cred) return;
-        const pwCred = cred as PasswordCredentialLike;
-        if (pwCred.id && pwCred.password) {
-          setEmail(pwCred.id);
-          setPassword(pwCred.password);
+    loadRememberedCredentials()
+      .then((creds) => {
+        if (!active || !creds.rememberMe) return;
+        if (creds.email) setEmail(creds.email);
+        if (creds.password) {
+          setPassword(creds.password);
+          return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.credentials?.get) {
+          const reqOptions = {
+            password: true,
+            mediation: 'optional',
+          } as CredentialRequestOptions;
+          return navigator.credentials
+            .get(reqOptions)
+            .then((cred) => {
+              if (!active || !cred) return;
+              const pwCred = cred as PasswordCredentialLike;
+              if (pwCred.id && pwCred.password) {
+                setEmail(pwCred.id);
+                setPassword(pwCred.password);
+              }
+            })
+            .catch(() => {});
         }
       })
-      .catch(() => {
-        // Silent fallback if browser restricts Credential Management API
-      });
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -222,7 +200,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         if (error) throw error;
 
         if (rememberMe) {
-          writeRememberedLogin(trimmedEmail);
+          await saveRememberedCredentials(trimmedEmail, password);
           try {
             const Ctor = getPasswordCredentialCtor();
             if (Ctor && navigator.credentials?.store) {
@@ -238,7 +216,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             // Silent fallback when browser credential storage is disabled
           }
         } else {
-          writeRememberedLogin(null);
+          await clearRememberedCredentials();
           try {
             await navigator.credentials?.preventSilentAccess?.();
           } catch {
@@ -420,7 +398,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                           const next = e.target.checked;
                           setRememberMe(next);
                           if (!next) {
-                            writeRememberedLogin(null);
+                            void clearRememberedCredentials();
                             try {
                               void navigator.credentials?.preventSilentAccess?.();
                             } catch {
