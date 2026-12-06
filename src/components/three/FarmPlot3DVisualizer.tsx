@@ -17,8 +17,6 @@ import {
   Maximize2,
   Minimize2,
   Minus,
-  MousePointerClick,
-  Paintbrush,
   Plus,
   RotateCcw,
   ScanLine,
@@ -64,7 +62,6 @@ interface FarmPlot3DVisualizerProps {
   onChangeLayout: (next: FarmPlotLayout) => void;
 }
 
-type ToolMode = 'select' | 'plant' | 'disease';
 type SidePanelTab = 'slot' | 'setup';
 
 interface DiseaseVisualStyle {
@@ -207,12 +204,9 @@ export function FarmPlot3DVisualizer({
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [toolMode, setToolMode] = useState<ToolMode>('select');
   const [panelTab, setPanelTab] = useState<SidePanelTab>('slot');
   const [plantVariety, setPlantVariety] = useState<TomatoVarietyId>('servo');
   const [plantDate, setPlantDate] = useState<string>(() => getTodayIsoDate());
-  const [brushDisease, setBrushDisease] =
-    useState<TomatoDiseaseClass>('Early Blight');
   const [previewDays, setPreviewDays] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
@@ -237,14 +231,10 @@ export function FarmPlot3DVisualizer({
   layoutRef.current = layout;
   const selectedIdxRef = useRef(safeSelectedIndex);
   selectedIdxRef.current = safeSelectedIndex;
-  const toolModeRef = useRef(toolMode);
-  toolModeRef.current = toolMode;
   const plantVarietyRef = useRef(plantVariety);
   plantVarietyRef.current = plantVariety;
   const plantDateRef = useRef(plantDate);
   plantDateRef.current = plantDate;
-  const brushRef = useRef(brushDisease);
-  brushRef.current = brushDisease;
   const previewDaysRef = useRef(previewDays);
   previewDaysRef.current = previewDays;
   const onChangeRef = useRef(onChangeLayout);
@@ -1013,16 +1003,8 @@ export function FarmPlot3DVisualizer({
 
       setSelectedIndex(idx);
       setPanelTab('slot');
-      const mode = toolModeRef.current;
-      if (mode === 'plant') {
+      if (!layoutRef.current.slots[idx]) {
         plantAtSlot(idx, plantVarietyRef.current, plantDateRef.current);
-      } else if (mode === 'disease') {
-        if (layoutRef.current.slots[idx]) {
-          updateSlotPatch(idx, { disease: brushRef.current });
-        } else {
-          plantAtSlot(idx, plantVarietyRef.current, plantDateRef.current);
-          updateSlotPatch(idx, { disease: brushRef.current });
-        }
       }
     };
 
@@ -1149,7 +1131,7 @@ export function FarmPlot3DVisualizer({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [plantAtSlot, updateSlotPatch]);
+  }, [plantAtSlot]);
 
   // Rebuild bed & hole geometry only when bedCount or rowsPerBed changes
   useEffect(() => {
@@ -1295,18 +1277,13 @@ export function FarmPlot3DVisualizer({
                   ) : (
                     <span className="truncate">
                       <strong>{hoveredPlacement.label}</strong> · Lubang Kosong
-                      {toolMode === 'plant'
-                        ? ' (Klik untuk langsung tanam)'
-                        : ' (Klik untuk pilih)'}
+                      (Klik untuk tanam bibit)
                     </span>
                   )
                 ) : (
                   <span className="truncate">
-                    {toolMode === 'plant'
-                      ? `Mode Tanam Cepat (${TOMATO_VARIETIES[plantVariety].name}) · Klik lubang di 3D`
-                      : toolMode === 'disease'
-                        ? `Mode Tandai Cepat (${DISEASE_GUIDES[brushDisease].indonesianName.split(' (')[0]}) · Klik pohon di 3D`
-                        : 'Klik petak di 3D untuk pilih · Seret untuk putar'}
+                    Klik lubang kosong untuk tanam · Klik pohon untuk tandai
+                    penyakit
                   </span>
                 )}
               </div>
@@ -1339,7 +1316,7 @@ export function FarmPlot3DVisualizer({
               </div>
             </div>
 
-            {/* Bottom Floating Bar inside 3D: Stage Legend (Left) + 3-Mode Switcher (Right) */}
+            {/* Bottom Floating Bar inside 3D: Stage Legend */}
             <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-2">
               <div className="hidden sm:inline-flex items-center gap-2.5 rounded-full border border-white/80 bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#5E6D64] shadow-sm backdrop-blur-sm">
                 <span className="inline-flex items-center gap-1">
@@ -1363,115 +1340,8 @@ export function FarmPlot3DVisualizer({
                   Panen
                 </span>
               </div>
-
-              <div className="pointer-events-auto inline-flex rounded-full border border-white/80 bg-white/95 p-1 shadow-md backdrop-blur-sm">
-                {(
-                  [
-                    {
-                      id: 'select',
-                      label: 'Pilih Petak',
-                      icon: MousePointerClick,
-                    },
-                    {
-                      id: 'plant',
-                      label: 'Tanam Cepat',
-                      icon: Sprout,
-                    },
-                    {
-                      id: 'disease',
-                      label: 'Tandai Cepat',
-                      icon: Paintbrush,
-                    },
-                  ] as const
-                ).map((m) => {
-                  const Icon = m.icon;
-                  const active = toolMode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setToolMode(m.id)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer',
-                        active
-                          ? 'bg-[#174C38] text-white'
-                          : 'text-[#5E6D64] hover:text-[#18231D]'
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
           </div>
-
-          {/* Slim Quick-Brush Strip ONLY when Tanam Cepat or Tandai Cepat is active */}
-          {toolMode === 'plant' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#BFE4CE] bg-[#ECFDF5]/75 px-3.5 py-2">
-              <span className="text-xs font-semibold text-[#174C38]">
-                Kuas Tanam Cepat:
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Pilih varietas tanam cepat"
-                  value={plantVariety}
-                  onChange={(e) =>
-                    setPlantVariety(e.target.value as TomatoVarietyId)
-                  }
-                  className="h-8 rounded-full border border-[#BFE4CE] bg-white px-3 text-xs font-semibold text-[#18231D] focus:outline-none cursor-pointer"
-                >
-                  {TOMATO_VARIETY_LIST.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} (Buah ~{v.fruitSetDays} HST)
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="date"
-                  aria-label="Tanggal tanam cepat"
-                  value={plantDate}
-                  max={todayIso}
-                  onChange={(e) => setPlantDate(e.target.value || todayIso)}
-                  className="h-8 rounded-full border border-[#BFE4CE] bg-white px-3 text-xs font-medium text-[#18231D] focus:outline-none cursor-pointer"
-                />
-              </div>
-            </div>
-          )}
-
-          {toolMode === 'disease' && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#DCE5DA] bg-[#F7F9F6] px-3 py-2">
-              <span className="mr-1 text-xs font-semibold text-[#18231D]">
-                Kuas Penyakit:
-              </span>
-              {TOMATO_DISEASE_CLASSES.map((cls) => {
-                const vis = DISEASE_VISUALS[cls];
-                const active = brushDisease === cls;
-                return (
-                  <button
-                    key={cls}
-                    type="button"
-                    onClick={() => setBrushDisease(cls)}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
-                      active
-                        ? 'border-[#174C38] bg-[#174C38] text-white'
-                        : 'border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC]'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'h-2 w-2 rounded-full',
-                        active ? 'bg-[#B8E986]' : vis.dotClass
-                      )}
-                    />
-                    {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
-                  </button>
-                );
-              })}
-            </div>
-          )}
 
           {/* Clean Compact Time-Simulation Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F8FAF7] px-3.5 py-2">
@@ -1731,11 +1601,13 @@ export function FarmPlot3DVisualizer({
                       </label>
                       <select
                         value={selectedSlot.variety}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextVariety = e.target.value as TomatoVarietyId;
+                          setPlantVariety(nextVariety);
                           updateSlotPatch(safeSelectedIndex, {
-                            variety: e.target.value as TomatoVarietyId,
-                          })
-                        }
+                            variety: nextVariety,
+                          });
+                        }}
                         className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none"
                       >
                         {TOMATO_VARIETY_LIST.map((v) => (
@@ -1754,11 +1626,13 @@ export function FarmPlot3DVisualizer({
                         type="date"
                         value={selectedSlot.plantedAt}
                         max={todayIso}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextDate = e.target.value || todayIso;
+                          setPlantDate(nextDate);
                           updateSlotPatch(safeSelectedIndex, {
-                            plantedAt: e.target.value || todayIso,
-                          })
-                        }
+                            plantedAt: nextDate,
+                          });
+                        }}
                         className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-medium text-[#18231D] focus:border-[#174C38] focus:outline-none"
                       />
                     </div>
