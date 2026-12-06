@@ -32,6 +32,7 @@ import {
   runTomatoLeafInference,
   type ModelAvailabilityState,
 } from '@/services/ai/onnxService';
+import { NonLeafImageError } from '@/services/ai/leafGatekeeper';
 import { checkImageQuality } from '@/services/ai/preprocessing';
 import { saveDiagnosisRecord } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
@@ -74,6 +75,10 @@ export function DiagnosisPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [isRunningInference, setIsRunningInference] = useState(false);
   const [inferenceError, setInferenceError] = useState<string | null>(null);
+  const [nonLeafRejection, setNonLeafRejection] = useState<{
+    reason: string;
+    foliagePct: number;
+  } | null>(null);
   const [result, setResult] = useState<InferenceResult | null>(null);
 
   const [farms, setFarms] = useState<Farm[]>([]);
@@ -137,6 +142,7 @@ export function DiagnosisPage() {
   const handleSelectedFile = (file: File) => {
     setFileError(null);
     setInferenceError(null);
+    setNonLeafRejection(null);
     setSaveMessage(null);
     setSaveError(null);
     setResult(null);
@@ -199,6 +205,7 @@ export function DiagnosisPage() {
 
     setIsRunningInference(true);
     setInferenceError(null);
+    setNonLeafRejection(null);
     setSaveMessage(null);
     setSaveError(null);
     setResult(null);
@@ -214,11 +221,18 @@ export function DiagnosisPage() {
       const inferenceResult = await runTomatoLeafInference(img);
       setResult(inferenceResult);
     } catch (err) {
-      setInferenceError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal menjalankan inferensi ONNX Runtime Web.'
-      );
+      if (err instanceof NonLeafImageError) {
+        setNonLeafRejection({
+          reason: err.message,
+          foliagePct: Math.round(err.metrics.totalFoliageRatio * 1000) / 10,
+        });
+      } else {
+        setInferenceError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal menjalankan inferensi ONNX Runtime Web.'
+        );
+      }
     } finally {
       setIsRunningInference(false);
     }
@@ -228,6 +242,7 @@ export function DiagnosisPage() {
     if (modelState.status !== 'ready') return;
     setFileError(null);
     setInferenceError(null);
+    setNonLeafRejection(null);
     setSaveMessage(null);
     setSaveError(null);
     setResult(null);
@@ -294,6 +309,7 @@ export function DiagnosisPage() {
     setFileError(null);
     setQualityWarnings([]);
     setInferenceError(null);
+    setNonLeafRejection(null);
     setSaveMessage(null);
     setSaveError(null);
     setNotes('');
@@ -506,7 +522,73 @@ export function DiagnosisPage() {
             description="Kelas prediksi, skor keyakinan, dan opsi penyimpanan ke riwayat."
           />
 
-          {!result ? (
+          {nonLeafRejection ? (
+            <motion.div
+              key="non-leaf-rejection"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="space-y-4"
+            >
+              <div className="rounded-2xl border border-[#F3C5C4] bg-[#FEF2F2] p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#B91C1C] shadow-xs">
+                      <AlertTriangle className="h-4.5 w-4.5" />
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#B91C1C]">
+                        Validasi Daun Gagal
+                      </p>
+                      <h4 className="mt-0.5 text-base font-semibold text-[#7F1D1D]">
+                        Objek Tidak Terdeteksi Sebagai Daun Tomat
+                      </h4>
+                    </div>
+                  </div>
+                  <Badge tone="danger">Bukan Daun</Badge>
+                </div>
+
+                <p className="mt-3 text-xs leading-relaxed text-[#7F1D1D]">
+                  {nonLeafRejection.reason}
+                </p>
+                <p className="mt-2 inline-flex rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-[#991B1B] tabular-nums">
+                  Proporsi jaringan daun terdeteksi:{' '}
+                  {nonLeafRejection.foliagePct}%
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] p-4 space-y-2">
+                <p className="text-xs font-semibold text-[#18231D]">
+                  Tips Agar Daun Terdeteksi Akurat
+                </p>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-[#5E6D64]">
+                  <li>
+                    Arahkan kamera dekat pada <strong>satu helai daun tomat</strong> (mengisi minimal setengah bingkai).
+                  </li>
+                  <li>
+                    Hindari memotret ruangan, wajah/orang, layar monitor, atau pemandangan luas.
+                  </li>
+                  <li>
+                    Gunakan pencahayaan alami yang cukup agar warna hijau daun dan bercak gejala terlihat jelas.
+                  </li>
+                </ul>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full rounded-full bg-white"
+                onClick={() => {
+                  handleReset();
+                  fileInputRef.current?.click();
+                }}
+                leftIcon={<Upload className="h-4 w-4" />}
+              >
+                Ganti dengan Foto Daun
+              </Button>
+            </motion.div>
+          ) : !result ? (
             <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F6F7F4] px-6 py-16 text-center">
               <MetricIllustration kind="analytics" size="lg" />
               <p className="mt-3 text-sm font-medium text-[#18231D]">

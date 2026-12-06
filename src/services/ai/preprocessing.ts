@@ -31,14 +31,9 @@ export function checkImageQuality(img: HTMLImageElement): ImageQualityCheck {
 }
 
 /**
- * Resize + CenterCrop ke 224x224 RGB dan konversi ke Float32Array [1, 3, 224, 224] (NCHW)
- * dengan normalisasi ImageNet yang identik dengan pipeline PyTorch.
+ * Resize + CenterCrop ke 224x224 RGBA ImageData (identik dengan input pipeline PyTorch).
  */
-export function preprocessImageToNCHW(
-  image: HTMLImageElement,
-  mean: [number, number, number] = IMAGENET_MEAN,
-  std: [number, number, number] = IMAGENET_STD
-): Float32Array {
+export function extractCenterCropImageData(image: HTMLImageElement): ImageData {
   const canvas = document.createElement('canvas');
   canvas.width = MODEL_INPUT_SIZE;
   canvas.height = MODEL_INPUT_SIZE;
@@ -67,7 +62,18 @@ export function preprocessImageToNCHW(
     MODEL_INPUT_SIZE
   );
 
-  const imageData = ctx.getImageData(0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+  return ctx.getImageData(0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+}
+
+/**
+ * Konversi 224x224 RGBA ImageData ke Float32Array [1, 3, 224, 224] (NCHW)
+ * dengan normalisasi ImageNet yang identik dengan pipeline PyTorch.
+ */
+export function imageDataToNCHW(
+  imageData: ImageData,
+  mean: [number, number, number] = IMAGENET_MEAN,
+  std: [number, number, number] = IMAGENET_STD
+): Float32Array {
   const { data } = imageData;
   const pixelCount = MODEL_INPUT_SIZE * MODEL_INPUT_SIZE;
   const tensorData = new Float32Array(3 * pixelCount);
@@ -84,4 +90,17 @@ export function preprocessImageToNCHW(
   }
 
   return tensorData;
+}
+
+/**
+ * Resize + CenterCrop ke 224x224 RGB dan konversi ke Float32Array [1, 3, 224, 224] (NCHW)
+ * dengan normalisasi ImageNet yang identik dengan pipeline PyTorch.
+ */
+export function preprocessImageToNCHW(
+  image: HTMLImageElement,
+  mean: [number, number, number] = IMAGENET_MEAN,
+  std: [number, number, number] = IMAGENET_STD
+): Float32Array {
+  const imageData = extractCenterCropImageData(image);
+  return imageDataToNCHW(imageData, mean, std);
 }

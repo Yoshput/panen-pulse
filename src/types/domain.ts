@@ -19,7 +19,8 @@ export interface ModelMetadata {
   architecture: 'MobileNetV3Small';
   modelVersion: string;
   inputSize: [number, number];
-  classes: readonly TomatoDiseaseClass[];
+  classes: readonly string[];
+  rejectionClass?: string;
   normalization: {
     mean: [number, number, number];
     std: [number, number, number];

@@ -29,7 +29,20 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("public/models"))
     args = parser.parse_args()
 
-    model = build_model(len(CLASSES))
+    active_classes = CLASSES
+    rejection_class = None
+    eval_summary = {}
+    if args.eval_report and args.eval_report.exists():
+        report = json.loads(args.eval_report.read_text(encoding="utf-8"))
+        if isinstance(report.get("classes"), list) and len(report["classes"]) >= len(CLASSES):
+            active_classes = report["classes"]
+        rejection_class = report.get("rejection_class")
+        eval_summary = {
+            "testAccuracy": report.get("test_accuracy"),
+            "macroF1": report.get("test_macro_f1"),
+        }
+
+    model = build_model(len(active_classes))
     model.load_state_dict(torch.load(args.checkpoint, map_location="cpu"))
     model.eval()
 
@@ -61,26 +74,22 @@ def main() -> None:
     max_diff = float(np.max(np.abs(pt_out - ort_out)))
     print(f"ONNX parity check max absolute diff: {max_diff:.6e}")
 
-    eval_summary = {}
-    if args.eval_report and args.eval_report.exists():
-        report = json.loads(args.eval_report.read_text(encoding="utf-8"))
-        eval_summary = {
-            "testAccuracy": report.get("test_accuracy"),
-            "macroF1": report.get("test_macro_f1"),
-            "modelSizeMb": round(onnx_path.stat().st_size / (1024 * 1024), 2),
-        }
+    if eval_summary:
+        eval_summary["modelSizeMb"] = round(onnx_path.stat().st_size / (1024 * 1024), 2)
 
     metadata = {
         "modelName": "PANENPULSE Tomato Leaf Classifier",
         "architecture": "MobileNetV3Small",
         "modelVersion": args.model_version,
         "inputSize": [224, 224],
-        "classes": CLASSES,
+        "classes": active_classes,
         "normalization": {"mean": IMAGENET_MEAN, "std": IMAGENET_STD},
         "confidenceThreshold": 0.60,
         "trainedOn": args.trained_on,
         "evaluationSummary": eval_summary,
     }
+    if rejection_class:
+        metadata["rejectionClass"] = rejection_class
 
     meta_path = args.out_dir / "model_metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")

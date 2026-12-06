@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from PIL import Image
 from datasets import load_dataset
 
 TARGET_CLASSES = [
@@ -20,16 +21,44 @@ TARGET_CLASSES = [
     "Leaf Mold",
     "Target Spot",
 ]
+REJECTION_CLASS = "Non_Leaf"
+
+
+def export_negatives(negatives_dir: Path, out_dir: Path, max_negatives: int) -> int:
+    if not negatives_dir.is_dir():
+        raise ValueError(f"Folder negatif tidak ditemukan: {negatives_dir}")
+
+    dest_dir = out_dir / REJECTION_CLASS
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    exts = {".jpg", ".jpeg", ".png", ".webp"}
+    exported = 0
+    for src in sorted(negatives_dir.rglob("*")):
+        if src.suffix.lower() not in exts:
+            continue
+        if max_negatives > 0 and exported >= max_negatives:
+            break
+        with Image.open(src) as im:
+            rgb = im.convert("RGB")
+            rgb.thumbnail((512, 512))
+            exported += 1
+            rgb.save(dest_dir / f"non_leaf_{exported:04d}.jpg", format="JPEG", quality=92)
+    return exported
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare real 6-class tomato dataset")
+    parser = argparse.ArgumentParser(description="Prepare real 6-class tomato dataset (+ optional Non_Leaf)")
     parser.add_argument("--out-dir", type=Path, default=Path("ml/datasets/tomato"))
     parser.add_argument(
         "--max-per-class",
         type=int,
         default=650,
         help="Maximum real images per class to export (0 = all available)",
+    )
+    parser.add_argument(
+        "--negatives-dir",
+        type=Path,
+        default=None,
+        help="Optional directory of non-leaf images (rooms, objects, scenes) to populate the Non_Leaf class",
     )
     args = parser.parse_args()
 
@@ -57,6 +86,10 @@ def main() -> None:
         counts[cls_name] += 1
         out_path = args.out_dir / cls_name / f"{cls_name.lower().replace(' ', '_')}_{counts[cls_name]:04d}.jpg"
         img.save(out_path, format="JPEG", quality=92)
+
+    if args.negatives_dir is not None:
+        neg_count = export_negatives(args.negatives_dir, args.out_dir, args.max_per_class)
+        counts[REJECTION_CLASS] = neg_count
 
     print("Exported real dataset summary:")
     for cls, n in counts.items():

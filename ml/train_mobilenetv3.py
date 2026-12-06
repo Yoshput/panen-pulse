@@ -33,6 +33,7 @@ CLASSES: List[str] = [
     "Leaf Mold",
     "Target Spot",
 ]
+REJECTION_CLASS = "Non_Leaf"
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -57,15 +58,17 @@ def build_transforms(input_size: int = 224) -> Tuple[transforms.Compose, transfo
     return train_tf, eval_tf
 
 
-def validate_class_mapping(dataset: datasets.ImageFolder) -> Dict[int, int]:
-    """Map ImageFolder class indices to the fixed PANENPULSE 6-class order."""
-    missing = [c for c in CLASSES if c not in dataset.class_to_idx]
+def validate_class_mapping(
+    dataset: datasets.ImageFolder, target_classes: List[str]
+) -> Dict[int, int]:
+    """Map ImageFolder class indices to the fixed PANENPULSE class order."""
+    missing = [c for c in target_classes if c not in dataset.class_to_idx]
     if missing:
         raise ValueError(
             f"Folder kelas berikut tidak ditemukan pada dataset: {missing}. "
             f"Kelas tersedia: {list(dataset.class_to_idx.keys())}"
         )
-    return {dataset.class_to_idx[c]: idx for idx, c in enumerate(CLASSES)}
+    return {dataset.class_to_idx[c]: idx for idx, c in enumerate(target_classes)}
 
 
 class RemappedSubset(torch.utils.data.Dataset):
@@ -90,7 +93,10 @@ def build_model(num_classes: int = 6) -> nn.Module:
 
 
 def evaluate_model(
-    model: nn.Module, loader: DataLoader, device: torch.device
+    model: nn.Module,
+    loader: DataLoader,
+    device: torch.device,
+    target_classes: List[str],
 ) -> Tuple[float, float, Dict, List[List[int]]]:
     model.eval()
     all_preds: List[int] = []
@@ -107,7 +113,7 @@ def evaluate_model(
     acc = float(accuracy_score(all_targets, all_preds))
     macro_f1 = float(f1_score(all_targets, all_preds, average="macro"))
     report = classification_report(
-        all_targets, all_preds, target_names=CLASSES, output_dict=True, zero_division=0
+        all_targets, all_preds, target_names=target_classes, output_dict=True, zero_division=0
     )
     cm = confusion_matrix(all_targets, all_preds).tolist()
     return acc, macro_f1, report, cm
@@ -128,12 +134,16 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Training on device: {device}")
 
+    has_rejection_class = (args.data_dir / REJECTION_CLASS).is_dir()
+    active_classes = CLASSES + ([REJECTION_CLASS] if has_rejection_class else [])
+    print(f"Active classes ({len(active_classes)}): {active_classes}")
+
     train_tf, eval_tf = build_transforms(224)
     base_train = datasets.ImageFolder(args.data_dir, transform=train_tf)
     base_eval = datasets.ImageFolder(args.data_dir, transform=eval_tf)
-    idx_map = validate_class_mapping(base_train)
+    idx_map = validate_class_mapping(base_train, active_classes)
 
-    # Filter only the 6 target classes and split without leakage (70% train / 15% val / 15% test)
+    # Filter only the target classes and split without leakage (70% train / 15% val / 15% test)
     valid_indices = [i for i, (_, y) in enumerate(base_train.samples) if y in idx_map]
     mapped_targets = [idx_map[base_train.samples[i][1]] for i in valid_indices]
 
@@ -153,7 +163,7 @@ def main() -> None:
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=workers)
     test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=workers)
 
-    model = build_model(len(CLASSES)).to(device)
+    model = build_model(len(active_classes)).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
 
@@ -172,7 +182,7 @@ def main() -> None:
             optimizer.step()
             running_loss += float(loss.item()) * images.size(0)
 
-        val_acc, val_f1, _, _ = evaluate_model(model, val_loader, device)
+        val_acc, val_f1, _, _ = evaluate_model(model, val_loader, device, active_classes)
         train_loss = running_loss / max(1, len(train_ds))
         print(
             f"Epoch {epoch:02d}/{args.epochs} | Train Loss: {train_loss:.4f} | "
@@ -185,17 +195,17 @@ def main() -> None:
             torch.save(model.state_dict(), best_ckpt)
 
     model.load_state_dict(torch.load(best_ckpt, map_location=device))
-    test_acc, test_f1, test_report, test_cm = evaluate_model(model, test_loader, device)
+    test_acc, test_f1, test_report, test_cm = evaluate_model(model, test_loader, device, active_classes)
 
-    # Export 1 strictly unseen held-out test sample per class for interactive localhost verification
+    # Export 1 strictly unseen held-out test sample per tomato leaf class for interactive localhost verification
     samples_dir = Path("public/samples")
     samples_dir.mkdir(parents=True, exist_ok=True)
     exported_classes = set()
     for sample_idx in test_idx:
         src_path_str, orig_label = base_eval.samples[sample_idx]
         mapped_cls_idx = idx_map[orig_label]
-        cls_name = CLASSES[mapped_cls_idx]
-        if cls_name in exported_classes:
+        cls_name = active_classes[mapped_cls_idx]
+        if cls_name == REJECTION_CLASS or cls_name in exported_classes:
             continue
         exported_classes.add(cls_name)
         slug = cls_name.lower().replace(" ", "-")
@@ -206,7 +216,8 @@ def main() -> None:
     eval_report = {
         "architecture": "MobileNetV3Small",
         "input_size": [224, 224],
-        "classes": CLASSES,
+        "classes": active_classes,
+        "rejection_class": REJECTION_CLASS if has_rejection_class else None,
         "normalization": {"mean": IMAGENET_MEAN, "std": IMAGENET_STD},
         "splits": {"train": len(train_idx), "val": len(val_idx), "test": len(test_idx)},
         "test_accuracy": round(test_acc, 4),
