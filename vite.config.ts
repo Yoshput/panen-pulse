@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['images/logos/logo-p-daun-minimalis.png'],
       manifest: {
-        name: 'PANENPULSE — Grow Smarter. Harvest Better.',
+        name: 'PANENPULSE | Grow Smarter. Harvest Better.',
         short_name: 'PANENPULSE',
         description:
           'Platform kecerdasan tanaman tomat berbasis AI ONNX on-device dan pemantauan risiko cuaca untuk petani Indonesia.',
