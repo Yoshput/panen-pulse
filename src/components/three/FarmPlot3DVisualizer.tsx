@@ -177,6 +177,50 @@ interface DynamicPlotLayers {
   placements: ReturnType<typeof getPlantPlacement>[];
 }
 
+/**
+ * Creates a beveled 3D rounded warning-triangle badge with a crisp cutout "!"
+ * matching the AlertTriangle icon used in the right-side "Kondisi Daun" panel.
+ */
+function createWarningTrianglePinGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  // Rounded equilateral warning triangle centered around (0, 0)
+  shape.moveTo(-0.018, 0.118);
+  shape.quadraticCurveTo(0, 0.142, 0.018, 0.118);
+  shape.lineTo(0.128, -0.072);
+  shape.quadraticCurveTo(0.142, -0.096, 0.114, -0.096);
+  shape.lineTo(-0.114, -0.096);
+  shape.quadraticCurveTo(-0.142, -0.096, -0.128, -0.072);
+  shape.closePath();
+
+  // Exclamation mark vertical bar hole
+  const barHole = new THREE.Path();
+  const bw = 0.014;
+  barHole.moveTo(-bw, -0.018);
+  barHole.lineTo(bw, -0.018);
+  barHole.lineTo(bw, 0.056);
+  barHole.lineTo(-bw, 0.056);
+  barHole.closePath();
+  shape.holes.push(barHole);
+
+  // Exclamation mark dot hole
+  const dotHole = new THREE.Path();
+  dotHole.absarc(0, -0.052, 0.0155, 0, Math.PI * 2, true);
+  shape.holes.push(dotHole);
+
+  const depth = 0.032;
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.009,
+    bevelSize: 0.007,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  geo.translate(0, 0, -depth / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function disposeGroupResources(target: THREE.Object3D) {
   const geos = new Set<THREE.BufferGeometry>();
   const mats = new Set<THREE.Material>();
@@ -1064,11 +1108,11 @@ export function FarmPlot3DVisualizer({
       );
 
       const alertPinInst = new THREE.InstancedMesh(
-        new THREE.OctahedronGeometry(0.11, 0),
+        createWarningTrianglePinGeometry(),
         new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          roughness: 0.3,
-          metalness: 0.1,
+          roughness: 0.28,
+          metalness: 0.08,
         }),
         totalSlots
       );
