@@ -41,6 +41,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
+import { DiseaseLeafIllustration } from '@/components/ui/DiseaseLeafIllustration';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import {
   MAX_BEDS,
@@ -1929,7 +1930,7 @@ export function FarmPlot3DVisualizer({
                               })
                             }
                             className={cn(
-                              'flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all cursor-pointer',
+                              'flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left text-xs font-medium transition-all cursor-pointer',
                               active
                                 ? isHealthy
                                   ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
@@ -1939,23 +1940,11 @@ export function FarmPlot3DVisualizer({
                                 : 'border-[#DCE3D9] bg-white text-[#18231D] hover:border-[#B8CABA]'
                             )}
                           >
-                            {isHealthy ? (
-                              <CheckCircle2
-                                className={cn(
-                                  'h-3.5 w-3.5 shrink-0',
-                                  active ? 'text-[#B8E986]' : 'text-[#269B68]'
-                                )}
-                              />
-                            ) : (
-                              <AlertTriangle
-                                className={cn(
-                                  'h-3.5 w-3.5 shrink-0',
-                                  isDanger
-                                    ? 'text-[#DC2626]'
-                                    : 'text-[#D97706]'
-                                )}
-                              />
-                            )}
+                            <DiseaseLeafIllustration
+                              disease={cls}
+                              size="xs"
+                              className="h-6 w-6 rounded-lg"
+                            />
                             <span className="truncate">
                               {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
                             </span>
