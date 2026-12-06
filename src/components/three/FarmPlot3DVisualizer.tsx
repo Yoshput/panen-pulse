@@ -108,9 +108,9 @@ const DISEASE_VISUALS: Record<TomatoDiseaseClass, DiseaseVisualStyle> = {
     seedlingHex: 0xb8a443,
     ripeFruitHex: 0xc2682b,
     youngFruitHex: 0x8ea346,
-    ringHex: 0xd99a35,
-    pinHex: 0xd99a35,
-    dotClass: 'bg-[#D99A35]',
+    ringHex: 0xd97706,
+    pinHex: 0xd97706,
+    dotClass: 'bg-[#D97706]',
     badgeTone: 'warning',
   },
   'Late Blight': {
@@ -119,9 +119,9 @@ const DISEASE_VISUALS: Record<TomatoDiseaseClass, DiseaseVisualStyle> = {
     seedlingHex: 0x7d5d46,
     ripeFruitHex: 0x8a4236,
     youngFruitHex: 0x6c7345,
-    ringHex: 0xd65b58,
-    pinHex: 0xd65b58,
-    dotClass: 'bg-[#D65B58]',
+    ringHex: 0xdc2626,
+    pinHex: 0xdc2626,
+    dotClass: 'bg-[#DC2626]',
     badgeTone: 'danger',
   },
   'Bacterial Spot': {
@@ -130,9 +130,9 @@ const DISEASE_VISUALS: Record<TomatoDiseaseClass, DiseaseVisualStyle> = {
     seedlingHex: 0xa8863e,
     ripeFruitHex: 0xb85828,
     youngFruitHex: 0x879c44,
-    ringHex: 0xe07a35,
-    pinHex: 0xe07a35,
-    dotClass: 'bg-[#E07A35]',
+    ringHex: 0xd97706,
+    pinHex: 0xd97706,
+    dotClass: 'bg-[#D97706]',
     badgeTone: 'warning',
   },
   'Leaf Mold': {
@@ -141,9 +141,9 @@ const DISEASE_VISUALS: Record<TomatoDiseaseClass, DiseaseVisualStyle> = {
     seedlingHex: 0xb5b34c,
     ripeFruitHex: 0xba752c,
     youngFruitHex: 0x95ad49,
-    ringHex: 0xc8a22b,
-    pinHex: 0xc8a22b,
-    dotClass: 'bg-[#C8A22B]',
+    ringHex: 0xd97706,
+    pinHex: 0xd97706,
+    dotClass: 'bg-[#D97706]',
     badgeTone: 'warning',
   },
   'Target Spot': {
@@ -152,9 +152,9 @@ const DISEASE_VISUALS: Record<TomatoDiseaseClass, DiseaseVisualStyle> = {
     seedlingHex: 0x96594a,
     ripeFruitHex: 0x9e3e36,
     youngFruitHex: 0x7a8048,
-    ringHex: 0xc94e4e,
-    pinHex: 0xc94e4e,
-    dotClass: 'bg-[#C94E4E]',
+    ringHex: 0xdc2626,
+    pinHex: 0xdc2626,
+    dotClass: 'bg-[#DC2626]',
     badgeTone: 'danger',
   },
 };
@@ -851,14 +851,21 @@ export function FarmPlot3DVisualizer({
           });
         });
 
-        // Ground beacon ring
+        // Ground beacon ring — always reflects the plant's true health/disease color
+        // (matching the right-side "Kondisi Daun" indicator) even when selected
         colorTmp.setHex(
-          isSelected ? 0xb8e986 : isHovered ? 0xeaffb7 : vis.ringHex
+          isDiseased
+            ? vis.ringHex
+            : isSelected
+              ? 0x269b68
+              : isHovered
+                ? 0x4ade80
+                : vis.ringHex
         );
         ringInst.setColorAt(i, colorTmp);
         dummy.position.set(p.x, 0.308, p.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.scale.setScalar(isSelected ? 1.24 : isHovered ? 1.14 : 1.0);
+        dummy.scale.setScalar(isSelected ? 1.28 : isHovered ? 1.14 : 1.0);
         dummy.updateMatrix();
         ringInst.setMatrixAt(i, dummy.matrix);
 
