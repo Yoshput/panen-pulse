@@ -25,7 +25,14 @@ npm run dev
 ```
 
 ## Setup Supabase (Backend & Storage)
-Ikuti langkah lengkap pada [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) dan jalankan skema [`supabase/schema.sql`](./supabase/schema.sql) pada SQL Editor Supabase.
+Ikuti langkah lengkap pada [`docs/SUPABASE_SETUP.md`](./docs/SUPABASE_SETUP.md) dan jalankan skema [`supabase/schema.sql`](./supabase/schema.sql) pada SQL Editor Supabase.
+
+## Dokumentasi Proyek (`docs/`)
+- [`docs/PRD.md`](./docs/PRD.md): Product Requirements Document PANENPULSE
+- [`docs/DESIGN_SYSTEM.md`](./docs/DESIGN_SYSTEM.md): Panduan visual, warna, tipografi, dan komponen UI
+- [`docs/IMPLEMENTATION_PLAN.md`](./docs/IMPLEMENTATION_PLAN.md): Rencana implementasi arsitektur proyek
+- [`docs/SUPABASE_SETUP.md`](./docs/SUPABASE_SETUP.md): Panduan konfigurasi database, Auth, RLS, dan Storage Supabase
+- [`docs/nextplan.md`](./docs/nextplan.md): Roadmap pengembangan lanjutan & catatan diskusi tim
 
 ## Pelatihan & Ekspor Model AI (`ml/`)
 ```bash

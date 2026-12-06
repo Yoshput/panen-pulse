@@ -12,7 +12,7 @@ Panduan ini menjelaskan cara menyiapkan backend **Supabase Free Tier** untuk aut
 
 ## 2. Jalankan Skema SQL & RLS
 1. Di dashboard Supabase, buka menu **SQL Editor → New Query**.
-2. Salin seluruh isi berkas [`supabase/schema.sql`](./supabase/schema.sql) dan klik **Run**.
+2. Salin seluruh isi berkas [`supabase/schema.sql`](../supabase/schema.sql) dan klik **Run**.
 3. Pastikan ketujuh tabel berikut terbuat beserta kebijakan RLS aktif:
    - `profiles`
    - `farms`
