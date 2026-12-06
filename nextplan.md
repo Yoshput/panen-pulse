@@ -105,3 +105,43 @@ flowchart LR
 - **Keamanan & Privasi:** Tidak ada foto petani yang masuk ke dataset tanpa persetujuan eksplisit (*opt-in*), dan semua data pribadi dilepas sebelum proses pelatihan.
 - **Anti *Model Drift*:** Tidak ada pelatihan otomatis tanpa verifikasi manusia (*Human-in-the-Loop*), sehingga foto buram atau kesalahan klik tidak pernah merusak akurasi model.
 - **Transparansi Versi:** Setiap hasil riwayat diagnosis tetap mencatat `model_version` (mis. `v1.0.0`, `v1.1.0`) sehingga perkembangan performa AI mudah dilacak.
+
+---
+
+## Rencana 2: Sinkronisasi Penandaan Penyakit Manual Kebun 3D ke Dashboard & Analitik (Bahan Diskusi Tim)
+
+### Latar Belakang & Kondisi Saat Ini
+
+Saat petani menandai atau mengubah kondisi penyakit tanaman **secara manual** pada denah **Kebun 3D** (`src/components/three/FarmPlot3DVisualizer.tsx`, tersimpan di `src/services/farmPlotStorage.ts`):
+
+1. **Menu Analitik (`src/pages/InsightsPage.tsx`):**
+   - **Sudah tersambung otomatis** ke kondisi live Kebun 3D: Ringkasan & Analisis AI Agronomi, KPI Kesehatan Tanaman (`%`), Proyeksi Jumlah Panen, Estimasi Hasil (`kg`), Kartu Kesehatan per Kebun, dan Grafik Pipeline Fase Tumbuh.
+   - **Belum tersambung:** Grafik **Distribusi Kelas Hasil Pemindaian** dan **Tren Pemindaian Harian** masih hanya membaca tabel `diagnoses` di Supabase (khusus riwayat Scan AI).
+2. **Menu Dashboard (`src/pages/DashboardPage.tsx`):**
+   - **Belum tersambung ke Kebun 3D:** Kartu **Kondisi Sehat (`%`)**, **Dugaan Gejala**, dan gauge **Rasio Daun Sehat** masih 100% dihitung dari riwayat Scan AI (`diagnoses`), sehingga jika petani mengubah penyakit manual di Kebun 3D, angka di Dashboard dan Analitik bisa berbeda.
+3. **Penyimpanan Lintas Perangkat (`localStorage` vs Supabase):**
+   - Saat ini tata letak & status tanaman 3D disimpan di `localStorage` perangkat lokal, sedangkan `farms` dan `diagnoses` tersimpan di Supabase.
+
+### Usulan Alur Sinkronisasi untuk Didiskusikan Tim
+
+1. **Sinkronisasi Kartu Kesehatan Dashboard dengan Kebun 3D:**
+   - **Target berkas:** `src/pages/DashboardPage.tsx`, `src/components/dashboard/HealthyRatioCard.tsx`, `src/lib/farmAnalyticsEngine.ts`
+   - Kartu **Kondisi Sehat (`%`)**, **Dugaan Gejala**, dan gauge **Rasio Daun Sehat** membaca kondisi *live* Kebun 3D (apabila sudah ada pohon tertanam di 3D) dengan keterangan jelas (mis. *"5 dari 8 pohon sehat di Kebun 3D"*).
+   - Kartu **Total Diagnosis** tetap khusus menampilkan jumlah riwayat Scan AI tersimpan di Supabase.
+   - Jika belum ada pohon tertanam di Kebun 3D, Dashboard otomatis fallback ke hitungan riwayat Scan AI.
+   - **Hasil:** Angka kesehatan pada Dashboard dan Analitik selalu 100% konsisten saat petani mengubah status manual atau menandai tanaman sembuh di Kebun 3D.
+
+2. **Sakelar Sumber Data pada Grafik Distribusi Penyakit di Analitik:**
+   - **Target berkas:** `src/pages/InsightsPage.tsx`
+   - Menambahkan toggle ringkas pada grafik distribusi kelas: **`Kondisi Live Kebun 3D`** (default, ikut perubahan manual + AI di 3D) vs **`Riwayat Scan AI`** (arsip historis dari Supabase).
+   - Menjaga agar data historis Scan AI tetap murni untuk audit/laporan, sementara distribusi penyakit terkini di kebun tetap akurat mengikuti penandaan 3D.
+
+3. **Sinkronisasi Denah Kebun 3D ke Supabase (Lintas Perangkat):**
+   - **Target berkas:** `supabase/schema.sql`, `src/services/farmService.ts`, `src/services/farmPlotStorage.ts`
+   - Menambahkan kolom `plot_layout_json` (JSONB) pada tabel `farms` (atau tabel terpisah `farm_plot_layouts` dengan RLS per `user_id`) agar perubahan manual & denah 3D di HP langsung terbaca saat login di laptop/perangkat lain.
+
+### Pertanyaan Keputusan untuk Tim
+
+- [ ] Apakah angka **Kondisi Sehat & Dugaan Gejala** di Dashboard disepakati mengikuti **Kondisi Live Kebun 3D** (dan fallback ke Scan AI jika lahan 3D kosong)?
+- [ ] Apakah penandaan penyakit **manual** di Kebun 3D cukup tampil di grafik **Kondisi Live Kebun 3D**, atau juga perlu dicatat ke log riwayat tersendiri (terpisah dari riwayat Scan AI)?
+- [ ] Apakah penyimpanan denah Kebun 3D ke **Supabase (sinkron antar perangkat)** masuk ke sprint berikutnya?
