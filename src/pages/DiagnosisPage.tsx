@@ -117,6 +117,9 @@ export function DiagnosisPage() {
     null
   );
   const [slotPickerMode, setSlotPickerMode] = useState<'3d' | 'list'>('3d');
+  const [guidanceTab, setGuidanceTab] = useState<'management' | 'medicine'>(
+    'management'
+  );
   const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -786,86 +789,109 @@ export function DiagnosisPage() {
               </div>
 
               {guide && (
-                <div className="rounded-2xl border border-[#E6E8E3] p-4 space-y-2">
-                  <p className="text-xs font-semibold text-[#18231D] flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-[#1D9A5C]" />
-                    Langkah Penanganan Awal
-                  </p>
-                  <ul className="list-disc pl-5 space-y-1 text-xs text-[#718078]">
-                    {guide.management.map((step, i) => (
-                      <li key={i}>{step}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {guide && guide.recommendedTreatments.length > 0 && (
-                <div className="rounded-2xl border border-[#DCE5DA] bg-[#F8FBF7] p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#18231D] flex items-center gap-1.5">
-                      <FlaskConical className="h-4 w-4 text-[#174C38]" />
-                      Rekomendasi Obat &amp; Bahan Aktif
-                    </p>
-                    <span className="rounded-full border border-[#DCE5DA] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#174C38]">
-                      Referensi UC IPM · Cornell · UF/IFAS · Balitsa
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    {guide.recommendedTreatments.map((item) => (
-                      <div
-                        key={item.activeIngredient}
-                        className="rounded-xl border border-[#E3EAE1] bg-white p-3 space-y-1.5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <p className="text-xs font-semibold text-[#18231D]">
-                            {item.activeIngredient}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                item.category === 'Bakterisida'
-                                  ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                                  : item.category === 'Hayati / Organik'
-                                    ? 'bg-[#ECFDF5] text-[#15803D]'
-                                    : item.category === 'Fungisida Kontak'
-                                      ? 'bg-[#EEF5F0] text-[#174C38]'
-                                      : 'bg-[#FFFBEB] text-[#B45309]'
-                              }`}
-                            >
-                              {item.category}
-                            </span>
-                            {item.fracCode && (
-                              <span className="rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-2 py-0.5 text-[10px] font-medium text-[#5E6D64]">
-                                {item.fracCode}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <p className="text-[11.5px] leading-relaxed text-[#526058]">
-                          {item.usageRole}
-                        </p>
-
-                        <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[11px] text-[#718078]">
-                          <span>
-                            Contoh produk:{' '}
-                            <strong className="font-semibold text-[#18231D]">
-                              {item.exampleProducts}
-                            </strong>
-                          </span>
-                          <span className="text-[10px] text-[#8A968E]">
-                            Sumber: {item.source}
-                          </span>
-                        </div>
+                <div className="rounded-2xl border border-[#E6E8E3] bg-white p-4 space-y-3">
+                  {guide.recommendedTreatments.length > 0 ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex rounded-full border border-[#DCE3D9] bg-[#F5F7F3] p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setGuidanceTab('management')}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            guidanceTab === 'management'
+                              ? 'bg-[#174C38] text-white'
+                              : 'text-[#5E6D64] hover:text-[#18231D]'
+                          }`}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Penanganan Awal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGuidanceTab('medicine')}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            guidanceTab === 'medicine'
+                              ? 'bg-[#174C38] text-white'
+                              : 'text-[#5E6D64] hover:text-[#18231D]'
+                          }`}
+                        >
+                          <FlaskConical className="h-3.5 w-3.5" />
+                          Rekomendasi Obat ({guide.recommendedTreatments.length})
+                        </button>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs font-semibold text-[#18231D] flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 text-[#1D9A5C]" />
+                      Langkah Penanganan Awal
+                    </p>
+                  )}
 
-                  {guide.treatmentCaution && (
-                    <div className="flex items-start gap-2 rounded-xl border border-[#F2DDB6] bg-[#FFFBF2] px-3 py-2 text-[11px] leading-relaxed text-[#7A6338]">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]" />
-                      <span>{guide.treatmentCaution}</span>
+                  {guidanceTab === 'management' ||
+                  guide.recommendedTreatments.length === 0 ? (
+                    <ul className="list-disc pl-5 space-y-1.5 text-xs leading-relaxed text-[#5E6D64]">
+                      {guide.management.map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <div className="space-y-2">
+                        {guide.recommendedTreatments.map((item) => (
+                          <div
+                            key={item.activeIngredient}
+                            className="rounded-xl border border-[#E3EAE1] bg-[#FAFBF9] p-3 space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <p className="text-xs font-semibold text-[#18231D]">
+                                {item.activeIngredient}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    item.category === 'Bakterisida'
+                                      ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                      : item.category === 'Hayati / Organik'
+                                        ? 'bg-[#ECFDF5] text-[#15803D]'
+                                        : item.category === 'Fungisida Kontak'
+                                          ? 'bg-[#EEF5F0] text-[#174C38]'
+                                          : 'bg-[#FFFBEB] text-[#B45309]'
+                                  }`}
+                                >
+                                  {item.category}
+                                </span>
+                                {item.fracCode && (
+                                  <span className="rounded-full border border-[#E6E8E3] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5E6D64]">
+                                    {item.fracCode}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <p className="text-[11.5px] leading-relaxed text-[#526058]">
+                              {item.usageRole}
+                            </p>
+
+                            <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[11px] text-[#718078]">
+                              <span>
+                                Contoh produk:{' '}
+                                <strong className="font-semibold text-[#18231D]">
+                                  {item.exampleProducts}
+                                </strong>
+                              </span>
+                              <span className="text-[10px] text-[#8A968E]">
+                                {item.source}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {guide.treatmentCaution && (
+                        <div className="flex items-start gap-2 rounded-xl border border-[#F2DDB6] bg-[#FFFBF2] px-3 py-2 text-[11px] leading-relaxed text-[#7A6338]">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+                          <span>{guide.treatmentCaution}</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
