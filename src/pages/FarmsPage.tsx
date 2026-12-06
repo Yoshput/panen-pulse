@@ -15,7 +15,7 @@ import {
   MapPin,
   Pencil,
   Trash2,
-  Box,
+  SlidersHorizontal,
   Sprout,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
@@ -419,8 +419,8 @@ export function FarmsPage() {
                         Diperbarui: {formatIndonesianDate(farm.updatedAt)}
                       </p>
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE3DA] bg-[#F7F9F6] px-2.5 py-1 text-[11px] font-semibold text-[#174C38] group-hover:bg-[#174C38] group-hover:text-white transition-colors">
-                        <Box className="h-3 w-3" />
-                        <span>Buka 3D</span>
+                        <SlidersHorizontal className="h-3 w-3" />
+                        <span>Kelola Kebun</span>
                       </span>
                     </div>
                   </Card>
