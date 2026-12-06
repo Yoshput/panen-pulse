@@ -85,7 +85,6 @@ const HOW_IT_WORKS: Array<{
 
 export function LandingPage() {
   const pageRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
   const navbarWrapRef = useRef<HTMLDivElement>(null);
   const heroStageRef = useRef<HTMLDivElement>(null);
   const morphFrameRef = useRef<HTMLDivElement>(null);
@@ -196,25 +195,7 @@ export function LandingPage() {
     };
 
     const ctx = gsap.context(() => {
-      // 1. Top Scroll Reading Progress Beam
-      if (progressBarRef.current) {
-        gsap.fromTo(
-          progressBarRef.current,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: root,
-              start: 'top top',
-              end: 'bottom bottom',
-              scrub: 0.35,
-            },
-          }
-        );
-      }
-
-      // 2. Hero Entrance Choreography (SplitText Words + Lead + CTAs, preserved for scroll-up replay)
+      // 1. Hero Entrance Choreography (SplitText Words + Lead + CTAs, preserved for scroll-up replay)
       let heroSplitInstance: SplitText | null = null;
       if (!prefersReduced && heroHeadingRef.current) {
         const heroSplit = SplitText.create(heroHeadingRef.current, {
@@ -801,13 +782,6 @@ export function LandingPage() {
 
   return (
     <div ref={pageRef} className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
-      {/* GSAP Scrubbed Top Reading Progress Bar */}
-      <div
-        ref={progressBarRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 right-0 z-[60] h-[2.5px] origin-left scale-x-0 bg-gradient-to-r from-[#174C38] via-[#269B68] to-[#B8E986]"
-      />
-
       <div
         ref={navbarWrapRef}
         className="fixed top-0 inset-x-0 z-50 will-change-transform"
