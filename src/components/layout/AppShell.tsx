@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   ScanLine,
   Sprout,
+  Leaf,
   CloudSun,
   History,
   BarChart3,
@@ -74,6 +75,15 @@ const NAV_SECTIONS: NavSection[] = [
         activeText: 'text-[#5EEAD4]',
         mobileBg: 'bg-[#E7F6F5]',
         mobileAccent: 'text-[#0D9488]',
+      },
+      {
+        to: '/plants',
+        label: 'Data Tanaman',
+        icon: Leaf,
+        activeBadge: 'bg-[#22C55E]/25 text-[#86EFAC]',
+        activeText: 'text-[#86EFAC]',
+        mobileBg: 'bg-[#ECFDF5]',
+        mobileAccent: 'text-[#15803D]',
       },
     ],
   },
@@ -201,7 +211,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
   const isDiagnosisActive = isRouteMatch(pathname, '/diagnosis');
   const isMoreActive =
     mobileMenuOpen ||
-    ['/farms', '/insights', '/diseases', '/education', '/settings'].some((r) =>
+    ['/farms', '/plants', '/insights', '/diseases', '/education', '/settings'].some((r) =>
       isRouteMatch(pathname, r)
     );
 
@@ -601,6 +611,13 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 icon: Sprout,
                 activeBg: 'bg-[#E6F7EE] border-[#1D9A5C]/30 text-[#174C38]',
                 activeTile: 'bg-[#1D9A5C] text-white',
+              },
+              {
+                to: '/plants',
+                label: 'Data Tanaman',
+                icon: Leaf,
+                activeBg: 'bg-[#ECFDF5] border-[#15803D]/30 text-[#14532D]',
+                activeTile: 'bg-[#15803D] text-white',
               },
               {
                 to: '/insights',

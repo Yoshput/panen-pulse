@@ -94,6 +94,12 @@ const FarmsPage = lazy(() =>
     'farms'
   )
 );
+const PlantsPage = lazy(() =>
+  retryImport(
+    () => import('@/pages/PlantsPage').then((m) => ({ default: m.PlantsPage })),
+    'plants'
+  )
+);
 const HistoryPage = lazy(() =>
   retryImport(
     () => import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })),
@@ -122,6 +128,7 @@ const CHROME_PREFIXES = [
   '/education',
   '/weather',
   '/farms',
+  '/plants',
   '/history',
   '/insights',
   '/settings',
@@ -257,6 +264,7 @@ function AppRoutes() {
               <Route path="/education" element={<EducationPage />} />
               <Route path="/weather" element={<WeatherPage />} />
               <Route path="/farms" element={<FarmsPage />} />
+              <Route path="/plants" element={<PlantsPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/insights" element={<InsightsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
