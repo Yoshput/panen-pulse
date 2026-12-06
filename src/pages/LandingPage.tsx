@@ -928,7 +928,7 @@ export function LandingPage() {
       {/* 3. Dual Operational Pillars */}
       <section
         id="solusi"
-        className="border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24"
+        className="scroll-mt-20 border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
@@ -1012,8 +1012,9 @@ export function LandingPage() {
 
             {/* Pillar 2: Luminous Bento Card with Stroke & Layered Shadow */}
             <div
+              id="cuaca"
               data-solusi-card
-              className="flex flex-col justify-between rounded-[28px] border border-[#D4DDD0] bg-gradient-to-br from-[#FFFFFF] to-[#F3F6F0] p-7 sm:p-9 text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_18px_46px_-12px_rgba(20,38,28,0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_22px_54px_-10px_rgba(20,38,28,0.14)]"
+              className="scroll-mt-24 flex flex-col justify-between rounded-[28px] border border-[#D4DDD0] bg-gradient-to-br from-[#FFFFFF] to-[#F3F6F0] p-7 sm:p-9 text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_18px_46px_-12px_rgba(20,38,28,0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_22px_54px_-10px_rgba(20,38,28,0.14)]"
             >
               <div>
                 <div className="flex items-center gap-3">
@@ -1071,7 +1072,7 @@ export function LandingPage() {
       {/* 4. Sticky Storytelling How It Works with GSAP Scrubbed Pulse Rail */}
       <section
         id="cara-kerja"
-        className="border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24"
+        className="scroll-mt-20 border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
@@ -1180,7 +1181,10 @@ export function LandingPage() {
       <LandingEducationShowcase />
 
       {/* 5. Supported Tomato Leaf Classes */}
-      <section className="border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24">
+      <section
+        id="info-penyakit"
+        className="scroll-mt-20 border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">

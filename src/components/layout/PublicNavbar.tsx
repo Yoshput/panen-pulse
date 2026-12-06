@@ -63,24 +63,24 @@ export function PublicNavbar({ className }: { className?: string }) {
             >
               Cara Kerja
             </a>
-            <Link
-              to="/diseases"
+            <a
+              href="#info-penyakit"
               className="hover:text-[#18231D] transition-colors"
             >
               Info Penyakit
-            </Link>
-            <Link
-              to="/education"
+            </a>
+            <a
+              href="#edukasi"
               className="hover:text-[#18231D] transition-colors"
             >
               Edukasi
-            </Link>
-            <Link
-              to="/weather"
+            </a>
+            <a
+              href="#cuaca"
               className="hover:text-[#18231D] transition-colors"
             >
               Cuaca
-            </Link>
+            </a>
           </nav>
 
           <div className="hidden md:flex items-center gap-2">
@@ -208,33 +208,30 @@ export function PublicNavbar({ className }: { className?: string }) {
                   >
                     Cara Kerja
                   </motion.a>
-                  <motion.div variants={mobileNavItemVariants}>
-                    <Link
-                      to="/diseases"
-                      onClick={() => setMobileOpen(false)}
-                      className="block rounded-2xl px-4 py-2.5 text-sm font-medium text-[#18231D] hover:bg-[#F3F5F0] transition-colors"
-                    >
-                      Info Penyakit
-                    </Link>
-                  </motion.div>
-                  <motion.div variants={mobileNavItemVariants}>
-                    <Link
-                      to="/education"
-                      onClick={() => setMobileOpen(false)}
-                      className="block rounded-2xl px-4 py-2.5 text-sm font-medium text-[#18231D] hover:bg-[#F3F5F0] transition-colors"
-                    >
-                      Edukasi
-                    </Link>
-                  </motion.div>
-                  <motion.div variants={mobileNavItemVariants}>
-                    <Link
-                      to="/weather"
-                      onClick={() => setMobileOpen(false)}
-                      className="block rounded-2xl px-4 py-2.5 text-sm font-medium text-[#18231D] hover:bg-[#F3F5F0] transition-colors"
-                    >
-                      Cuaca
-                    </Link>
-                  </motion.div>
+                  <motion.a
+                    variants={mobileNavItemVariants}
+                    href="#info-penyakit"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-2xl px-4 py-2.5 text-sm font-medium text-[#18231D] hover:bg-[#F3F5F0] transition-colors"
+                  >
+                    Info Penyakit
+                  </motion.a>
+                  <motion.a
+                    variants={mobileNavItemVariants}
+                    href="#edukasi"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-2xl px-4 py-2.5 text-sm font-medium text-[#18231D] hover:bg-[#F3F5F0] transition-colors"
+                  >
+                    Edukasi
+                  </motion.a>
+                  <motion.a
+                    variants={mobileNavItemVariants}
+                    href="#cuaca"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-2xl px-4 py-2.5 text-sm font-medium text-[#18231D] hover:bg-[#F3F5F0] transition-colors"
+                  >
+                    Cuaca
+                  </motion.a>
                 </motion.nav>
 
                 <motion.div
