@@ -8,7 +8,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Plus,
@@ -52,8 +52,19 @@ const FarmPlot3DVisualizer = lazy(() =>
 
 export function FarmsPage() {
   const { user, isConfigured } = useAuth();
+  const [searchParams] = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
   useBentoReveal(containerRef);
+
+  const requestedFarmId = searchParams.get('farmId');
+  const requestedSlotParam = searchParams.get('slot');
+  const initialSlotIndex = useMemo(() => {
+    if (requestedSlotParam === null || requestedSlotParam.trim() === '') {
+      return null;
+    }
+    const parsed = Number(requestedSlotParam);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+  }, [requestedSlotParam]);
 
   const [farms, setFarms] = useState<Farm[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +72,7 @@ export function FarmsPage() {
   const [selectedFarmId, setSelectedFarmId] = useState<string | null>(null);
   const [plotLayout, setPlotLayout] = useState<FarmPlotLayout | null>(null);
   const [layoutVersion, setLayoutVersion] = useState(0);
+  const deepLinkedRef = useRef<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingFarm, setEditingFarm] = useState<Farm | null>(null);
@@ -95,6 +107,19 @@ export function FarmsPage() {
         : null,
     [farms, selectedFarmId]
   );
+
+  useEffect(() => {
+    if (!requestedFarmId || farms.length === 0) return;
+    if (deepLinkedRef.current === `${requestedFarmId}:${requestedSlotParam ?? ''}`) {
+      return;
+    }
+    const matched = farms.find((f) => f.id === requestedFarmId);
+    if (matched) {
+      deepLinkedRef.current = `${requestedFarmId}:${requestedSlotParam ?? ''}`;
+      setPlotLayout(loadFarmPlotLayout(matched.id));
+      setSelectedFarmId(matched.id);
+    }
+  }, [requestedFarmId, requestedSlotParam, farms]);
 
   useEffect(() => {
     if (selectedFarmId && !farms.some((f) => f.id === selectedFarmId) && !isLoading) {
@@ -245,6 +270,7 @@ export function FarmsPage() {
               farmName={selectedFarm.name}
               farmLocation={selectedFarm.location}
               layout={plotLayout}
+              initialSlotIndex={initialSlotIndex}
               onChangeLayout={handleChangePlotLayout}
             />
           </Suspense>

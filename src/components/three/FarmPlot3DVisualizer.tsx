@@ -70,6 +70,7 @@ interface FarmPlot3DVisualizerProps {
   farmName: string;
   farmLocation?: string;
   layout: FarmPlotLayout;
+  initialSlotIndex?: number | null;
   onChangeLayout: (next: FarmPlotLayout) => void;
 }
 
@@ -252,11 +253,14 @@ const STAGE_RANK = {
 export function FarmPlot3DVisualizer({
   farmName,
   layout,
+  initialSlotIndex,
   onChangeLayout,
 }: FarmPlot3DVisualizerProps) {
   const mountRef = useRef<HTMLDivElement>(null);
 
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [selectedIndex, setSelectedIndex] = useState(
+    () => initialSlotIndex ?? 0
+  );
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [panelTab, setPanelTab] = useState<SidePanelTab>('slot');
   const [plantVariety, setPlantVariety] = useState<TomatoVarietyId>('servo');
@@ -1338,6 +1342,19 @@ export function FarmPlot3DVisualizer({
   }, [layout.slots, safeSelectedIndex, hoveredIndex, previewDays]);
 
   useEffect(() => {
+    if (
+      typeof initialSlotIndex === 'number' &&
+      Number.isInteger(initialSlotIndex) &&
+      initialSlotIndex >= 0 &&
+      initialSlotIndex < gridMetrics.totalSlots
+    ) {
+      setSelectedIndex(initialSlotIndex);
+      setPanelTab('slot');
+      focusPlantRef.current?.(initialSlotIndex);
+    }
+  }, [initialSlotIndex, gridMetrics.totalSlots]);
+
+  useEffect(() => {
     if (!isFullscreen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsFullscreen(false);
@@ -1886,7 +1903,7 @@ export function FarmPlot3DVisualizer({
 
                   <div className="flex items-center justify-between gap-2 border-t border-[#E6E8E3] pt-2.5">
                     <Link
-                      to="/diagnosis"
+                      to={`/diagnosis?farmId=${encodeURIComponent(layout.farmId)}&slot=${safeSelectedIndex}`}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline"
                     >
                       <ScanLine className="h-3.5 w-3.5" />

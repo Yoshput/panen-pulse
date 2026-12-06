@@ -543,3 +543,49 @@ export function summarizeFarmPlot(
     nextFruitDays,
   };
 }
+
+/**
+ * Applies an AI leaf diagnosis result directly onto a specific 3D planting slot
+ * inside the user's farm layout and persists it.
+ */
+export function applyDiagnosisToFarmSlot(
+  farmId: string,
+  slotIndex: number,
+  disease: TomatoDiseaseClass,
+  note?: string
+): { layout: FarmPlotLayout; label: string } {
+  const layout = loadFarmPlotLayout(farmId);
+  const { totalSlots } = getPlotGridMetrics(layout.bedCount, layout.rowsPerBed);
+  const safeIdx = Math.max(0, Math.min(slotIndex, totalSlots - 1));
+  const placement = getPlantPlacement(safeIdx, layout.bedCount, layout.rowsPerBed);
+  const existing = layout.slots[safeIdx];
+  const nowIso = new Date().toISOString();
+  const trimmedNote = note?.trim();
+
+  const nextSlot: PlantSlotData = existing
+    ? {
+        ...existing,
+        disease,
+        note: trimmedNote || existing.note,
+        updatedAt: nowIso,
+      }
+    : {
+        plantedAt: getTodayIsoDate(),
+        variety: 'servo',
+        disease,
+        note: trimmedNote || undefined,
+        updatedAt: nowIso,
+      };
+
+  const nextLayout: FarmPlotLayout = {
+    ...layout,
+    slots: {
+      ...layout.slots,
+      [safeIdx]: nextSlot,
+    },
+    updatedAt: nowIso,
+  };
+
+  saveFarmPlotLayout(nextLayout);
+  return { layout: nextLayout, label: placement.label };
+}

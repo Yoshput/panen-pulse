@@ -1,11 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-} from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Upload,
   Camera,
@@ -37,6 +31,13 @@ import { checkImageQuality } from '@/services/ai/preprocessing';
 import { saveDiagnosisRecord } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
 import {
+  applyDiagnosisToFarmSlot,
+  getPlantPlacement,
+  getPlotGridMetrics,
+  loadFarmPlotLayout,
+  type FarmPlotLayout,
+} from '@/services/farmPlotStorage';
+import {
   assessEnvironmentalDiseaseRisk,
   fetchWeatherForLocationName,
 } from '@/services/weatherService';
@@ -58,6 +59,7 @@ const HELD_OUT_SAMPLES = [
 
 export function DiagnosisPage() {
   const { user, isConfigured } = useAuth();
+  const [searchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -82,10 +84,26 @@ export function DiagnosisPage() {
   const [result, setResult] = useState<InferenceResult | null>(null);
 
   const [farms, setFarms] = useState<Farm[]>([]);
-  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
+  const [selectedFarmId, setSelectedFarmId] = useState<string>(
+    () => searchParams.get('farmId') ?? ''
+  );
+  const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(() => {
+    const raw = searchParams.get('slot');
+    if (raw === null || raw.trim() === '') return null;
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+  });
+  const [farmPlotLayout, setFarmPlotLayout] = useState<FarmPlotLayout | null>(
+    null
+  );
   const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [savedFarmLink, setSavedFarmLink] = useState<{
+    farmId: string;
+    slotIndex: number | null;
+    label: string | null;
+  } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [weatherContext, setWeatherContext] = useState<WeatherSnapshot | null>(
@@ -121,6 +139,20 @@ export function DiagnosisPage() {
   }, [user, isConfigured]);
 
   useEffect(() => {
+    if (!selectedFarmId) {
+      setFarmPlotLayout(null);
+      setSelectedSlotIndex(null);
+      return;
+    }
+    const loaded = loadFarmPlotLayout(selectedFarmId);
+    setFarmPlotLayout(loaded);
+    const { totalSlots } = getPlotGridMetrics(loaded.bedCount, loaded.rowsPerBed);
+    setSelectedSlotIndex((prev) =>
+      prev !== null && prev >= 0 && prev < totalSlots ? prev : null
+    );
+  }, [selectedFarmId]);
+
+  useEffect(() => {
     let active = true;
     const activeFarm = farms.find((f) => f.id === selectedFarmId);
     fetchWeatherForLocationName(activeFarm?.location ?? '')
@@ -144,6 +176,7 @@ export function DiagnosisPage() {
     setInferenceError(null);
     setNonLeafRejection(null);
     setSaveMessage(null);
+    setSavedFarmLink(null);
     setSaveError(null);
     setResult(null);
     setQualityWarnings([]);
@@ -207,6 +240,7 @@ export function DiagnosisPage() {
     setInferenceError(null);
     setNonLeafRejection(null);
     setSaveMessage(null);
+    setSavedFarmLink(null);
     setSaveError(null);
     setResult(null);
 
@@ -244,6 +278,7 @@ export function DiagnosisPage() {
     setInferenceError(null);
     setNonLeafRejection(null);
     setSaveMessage(null);
+    setSavedFarmLink(null);
     setSaveError(null);
     setResult(null);
 
@@ -281,17 +316,60 @@ export function DiagnosisPage() {
     setIsSaving(true);
     setSaveError(null);
     setSaveMessage(null);
+    setSavedFarmLink(null);
+
+    const activeSlotLabel =
+      selectedFarmId && selectedSlotIndex !== null && farmPlotLayout
+        ? getPlantPlacement(
+            selectedSlotIndex,
+            farmPlotLayout.bedCount,
+            farmPlotLayout.rowsPerBed
+          ).label
+        : null;
+
+    const trimmedNotes = notes.trim();
+    const recordNotes =
+      activeSlotLabel && !trimmedNotes.includes(`[Petak ${activeSlotLabel}]`)
+        ? `[Petak ${activeSlotLabel}]${trimmedNotes ? ` ${trimmedNotes}` : ''}`
+        : trimmedNotes;
+
     try {
       await saveDiagnosisRecord({
         result,
         farmId: selectedFarmId || null,
-        notes,
+        notes: recordNotes,
         imageFile: selectedFile,
         imageDimensions,
       });
-      setSaveMessage(
-        'Hasil diagnosis dan foto daun berhasil disimpan ke Supabase.'
-      );
+
+      if (selectedFarmId && selectedSlotIndex !== null) {
+        const updated = applyDiagnosisToFarmSlot(
+          selectedFarmId,
+          selectedSlotIndex,
+          result.predictedClass,
+          trimmedNotes || undefined
+        );
+        setFarmPlotLayout(updated.layout);
+        setSavedFarmLink({
+          farmId: selectedFarmId,
+          slotIndex: selectedSlotIndex,
+          label: updated.label,
+        });
+        setSaveMessage(
+          `Hasil diagnosis tersimpan ke Supabase dan status daun Petak ${updated.label} di Kebun Saya telah diperbarui.`
+        );
+      } else {
+        if (selectedFarmId) {
+          setSavedFarmLink({
+            farmId: selectedFarmId,
+            slotIndex: null,
+            label: null,
+          });
+        }
+        setSaveMessage(
+          'Hasil diagnosis dan foto daun berhasil disimpan ke Supabase.'
+        );
+      }
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : 'Gagal menyimpan hasil diagnosis.'
@@ -311,6 +389,7 @@ export function DiagnosisPage() {
     setInferenceError(null);
     setNonLeafRejection(null);
     setSaveMessage(null);
+    setSavedFarmLink(null);
     setSaveError(null);
     setNotes('');
     setResult(null);
@@ -737,6 +816,118 @@ export function DiagnosisPage() {
                         className="h-10 rounded-xl border border-[#E3E7DF] bg-white px-3 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:outline-none"
                       />
                     </div>
+                    {selectedFarmId && farmPlotLayout && (
+                      <div className="rounded-xl border border-[#DCE3D9] bg-white p-3 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-[#18231D]">
+                            Pilih Posisi Tanaman di Tata Letak Kebun (Opsional)
+                          </span>
+                          {selectedSlotIndex !== null && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedSlotIndex(null)}
+                              className="text-[11px] font-medium text-[#718078] hover:text-[#18231D] underline cursor-pointer"
+                            >
+                              Lepas pilihan
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex max-h-44 gap-2.5 overflow-auto pb-1">
+                          {Array.from(
+                            { length: farmPlotLayout.bedCount },
+                            (_, bedIdx) => {
+                              const { slotsPerBed } = getPlotGridMetrics(
+                                farmPlotLayout.bedCount,
+                                farmPlotLayout.rowsPerBed
+                              );
+                              return (
+                                <div
+                                  key={bedIdx}
+                                  className="shrink-0 rounded-lg border border-[#E6E8E3] bg-[#F7F9F6] p-2"
+                                >
+                                  <p className="mb-1.5 text-[10px] font-semibold text-[#5E6D64]">
+                                    Bedengan {bedIdx + 1}
+                                  </p>
+                                  <div className="grid grid-cols-2 gap-1">
+                                    {Array.from(
+                                      { length: slotsPerBed },
+                                      (__, slotInBed) => {
+                                        const idx =
+                                          bedIdx * slotsPerBed + slotInBed;
+                                        const slotData =
+                                          farmPlotLayout.slots[idx];
+                                        const p = getPlantPlacement(
+                                          idx,
+                                          farmPlotLayout.bedCount,
+                                          farmPlotLayout.rowsPerBed
+                                        );
+                                        const isSelected =
+                                          selectedSlotIndex === idx;
+                                        const dotClass = !slotData
+                                          ? 'bg-[#A38F78]'
+                                          : slotData.disease === 'Healthy'
+                                            ? 'bg-[#269B68]'
+                                            : 'bg-[#D65B58]';
+
+                                        return (
+                                          <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() =>
+                                              setSelectedSlotIndex((prev) =>
+                                                prev === idx ? null : idx
+                                              )
+                                            }
+                                            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                              isSelected
+                                                ? 'border-[#174C38] bg-[#174C38] text-white'
+                                                : 'border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC]'
+                                            }`}
+                                          >
+                                            <span
+                                              className={`h-1.5 w-1.5 rounded-full ${
+                                                isSelected
+                                                  ? 'bg-[#B8E986]'
+                                                  : dotClass
+                                              }`}
+                                            />
+                                            {p.label}
+                                          </button>
+                                        );
+                                      }
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            }
+                          )}
+                        </div>
+
+                        {selectedSlotIndex !== null ? (
+                          <p className="text-[11px] font-medium text-[#174C38]">
+                            Petak{' '}
+                            <strong>
+                              {
+                                getPlantPlacement(
+                                  selectedSlotIndex,
+                                  farmPlotLayout.bedCount,
+                                  farmPlotLayout.rowsPerBed
+                                ).label
+                              }
+                            </strong>{' '}
+                            dipilih · Status daun di Peta 3D akan otomatis
+                            diperbarui saat disimpan.
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-[#718078]">
+                            Ketuk salah satu petak (mis. B1-1) untuk langsung
+                            menandai posisi tanaman di peta 3D kebun Anda.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <Button
                       size="sm"
                       className="rounded-full px-5"
@@ -744,9 +935,36 @@ export function DiagnosisPage() {
                       isLoading={isSaving}
                       leftIcon={<Save className="h-3.5 w-3.5" />}
                     >
-                      Simpan Diagnosis
+                      {selectedSlotIndex !== null && farmPlotLayout
+                        ? `Simpan & Tandai Petak ${
+                            getPlantPlacement(
+                              selectedSlotIndex,
+                              farmPlotLayout.bedCount,
+                              farmPlotLayout.rowsPerBed
+                            ).label
+                          }`
+                        : 'Simpan Diagnosis'}
                     </Button>
-                    {saveMessage && <Alert tone="healthy">{saveMessage}</Alert>}
+                    {saveMessage && (
+                      <Alert tone="healthy">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span>{saveMessage}</span>
+                          {savedFarmLink && (
+                            <Link
+                              to={`/farms?farmId=${encodeURIComponent(savedFarmLink.farmId)}${
+                                savedFarmLink.slotIndex !== null
+                                  ? `&slot=${savedFarmLink.slotIndex}`
+                                  : ''
+                              }`}
+                              className="inline-flex items-center gap-1 font-semibold text-[#174C38] underline"
+                            >
+                              Lihat di Peta 3D
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                          )}
+                        </div>
+                      </Alert>
+                    )}
                     {saveError && <Alert tone="danger">{saveError}</Alert>}
                   </>
                 )}
