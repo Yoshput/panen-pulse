@@ -10,8 +10,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
+  TRUSS_FRUIT_LOCAL_OFFSETS,
   buildOuterFarmBackdrop,
   buildPlantingTent,
+  createCurvedTomatoLeafGeometry,
+  createTomatoCalyxGeometry,
+  createTomatoFlowerGeometry,
+  createTomatoFruitGeometry,
+  createTomatoTrussStemGeometry,
 } from './buildFarmPlotEnvironment';
 import {
   AlertTriangle,
@@ -156,9 +162,10 @@ interface DynamicPlotLayers {
   totalSlots: number;
   stakeInst: THREE.InstancedMesh;
   stemInst: THREE.InstancedMesh;
-  foliageLowInst: THREE.InstancedMesh;
-  foliageMidInst: THREE.InstancedMesh;
-  foliageTopInst: THREE.InstancedMesh;
+  branchInst: THREE.InstancedMesh;
+  leafInst: THREE.InstancedMesh;
+  trussStemInst: THREE.InstancedMesh;
+  calyxInst: THREE.InstancedMesh;
   flowerInst: THREE.InstancedMesh;
   tomatoInst: THREE.InstancedMesh;
   ringInst: THREE.InstancedMesh;
@@ -187,18 +194,60 @@ function disposeGroupResources(target: THREE.Object3D) {
   });
 }
 
-const FRUIT_OFFSETS: Array<[number, number, number]> = [
-  [0.14, 0.56, 0.11],
-  [-0.13, 0.64, 0.11],
-  [0.12, 0.78, -0.12],
-  [-0.12, 0.48, -0.11],
+// [heightOffset, yawRad, pitchRad, rollRad, scale, minStageRank (0=seedling,1=veg,2=flower,3=fruit)]
+const LEAF_NODES: ReadonlyArray<
+  readonly [number, number, number, number, number, number]
+> = [
+  // Seedling cotyledons & early true leaflets (stageRank >= 0)
+  [0.14, 0.2, 0.25, 0.12, 0.56, 0],
+  [0.16, 2.3, 0.22, -0.14, 0.54, 0],
+  [0.2, 4.4, 0.28, 0.1, 0.58, 0],
+  // Lower whorl vegetative leaflets (stageRank >= 1)
+  [0.26, 0.75, -0.12, 0.18, 0.96, 1],
+  [0.29, 2.85, -0.15, -0.15, 0.98, 1],
+  [0.32, 4.95, -0.1, 0.14, 0.94, 1],
+  [0.37, 1.8, -0.04, -0.18, 1.02, 1],
+  [0.41, 3.9, -0.06, 0.16, 1.0, 1],
+  [0.45, 5.95, 0.02, -0.12, 0.96, 1],
+  // Mid canopy compound leaves (stageRank >= 1 / 2)
+  [0.52, 0.45, 0.06, 0.14, 1.06, 1],
+  [0.56, 2.55, 0.04, -0.16, 1.04, 1],
+  [0.62, 4.65, 0.08, 0.12, 0.98, 2],
+  [0.68, 1.45, 0.12, -0.14, 0.92, 2],
+  [0.74, 3.55, 0.16, 0.15, 0.88, 2],
+  // Upper crown leaves unfurling during flowering & fruiting (stageRank >= 2 / 3)
+  [0.82, 5.55, 0.22, -0.12, 0.82, 2],
+  [0.88, 0.95, 0.26, 0.1, 0.76, 3],
+  [0.94, 3.05, 0.3, -0.1, 0.68, 3],
+  [1.0, 5.1, 0.36, 0.08, 0.6, 3],
 ];
 
-const FLOWER_OFFSETS: Array<[number, number, number]> = [
-  [0.11, 0.96, 0.09],
-  [-0.1, 1.04, -0.08],
-  [0.06, 1.12, -0.07],
+// 4 lateral stem branches [heightY, yawRad, pitchUpRad, minStageRank]
+const BRANCH_NODES: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.34, 0.75, 0.32, 1],
+  [0.46, 3.9, 0.36, 1],
+  [0.6, 2.35, 0.38, 2],
+  [0.74, 5.25, 0.42, 2],
 ];
+
+// 5 yellow star blossom positions [dx, dyFromGround, dz]
+const FLOWER_OFFSETS: ReadonlyArray<readonly [number, number, number]> = [
+  [0.14, 0.96, 0.1],
+  [-0.13, 1.02, -0.09],
+  [0.09, 1.09, -0.11],
+  [-0.11, 0.92, 0.12],
+  [0.04, 1.15, 0.06],
+];
+
+const STAGE_RANK = {
+  seedling: 0,
+  vegetative: 1,
+  flowering: 2,
+  fruiting: 3,
+  harvest: 4,
+} as const;
 
 export function FarmPlot3DVisualizer({
   farmName,
@@ -535,9 +584,10 @@ export function FarmPlot3DVisualizer({
         totalSlots,
         stakeInst,
         stemInst,
-        foliageLowInst,
-        foliageMidInst,
-        foliageTopInst,
+        branchInst,
+        leafInst,
+        trussStemInst,
+        calyxInst,
         flowerInst,
         tomatoInst,
         ringInst,
@@ -558,22 +608,30 @@ export function FarmPlot3DVisualizer({
         const isHovered = i === hovIdx && !isSelected;
 
         if (!slot) {
-          // EMPTY PLANTING HOLE: hide plant parts, show earthy/selected ground ring
+          // EMPTY PLANTING HOLE: hide all botanical parts, show earthy/selected ground ring
           dummy.position.set(p.x, 0, p.z);
+          dummy.rotation.set(0, 0, 0);
           dummy.scale.setScalar(0.0001);
           dummy.updateMatrix();
           stakeInst.setMatrixAt(i, dummy.matrix);
           stemInst.setMatrixAt(i, dummy.matrix);
-          foliageLowInst.setMatrixAt(i, dummy.matrix);
-          foliageMidInst.setMatrixAt(i, dummy.matrix);
-          foliageTopInst.setMatrixAt(i, dummy.matrix);
           alertPinInst.setMatrixAt(i, dummy.matrix);
 
-          for (let f = 0; f < 3; f++) {
-            flowerInst.setMatrixAt(i * 3 + f, dummy.matrix);
+          for (let b = 0; b < 4; b++) {
+            branchInst.setMatrixAt(i * 4 + b, dummy.matrix);
           }
-          for (let t = 0; t < 4; t++) {
-            tomatoInst.setMatrixAt(i * 4 + t, dummy.matrix);
+          for (let l = 0; l < 18; l++) {
+            leafInst.setMatrixAt(i * 18 + l, dummy.matrix);
+          }
+          for (let tr = 0; tr < 2; tr++) {
+            trussStemInst.setMatrixAt(i * 2 + tr, dummy.matrix);
+          }
+          for (let f = 0; f < 5; f++) {
+            flowerInst.setMatrixAt(i * 5 + f, dummy.matrix);
+          }
+          for (let t = 0; t < 6; t++) {
+            tomatoInst.setMatrixAt(i * 6 + t, dummy.matrix);
+            calyxInst.setMatrixAt(i * 6 + t, dummy.matrix);
           }
 
           colorTmp.setHex(
@@ -596,8 +654,10 @@ export function FarmPlot3DVisualizer({
         }
 
         const pred = predictPlantPhenology(slot, offsetDays);
+        const stageRank = STAGE_RANK[pred.stage];
         const vis = DISEASE_VISUALS[slot.disease];
         const isDiseased = slot.disease !== 'Healthy';
+        const plantYaw = (i * 1.97) % (Math.PI * 2);
 
         // Stage-dependent tight hit collider matching the visible plant silhouette
         const hitSpec: [number, number, number] =
@@ -612,7 +672,7 @@ export function FarmPlot3DVisualizer({
         dummy.updateMatrix();
         hitInst.setMatrixAt(i, dummy.matrix);
 
-        // Stage-dependent height & canopy fullness
+        // Bamboo stake & main tomato stem
         const stakeScaleY = pred.stage === 'seedling' ? 0.55 : 1.0;
         const stemScaleY =
           pred.stage === 'seedling'
@@ -623,7 +683,7 @@ export function FarmPlot3DVisualizer({
                 ? 0.88
                 : 1.0;
 
-        dummy.position.set(p.x - 0.06, 0.3 + 0.66 * stakeScaleY, p.z - 0.05);
+        dummy.position.set(p.x - 0.045, 0.3 + 0.66 * stakeScaleY, p.z - 0.04);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, stakeScaleY, 1);
         dummy.updateMatrix();
@@ -635,83 +695,152 @@ export function FarmPlot3DVisualizer({
         dummy.updateMatrix();
         stemInst.setMatrixAt(i, dummy.matrix);
 
-        // Foliage tiers based on growth stage
-        colorTmp.setHex(
-          pred.stage === 'seedling' ? vis.seedlingHex : vis.foliageHex
-        );
-        foliageLowInst.setColorAt(i, colorTmp);
-        dummy.position.set(
-          p.x,
-          pred.stage === 'seedling' ? 0.46 : 0.58,
-          p.z
-        );
-        dummy.rotation.set(0, (i * 1.3) % Math.PI, 0);
-        const lowSc =
-          pred.stage === 'seedling'
-            ? 0.46
-            : pred.stage === 'vegetative'
-              ? 0.86
-              : 1.0;
-        dummy.scale.set(lowSc, lowSc * 0.76, lowSc);
-        dummy.updateMatrix();
-        foliageLowInst.setMatrixAt(i, dummy.matrix);
-
-        colorTmp.setHex(vis.foliageHex);
-        foliageMidInst.setColorAt(i, colorTmp);
-        if (pred.stage === 'seedling') {
-          dummy.scale.setScalar(0.0001);
-        } else {
-          const midSc = pred.stage === 'vegetative' ? 0.72 : 0.86;
+        // 4 Lateral branches radiating toward main leaf whorls
+        BRANCH_NODES.forEach(([by, bYaw, bPitch, minRank], bIdx) => {
+          const slotIdx = i * 4 + bIdx;
+          if (stageRank < minRank) {
+            dummy.position.set(p.x, 0.3, p.z);
+            dummy.scale.setScalar(0.0001);
+            dummy.updateMatrix();
+            branchInst.setMatrixAt(slotIdx, dummy.matrix);
+            return;
+          }
+          const yaw = plantYaw + bYaw;
+          const sc = stageRank === minRank ? 0.8 : 1.0;
           dummy.position.set(
-            p.x,
-            pred.stage === 'vegetative' ? 0.8 : 0.88,
-            p.z
+            p.x + Math.cos(yaw) * 0.1 * sc,
+            0.3 + by,
+            p.z - Math.sin(yaw) * 0.1 * sc
           );
-          dummy.rotation.set(0, (i * 2.1) % Math.PI, 0);
-          dummy.scale.set(midSc, midSc * 0.75, midSc);
-        }
-        dummy.updateMatrix();
-        foliageMidInst.setMatrixAt(i, dummy.matrix);
+          dummy.rotation.set(0, yaw, -Math.PI / 2 + bPitch);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          branchInst.setMatrixAt(slotIdx, dummy.matrix);
+        });
 
-        colorTmp.setHex(vis.foliageTopHex);
-        foliageTopInst.setColorAt(i, colorTmp);
-        if (pred.stage === 'seedling' || pred.stage === 'vegetative') {
-          dummy.scale.setScalar(0.0001);
-        } else {
-          const topSc = pred.stage === 'flowering' ? 0.58 : 0.68;
-          dummy.position.set(p.x, 1.15, p.z);
-          dummy.rotation.set(0, (i * 0.8) % Math.PI, 0);
-          dummy.scale.set(topSc, topSc * 0.72, topSc);
-        }
-        dummy.updateMatrix();
-        foliageTopInst.setMatrixAt(i, dummy.matrix);
+        // 18 Realistic serrated tomato leaflets unfurling progressively by stage
+        LEAF_NODES.forEach(
+          ([ly, lYaw, lPitch, lRoll, lScale, minRank], lIdx) => {
+            const slotIdx = i * 18 + lIdx;
+            if (stageRank < minRank) {
+              dummy.position.set(p.x, 0.3, p.z);
+              dummy.scale.setScalar(0.0001);
+              dummy.updateMatrix();
+              leafInst.setMatrixAt(slotIdx, dummy.matrix);
+              return;
+            }
+            const yaw = plantYaw + lYaw;
+            const stageBoost =
+              stageRank >= 3 ? 1.06 : stageRank === 2 ? 0.98 : 0.92;
+            const leafColorHex =
+              pred.stage === 'seedling'
+                ? vis.seedlingHex
+                : ly >= 0.65
+                  ? vis.foliageTopHex
+                  : vis.foliageHex;
+            colorTmp.setHex(leafColorHex);
+            // Subtle organic brightness variance across leaflets
+            colorTmp.offsetHSL(
+              ((lIdx % 3) - 1) * 0.008,
+              0,
+              ((lIdx % 4) - 1.5) * 0.025
+            );
+            leafInst.setColorAt(slotIdx, colorTmp);
 
-        // Yellow blossoms appear in 'flowering' & 'fruiting' stages
+            dummy.position.set(
+              p.x + Math.cos(yaw) * 0.02,
+              0.3 + ly,
+              p.z - Math.sin(yaw) * 0.02
+            );
+            dummy.rotation.set(lRoll, yaw, lPitch);
+            dummy.scale.setScalar(lScale * stageBoost);
+            dummy.updateMatrix();
+            leafInst.setMatrixAt(slotIdx, dummy.matrix);
+          }
+        );
+
+        // 5 Five-petaled yellow tomato blossoms during flowering & fruiting
         const showFlowers =
           pred.stage === 'flowering' || pred.stage === 'fruiting';
         FLOWER_OFFSETS.forEach(([fx, fy, fz], fIdx) => {
-          dummy.position.set(p.x + fx, fy, p.z + fz);
-          dummy.rotation.set(0.3, fIdx * 1.4, 0.2);
+          const rx = fx * Math.cos(plantYaw) + fz * Math.sin(plantYaw);
+          const rz = -fx * Math.sin(plantYaw) + fz * Math.cos(plantYaw);
+          dummy.position.set(p.x + rx, fy, p.z + rz);
+          dummy.rotation.set(0.32, plantYaw + fIdx * 1.25, 0.24);
           dummy.scale.setScalar(showFlowers ? 1.0 : 0.0001);
           dummy.updateMatrix();
-          flowerInst.setMatrixAt(i * 3 + fIdx, dummy.matrix);
+          flowerInst.setMatrixAt(i * 5 + fIdx, dummy.matrix);
         });
 
-        // Fruits appear in 'fruiting' (green young tomatoes) & 'harvest' (ripe red tomatoes)
+        // 2 Drooping fruit trusses x 3 hanging tomatoes + 5-point star calyx each
         const showFruits =
           pred.stage === 'fruiting' || pred.stage === 'harvest';
-        colorTmp.setHex(
-          pred.stage === 'harvest' ? vis.ripeFruitHex : vis.youngFruitHex
-        );
-        const fruitSc = pred.stage === 'fruiting' ? 0.78 : 1.05;
-        FRUIT_OFFSETS.forEach(([tx, ty, tz], tIdx) => {
-          const instIdx = i * 4 + tIdx;
-          tomatoInst.setColorAt(instIdx, colorTmp);
-          dummy.position.set(p.x + tx, ty, p.z + tz);
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.setScalar(showFruits ? fruitSc : 0.0001);
+        const trussConfigs: ReadonlyArray<readonly [number, number]> = [
+          [0.72, plantYaw + 0.5],
+          [0.95, plantYaw + 3.55],
+        ];
+        const fruitScaleBase = pred.stage === 'fruiting' ? 0.78 : 1.08;
+
+        trussConfigs.forEach(([trY, trYaw], trIdx) => {
+          const trussSlot = i * 2 + trIdx;
+          if (!showFruits) {
+            dummy.position.set(p.x, 0.3, p.z);
+            dummy.scale.setScalar(0.0001);
+            dummy.updateMatrix();
+            trussStemInst.setMatrixAt(trussSlot, dummy.matrix);
+            for (let f = 0; f < 3; f++) {
+              const fSlot = i * 6 + trIdx * 3 + f;
+              tomatoInst.setMatrixAt(fSlot, dummy.matrix);
+              calyxInst.setMatrixAt(fSlot, dummy.matrix);
+            }
+            return;
+          }
+
+          dummy.position.set(p.x, trY, p.z);
+          dummy.rotation.set(0, trYaw, 0);
+          dummy.scale.setScalar(1);
           dummy.updateMatrix();
-          tomatoInst.setMatrixAt(instIdx, dummy.matrix);
+          trussStemInst.setMatrixAt(trussSlot, dummy.matrix);
+
+          const cosY = Math.cos(trYaw);
+          const sinY = Math.sin(trYaw);
+
+          TRUSS_FRUIT_LOCAL_OFFSETS.forEach(([lx, ly, lz, relScale], fIdx) => {
+            const fSlot = i * 6 + trIdx * 3 + fIdx;
+            const sc = fruitScaleBase * relScale;
+            const wx = p.x + lx * cosY + lz * sinY;
+            const wy = trY + ly;
+            const wz = p.z - lx * sinY + lz * cosY;
+
+            // Natural vine-ripening gradient down each truss (proximal ripens first!)
+            if (pred.stage === 'harvest') {
+              if (slot.disease === 'Healthy' && fIdx === 2) {
+                colorTmp.setHex(0xe86a24); // lower tip fruit still warming orange-red
+              } else {
+                colorTmp.setHex(vis.ripeFruitHex);
+              }
+            } else {
+              if (slot.disease === 'Healthy' && fIdx === 0) {
+                colorTmp.setHex(0x9bd14b); // top proximal young fruit starting light lime
+              } else {
+                colorTmp.setHex(vis.youngFruitHex);
+              }
+            }
+            tomatoInst.setColorAt(fSlot, colorTmp);
+
+            dummy.position.set(wx, wy, wz);
+            dummy.rotation.set(0.06, trYaw + fIdx * 0.9, -0.05);
+            dummy.scale.setScalar(sc);
+            dummy.updateMatrix();
+            tomatoInst.setMatrixAt(fSlot, dummy.matrix);
+
+            // 5-pointed star calyx + hanging pedicel seated on tomato top dimple
+            dummy.position.set(wx, wy + 0.042 * sc, wz);
+            dummy.rotation.set(0, trYaw + fIdx * 0.7, 0);
+            dummy.scale.setScalar(sc);
+            dummy.updateMatrix();
+            calyxInst.setMatrixAt(fSlot, dummy.matrix);
+          });
         });
 
         // Ground beacon ring
@@ -728,7 +857,7 @@ export function FarmPlot3DVisualizer({
         // Floating disease alert pin
         colorTmp.setHex(vis.pinHex);
         alertPinInst.setColorAt(i, colorTmp);
-        dummy.position.set(p.x, isDiseased ? 1.52 : 0.1, p.z);
+        dummy.position.set(p.x, isDiseased ? 1.54 : 0.1, p.z);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.setScalar(isDiseased ? 1.0 : 0.0001);
         dummy.updateMatrix();
@@ -737,9 +866,10 @@ export function FarmPlot3DVisualizer({
 
       stakeInst.instanceMatrix.needsUpdate = true;
       stemInst.instanceMatrix.needsUpdate = true;
-      foliageLowInst.instanceMatrix.needsUpdate = true;
-      foliageMidInst.instanceMatrix.needsUpdate = true;
-      foliageTopInst.instanceMatrix.needsUpdate = true;
+      branchInst.instanceMatrix.needsUpdate = true;
+      leafInst.instanceMatrix.needsUpdate = true;
+      trussStemInst.instanceMatrix.needsUpdate = true;
+      calyxInst.instanceMatrix.needsUpdate = true;
       flowerInst.instanceMatrix.needsUpdate = true;
       tomatoInst.instanceMatrix.needsUpdate = true;
       ringInst.instanceMatrix.needsUpdate = true;
@@ -747,12 +877,7 @@ export function FarmPlot3DVisualizer({
       hitInst.instanceMatrix.needsUpdate = true;
       hitInst.computeBoundingSphere();
 
-      if (foliageLowInst.instanceColor)
-        foliageLowInst.instanceColor.needsUpdate = true;
-      if (foliageMidInst.instanceColor)
-        foliageMidInst.instanceColor.needsUpdate = true;
-      if (foliageTopInst.instanceColor)
-        foliageTopInst.instanceColor.needsUpdate = true;
+      if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
       if (tomatoInst.instanceColor)
         tomatoInst.instanceColor.needsUpdate = true;
       if (ringInst.instanceColor) ringInst.instanceColor.needsUpdate = true;
@@ -840,60 +965,79 @@ export function FarmPlot3DVisualizer({
       );
 
       const stakeInst = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.018, 0.022, 1.32, 6),
+        new THREE.CylinderGeometry(0.016, 0.02, 1.32, 6),
         new THREE.MeshStandardMaterial({ color: 0xb59663, roughness: 0.8 }),
         totalSlots
       );
+      const stemMat = new THREE.MeshStandardMaterial({
+        color: 0x2e753d,
+        roughness: 0.65,
+      });
       const stemInst = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.022, 0.03, 1.12, 7),
-        new THREE.MeshStandardMaterial({ color: 0x2f7d40, roughness: 0.65 }),
+        new THREE.CylinderGeometry(0.018, 0.026, 1.12, 7),
+        stemMat,
         totalSlots
       );
       stemInst.castShadow = true;
 
-      const foliageMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.68,
-      });
-      const tuftGeo = new THREE.IcosahedronGeometry(0.32, 1);
+      const branchInst = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.007, 0.012, 0.24, 6),
+        stemMat,
+        totalSlots * 4
+      );
+      branchInst.castShadow = true;
 
-      const foliageLowInst = new THREE.InstancedMesh(
-        tuftGeo,
-        foliageMat,
-        totalSlots
+      const leafMat = new THREE.MeshStandardMaterial({
+        map: outerBackdrop.leafletTex,
+        alphaTest: 0.42,
+        color: 0xffffff,
+        roughness: 0.48,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      });
+      const leafInst = new THREE.InstancedMesh(
+        createCurvedTomatoLeafGeometry(),
+        leafMat,
+        totalSlots * 18
       );
-      const foliageMidInst = new THREE.InstancedMesh(
-        tuftGeo,
-        foliageMat,
-        totalSlots
+      leafInst.castShadow = true;
+
+      const vineMat = new THREE.MeshStandardMaterial({
+        color: 0x2c6e38,
+        roughness: 0.56,
+      });
+      const trussStemInst = new THREE.InstancedMesh(
+        createTomatoTrussStemGeometry(),
+        vineMat,
+        totalSlots * 2
       );
-      const foliageTopInst = new THREE.InstancedMesh(
-        tuftGeo,
-        foliageMat,
-        totalSlots
+
+      const calyxInst = new THREE.InstancedMesh(
+        createTomatoCalyxGeometry(),
+        vineMat,
+        totalSlots * 6
       );
-      foliageLowInst.castShadow = true;
-      foliageMidInst.castShadow = true;
 
       const flowerInst = new THREE.InstancedMesh(
-        new THREE.OctahedronGeometry(0.038, 0),
+        createTomatoFlowerGeometry(),
         new THREE.MeshStandardMaterial({
           color: 0xfacc15,
-          emissive: 0x5c4800,
-          roughness: 0.4,
+          emissive: 0x4d3c00,
+          roughness: 0.38,
         }),
-        totalSlots * 3
+        totalSlots * 5
       );
 
       const tomatoInst = new THREE.InstancedMesh(
-        new THREE.SphereGeometry(0.052, 10, 8),
+        createTomatoFruitGeometry(),
         new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          roughness: 0.24,
-          metalness: 0.05,
+          roughness: 0.18,
+          metalness: 0.06,
         }),
-        totalSlots * 4
+        totalSlots * 6
       );
+      tomatoInst.castShadow = true;
 
       const ringInst = new THREE.InstancedMesh(
         new THREE.RingGeometry(0.24, 0.31, 24),
@@ -935,13 +1079,13 @@ export function FarmPlot3DVisualizer({
 
         // Initialize instance colors so WebGL allocates color buffers up front
         colorTmp.setHex(0xffffff);
-        foliageLowInst.setColorAt(i, colorTmp);
-        foliageMidInst.setColorAt(i, colorTmp);
-        foliageTopInst.setColorAt(i, colorTmp);
         ringInst.setColorAt(i, colorTmp);
         alertPinInst.setColorAt(i, colorTmp);
-        for (let t = 0; t < 4; t++) {
-          tomatoInst.setColorAt(i * 4 + t, colorTmp);
+        for (let l = 0; l < 18; l++) {
+          leafInst.setColorAt(i * 18 + l, colorTmp);
+        }
+        for (let t = 0; t < 6; t++) {
+          tomatoInst.setColorAt(i * 6 + t, colorTmp);
         }
       });
 
@@ -952,9 +1096,10 @@ export function FarmPlot3DVisualizer({
         holeInst,
         stakeInst,
         stemInst,
-        foliageLowInst,
-        foliageMidInst,
-        foliageTopInst,
+        branchInst,
+        leafInst,
+        trussStemInst,
+        calyxInst,
         flowerInst,
         tomatoInst,
         ringInst,
@@ -968,9 +1113,10 @@ export function FarmPlot3DVisualizer({
         totalSlots,
         stakeInst,
         stemInst,
-        foliageLowInst,
-        foliageMidInst,
-        foliageTopInst,
+        branchInst,
+        leafInst,
+        trussStemInst,
+        calyxInst,
         flowerInst,
         tomatoInst,
         ringInst,

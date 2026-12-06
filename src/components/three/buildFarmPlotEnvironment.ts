@@ -5,6 +5,7 @@ export interface OuterFarmBackdrop {
   woodTex: THREE.CanvasTexture;
   soilTex: THREE.CanvasTexture;
   weedmatTex: THREE.CanvasTexture;
+  leafletTex: THREE.CanvasTexture;
   updateAtmosphere: (elapsed: number) => void;
   dispose: () => void;
 }
@@ -469,6 +470,7 @@ export function buildOuterFarmBackdrop(): OuterFarmBackdrop {
   const weedmatTex = createWeedmatTexture();
   const barkTex = createBarkTexture();
   const canopyTex = createCanopyFoliageTexture();
+  const leafletTex = createTomatoLeafletTexture();
   const textures: THREE.Texture[] = [
     meadowTex,
     woodTex,
@@ -476,6 +478,7 @@ export function buildOuterFarmBackdrop(): OuterFarmBackdrop {
     weedmatTex,
     barkTex,
     canopyTex,
+    leafletTex,
   ];
 
   // 1. Sky Dome
@@ -855,6 +858,7 @@ export function buildOuterFarmBackdrop(): OuterFarmBackdrop {
     woodTex,
     soilTex,
     weedmatTex,
+    leafletTex,
     updateAtmosphere: (elapsed: number) => {
       if (sky.material.uniforms.uTime) {
         sky.material.uniforms.uTime.value = elapsed;
@@ -1102,4 +1106,219 @@ export function buildPlantingTent(
     peg.rotation.z = sx * 0.28;
     plotGroup.add(peg);
   });
+}
+
+/**
+ * Generates an alpha-cutout serrated tomato leaflet texture with neutral-bright lamina
+ * shading so per-instance color multiplication preserves disease & chlorophyll hues cleanly.
+ */
+function createTomatoLeafletTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 160);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(8, 80);
+
+    const lobesTop: Array<[number, number, number, number]> = [
+      [36, 42, 58, 32],
+      [74, 22, 98, 20],
+      [118, 14, 144, 18],
+      [168, 20, 194, 34],
+      [218, 48, 248, 80],
+    ];
+    lobesTop.forEach(([cx, cy, ex, ey]) => {
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      if (ex < 240) ctx.lineTo(ex - 4, ey + 8);
+    });
+
+    const lobesBottom: Array<[number, number, number, number]> = [
+      [218, 112, 194, 126],
+      [168, 140, 144, 142],
+      [118, 146, 98, 140],
+      [74, 138, 58, 128],
+      [36, 118, 8, 80],
+    ];
+    lobesBottom.forEach(([cx, cy, ex, ey]) => {
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      if (ex > 20) ctx.lineTo(ex + 4, ey - 8);
+    });
+
+    ctx.closePath();
+    ctx.clip();
+
+    const grad = ctx.createLinearGradient(8, 20, 248, 140);
+    grad.addColorStop(0, '#c6e8ca');
+    grad.addColorStop(0.5, '#e8faea');
+    grad.addColorStop(1, '#c0e4c4');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 160);
+
+    // Subtle midrib & pinnate lateral leaf veins
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(8, 80);
+    ctx.lineTo(240, 80);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(130, 175, 136, 0.45)';
+    ctx.lineWidth = 1.6;
+    [42, 78, 116, 152, 188].forEach((vx, i) => {
+      const span = 46 - i * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(vx, 80);
+      ctx.quadraticCurveTo(vx + 16, 80 - span * 0.65, vx + 30, 80 - span);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(vx, 80);
+      ctx.quadraticCurveTo(vx + 16, 80 + span * 0.65, vx + 30, 80 + span);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Merges multiple non-indexed/indexed BufferGeometries (position + normal) into one geometry
+ * so complex composite botanical organs batch into a single InstancedMesh draw call.
+ */
+function mergeBufferGeometries(
+  parts: THREE.BufferGeometry[]
+): THREE.BufferGeometry {
+  const nonIndexed = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+  let totalVerts = 0;
+  for (const g of nonIndexed) {
+    totalVerts += g.attributes.position?.count ?? 0;
+  }
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  let offset = 0;
+
+  for (const g of nonIndexed) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const norm = g.attributes.normal as THREE.BufferAttribute;
+    positions.set(pos.array as Float32Array, offset * 3);
+    normals.set(norm.array as Float32Array, offset * 3);
+    offset += pos.count;
+    if (parts.indexOf(g) === -1) g.dispose();
+  }
+  parts.forEach((p) => p.dispose());
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return merged;
+}
+
+/**
+ * Local fruit anchor coordinates [lx, ly, lz, relativeScale] hanging beneath a drooping truss vine.
+ */
+export const TRUSS_FRUIT_LOCAL_OFFSETS: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.135, -0.095, 0.04, 1.08],
+  [0.205, -0.158, -0.036, 0.98],
+  [0.245, -0.238, 0.015, 0.88],
+];
+
+/**
+ * Creates a naturally arched & cupped tomato leaflet anchored at x = 0 extending toward +X.
+ */
+export function createCurvedTomatoLeafGeometry(
+  length = 0.29,
+  width = 0.175
+): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(length, width, 5, 3);
+  geo.translate(length / 2, 0, 0);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const t = x / length;
+    const archZ = Math.sin(t * Math.PI) * 0.032 - t * t * 0.048;
+    const cupZ = Math.abs(y / (width * 0.5)) * 0.014;
+    pos.setZ(i, archZ + cupZ);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Creates a gracefully drooping peduncle truss vine for clustered tomatoes.
+ */
+export function createTomatoTrussStemGeometry(): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.11, -0.015, 0),
+    new THREE.Vector3(0.2, -0.075, 0.01),
+    new THREE.Vector3(0.25, -0.178, -0.008),
+  ]);
+  return new THREE.TubeGeometry(curve, 10, 0.008, 6, false);
+}
+
+/**
+ * Creates an oblate tomato fruit geometry with a subtle stem-shoulder dimple.
+ */
+export function createTomatoFruitGeometry(): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(0.056, 14, 12);
+  geo.scale(1.08, 0.88, 1.08);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const rXZ = Math.hypot(pos.getX(i), pos.getZ(i));
+    if (y > 0.034 && rXZ < 0.032) {
+      pos.setY(i, y - (0.032 - rXZ) * 0.25);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Creates a 5-pointed star calyx crown + vertical pedicel stem attaching a hanging tomato to the truss.
+ */
+export function createTomatoCalyxGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let s = 0; s < 5; s++) {
+    const sepal = new THREE.ConeGeometry(0.008, 0.038, 4);
+    sepal.rotateZ(Math.PI / 2.25);
+    sepal.translate(0.015, 0.004, 0);
+    sepal.rotateY((s * Math.PI * 2) / 5);
+    parts.push(sepal);
+  }
+  const pedicel = new THREE.CylinderGeometry(0.0038, 0.005, 0.074, 5);
+  pedicel.translate(0, 0.037, 0);
+  parts.push(pedicel);
+  return mergeBufferGeometries(parts);
+}
+
+/**
+ * Creates a 5-petaled yellow star tomato blossom with central anther cone.
+ */
+export function createTomatoFlowerGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let p = 0; p < 5; p++) {
+    const petal = new THREE.ConeGeometry(0.009, 0.028, 4);
+    petal.rotateZ(-Math.PI / 2.15);
+    petal.translate(0.014, 0, 0);
+    petal.rotateY((p * Math.PI * 2) / 5);
+    parts.push(petal);
+  }
+  const anther = new THREE.ConeGeometry(0.0055, 0.016, 5);
+  anther.rotateX(Math.PI);
+  anther.translate(0, -0.005, 0);
+  parts.push(anther);
+  return mergeBufferGeometries(parts);
 }
