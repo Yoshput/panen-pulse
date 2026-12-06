@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -51,6 +52,10 @@ export function HistoryPage() {
   const [selectedRecord, setSelectedRecord] = useState<DiagnosisRecord | null>(
     null
   );
+  const [recordToDelete, setRecordToDelete] = useState<DiagnosisRecord | null>(
+    null
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchHistory = useCallback(async () => {
     if (!user || !isConfigured) return;
@@ -135,15 +140,22 @@ export function HistoryPage() {
     );
   };
 
-  const handleDelete = async (record: DiagnosisRecord) => {
+  const handleConfirmDelete = async () => {
+    if (!recordToDelete) return;
+    setIsDeleting(true);
     try {
-      await deleteDiagnosisRecord(record);
-      setRecords((prev) => prev.filter((item) => item.id !== record.id));
-      if (selectedRecord?.id === record.id) setSelectedRecord(null);
+      await deleteDiagnosisRecord(recordToDelete);
+      setRecords((prev) =>
+        prev.filter((item) => item.id !== recordToDelete.id)
+      );
+      if (selectedRecord?.id === recordToDelete.id) setSelectedRecord(null);
+      setRecordToDelete(null);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Gagal menghapus catatan diagnosis.'
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -346,7 +358,7 @@ export function HistoryPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(item)}
+                        onClick={() => setRecordToDelete(item)}
                         aria-label="Hapus riwayat"
                         className="inline-flex items-center gap-1 text-xs text-[#718078] hover:text-[#D65B58] cursor-pointer"
                       >
@@ -428,7 +440,7 @@ export function HistoryPage() {
                 variant="danger"
                 size="sm"
                 className="rounded-full"
-                onClick={() => handleDelete(selectedRecord)}
+                onClick={() => setRecordToDelete(selectedRecord)}
                 leftIcon={<Trash2 className="h-3.5 w-3.5" />}
               >
                 Hapus Catatan
@@ -437,6 +449,29 @@ export function HistoryPage() {
           </div>
         )}
       </ResponsiveModal>
+
+      <ConfirmDialog
+        open={Boolean(recordToDelete)}
+        onClose={() => setRecordToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        title="Yakin ingin menghapus riwayat?"
+        subtitle="Hapus Riwayat Diagnosis"
+        description={
+          recordToDelete ? (
+            <>
+              Catatan diagnosis{' '}
+              <strong className="text-[#18231D]">
+                {DISEASE_GUIDES[recordToDelete.predictedClass]?.indonesianName ??
+                  recordToDelete.predictedClass}
+              </strong>{' '}
+              ({formatIndonesianDate(recordToDelete.createdAt)}) akan dihapus
+              permanen.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Ya, Hapus Riwayat"
+        isLoading={isDeleting}
+      />
     </AppShell>
   );
 }

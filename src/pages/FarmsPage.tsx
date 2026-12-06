@@ -26,6 +26,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
@@ -81,6 +82,8 @@ export function FarmsPage() {
   const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [farmToDelete, setFarmToDelete] = useState<Farm | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchFarms = useCallback(async () => {
     if (!user || !isConfigured) return;
@@ -189,17 +192,22 @@ export function FarmsPage() {
     }
   };
 
-  const handleDelete = async (farm: Farm) => {
+  const handleConfirmDelete = async () => {
+    if (!farmToDelete) return;
+    setIsDeleting(true);
     try {
-      await deleteFarm(farm.id);
-      if (selectedFarmId === farm.id) {
+      await deleteFarm(farmToDelete.id);
+      if (selectedFarmId === farmToDelete.id) {
         handleCloseFarm3D();
       }
-      setFarms((prev) => prev.filter((item) => item.id !== farm.id));
+      setFarms((prev) => prev.filter((item) => item.id !== farmToDelete.id));
+      setFarmToDelete(null);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Gagal menghapus kebun.'
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -350,7 +358,7 @@ export function FarmsPage() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              void handleDelete(farm);
+                              setFarmToDelete(farm);
                             }}
                             aria-label={`Hapus ${farm.name}`}
                             className="flex h-8 w-8 items-center justify-center rounded-full text-[#718078] hover:bg-[#D65B58]/10 hover:text-[#D65B58] cursor-pointer"
@@ -476,6 +484,26 @@ export function FarmsPage() {
           </div>
         </form>
       </ResponsiveModal>
+
+      <ConfirmDialog
+        open={Boolean(farmToDelete)}
+        onClose={() => setFarmToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        title="Yakin ingin menghapus kebun?"
+        subtitle="Hapus Data Kebun"
+        description={
+          farmToDelete ? (
+            <>
+              Kebun{' '}
+              <strong className="text-[#18231D]">{farmToDelete.name}</strong> (
+              {farmToDelete.location}) akan dihapus permanen. Data yang sudah
+              dihapus tidak dapat dikembalikan.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Ya, Hapus Kebun"
+        isLoading={isDeleting}
+      />
     </AppShell>
   );
 }

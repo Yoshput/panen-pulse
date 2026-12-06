@@ -39,6 +39,7 @@ import {
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import {
   MAX_BEDS,
@@ -268,6 +269,8 @@ export function FarmPlot3DVisualizer({
   const [previewDays, setPreviewDays] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
+  const [clearAllConfirmOpen, setClearAllConfirmOpen] = useState(false);
+  const [slotIndexToClear, setSlotIndexToClear] = useState<number | null>(null);
 
   const gridMetrics = useMemo(
     () => getPlotGridMetrics(layout.bedCount, layout.rowsPerBed),
@@ -1911,7 +1914,7 @@ export function FarmPlot3DVisualizer({
                     </Link>
                     <button
                       type="button"
-                      onClick={() => clearSlot(safeSelectedIndex)}
+                      onClick={() => setSlotIndexToClear(safeSelectedIndex)}
                       className="inline-flex items-center gap-1 rounded-full border border-[#F3C5C4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -2063,7 +2066,7 @@ export function FarmPlot3DVisualizer({
                   {summary.planted > 0 && (
                     <button
                       type="button"
-                      onClick={clearEntirePlot}
+                      onClick={() => setClearAllConfirmOpen(true)}
                       className="inline-flex h-8.5 w-full items-center justify-center gap-1.5 rounded-full border border-[#F3C5C4] bg-white text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -2136,6 +2139,57 @@ export function FarmPlot3DVisualizer({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={slotIndexToClear !== null}
+        onClose={() => setSlotIndexToClear(null)}
+        onConfirm={() => {
+          if (slotIndexToClear !== null) {
+            clearSlot(slotIndexToClear);
+            setSlotIndexToClear(null);
+          }
+        }}
+        title="Yakin ingin mencabut tanaman ini?"
+        subtitle="Cabut Tanaman dari Petak"
+        description={
+          slotIndexToClear !== null ? (
+            <>
+              Tanaman pada petak{' '}
+              <strong className="text-[#18231D]">
+                {
+                  getPlantPlacement(
+                    slotIndexToClear,
+                    layout.bedCount,
+                    layout.rowsPerBed
+                  ).label
+                }
+              </strong>{' '}
+              akan dihapus dari denah kebun 3D.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Ya, Cabut Tanaman"
+      />
+
+      <ConfirmDialog
+        open={clearAllConfirmOpen}
+        onClose={() => setClearAllConfirmOpen(false)}
+        onConfirm={() => {
+          clearEntirePlot();
+          setClearAllConfirmOpen(false);
+        }}
+        title="Yakin ingin mengosongkan seluruh lahan?"
+        subtitle="Reset Seluruh Lahan"
+        description={
+          <>
+            Semua <strong className="text-[#18231D]">{summary.planted}</strong>{' '}
+            tanaman pada lahan{' '}
+            <strong className="text-[#18231D]">{farmName}</strong> akan dihapus
+            dari denah 3D.
+          </>
+        }
+        confirmLabel="Ya, Kosongkan Lahan"
+      />
     </Card>
   );
 }

@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { useAuth } from '@/hooks/useAuth';
@@ -58,6 +59,8 @@ export function WeatherPage() {
   const [savedLogs, setSavedLogs] = useState<WeatherRecord[]>([]);
   const [isSavingLog, setIsSavingLog] = useState(false);
   const [logMessage, setLogMessage] = useState<string | null>(null);
+  const [logToDelete, setLogToDelete] = useState<WeatherRecord | null>(null);
+  const [isDeletingLog, setIsDeletingLog] = useState(false);
 
   const loadWeatherLogs = useCallback(async () => {
     if (!user || !isConfigured) {
@@ -223,14 +226,21 @@ export function WeatherPage() {
     }
   };
 
-  const handleDeleteLog = async (id: string) => {
+  const handleConfirmDeleteLog = async () => {
+    if (!logToDelete) return;
+    setIsDeletingLog(true);
     try {
-      await deleteWeatherRecord(id);
-      setSavedLogs((prev) => prev.filter((item) => item.id !== id));
+      await deleteWeatherRecord(logToDelete.id);
+      setSavedLogs((prev) =>
+        prev.filter((item) => item.id !== logToDelete.id)
+      );
+      setLogToDelete(null);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Gagal menghapus catatan cuaca.'
       );
+    } finally {
+      setIsDeletingLog(false);
     }
   };
 
@@ -582,7 +592,7 @@ export function WeatherPage() {
                           <button
                             type="button"
                             aria-label="Hapus log cuaca"
-                            onClick={() => handleDeleteLog(log.id)}
+                            onClick={() => setLogToDelete(log)}
                             className="text-[#9AA49D] hover:text-[#D65B58] cursor-pointer shrink-0"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -611,6 +621,28 @@ export function WeatherPage() {
           </>
         )
       )}
+
+      <ConfirmDialog
+        open={Boolean(logToDelete)}
+        onClose={() => setLogToDelete(null)}
+        onConfirm={handleConfirmDeleteLog}
+        title="Yakin ingin menghapus log cuaca?"
+        subtitle="Hapus Snapshot Cuaca"
+        description={
+          logToDelete ? (
+            <>
+              Catatan cuaca untuk{' '}
+              <strong className="text-[#18231D]">
+                {logToDelete.farmName ?? logToDelete.locationName}
+              </strong>{' '}
+              ({formatIndonesianDate(logToDelete.observedAt)}) akan dihapus
+              permanen.
+            </>
+          ) : undefined
+        }
+        confirmLabel="Ya, Hapus Log"
+        isLoading={isDeletingLog}
+      />
     </AppShell>
   );
 }
