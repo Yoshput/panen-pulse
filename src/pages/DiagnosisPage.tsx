@@ -51,6 +51,7 @@ import {
 } from '@/services/farmPlotStorage';
 import {
   assessEnvironmentalDiseaseRisk,
+  fetchWeatherForCurrentDeviceLocation,
   fetchWeatherForLocationName,
 } from '@/services/weatherService';
 import type { Farm, InferenceResult, WeatherSnapshot } from '@/types/domain';
@@ -174,7 +175,11 @@ export function DiagnosisPage() {
   useEffect(() => {
     let active = true;
     const activeFarm = farms.find((f) => f.id === selectedFarmId);
-    fetchWeatherForLocationName(activeFarm?.location ?? '')
+    const request = activeFarm?.location
+      ? fetchWeatherForLocationName(activeFarm.location)
+      : fetchWeatherForCurrentDeviceLocation();
+
+    request
       .then((snap) => {
         if (active) setWeatherContext(snap);
       })
