@@ -41,7 +41,7 @@ export function HealthyRatioCard({
           </p>
         </div>
         <Link
-          to="/analytics"
+          to="/insights"
           aria-label="Lihat Analitik"
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8DF] bg-[#F7F9F6] text-[#5E6D64] transition-colors hover:bg-[#174C38] hover:text-white"
         >
