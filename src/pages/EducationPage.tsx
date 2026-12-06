@@ -1,15 +1,34 @@
-import { useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ScanLine, BookOpen } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { LazySection } from '@/components/ui/LazySection';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
-import { PhotoAngleLab } from '@/components/education/PhotoAngleLab';
-import { SporeMicroclimateLab } from '@/components/education/SporeMicroclimateLab';
-import { LeafSymptomVisualizer } from '@/components/education/LeafSymptomVisualizer';
-import { WateringPruningLab } from '@/components/education/WateringPruningLab';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
+
+const PhotoAngleLab = lazy(() =>
+  import('@/components/education/PhotoAngleLab').then((m) => ({
+    default: m.PhotoAngleLab,
+  }))
+);
+const SporeMicroclimateLab = lazy(() =>
+  import('@/components/education/SporeMicroclimateLab').then((m) => ({
+    default: m.SporeMicroclimateLab,
+  }))
+);
+const LeafSymptomVisualizer = lazy(() =>
+  import('@/components/education/LeafSymptomVisualizer').then((m) => ({
+    default: m.LeafSymptomVisualizer,
+  }))
+);
+const WateringPruningLab = lazy(() =>
+  import('@/components/education/WateringPruningLab').then((m) => ({
+    default: m.WateringPruningLab,
+  }))
+);
 
 export function EducationPage() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -82,12 +101,55 @@ export function EducationPage() {
           </div>
         </Card>
 
-        {/* Interactive Animated 2x2 Simulation Grid */}
+        {/* Interactive Animated 2x2 Simulation Grid (Progressive Load on Scroll) */}
         <div className="grid gap-4 lg:grid-cols-2">
-          <PhotoAngleLab />
-          <SporeMicroclimateLab />
-          <LeafSymptomVisualizer />
-          <WateringPruningLab />
+          <LazySection
+            minHeight="380px"
+            rootMargin="180px 0px"
+            fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+          >
+            <Suspense
+              fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+            >
+              <PhotoAngleLab />
+            </Suspense>
+          </LazySection>
+
+          <LazySection
+            minHeight="380px"
+            rootMargin="180px 0px"
+            fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+          >
+            <Suspense
+              fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+            >
+              <SporeMicroclimateLab />
+            </Suspense>
+          </LazySection>
+
+          <LazySection
+            minHeight="380px"
+            rootMargin="180px 0px"
+            fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+          >
+            <Suspense
+              fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+            >
+              <LeafSymptomVisualizer />
+            </Suspense>
+          </LazySection>
+
+          <LazySection
+            minHeight="380px"
+            rootMargin="180px 0px"
+            fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+          >
+            <Suspense
+              fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}
+            >
+              <WateringPruningLab />
+            </Suspense>
+          </LazySection>
         </div>
       </div>
     </AppShell>

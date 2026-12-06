@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/MetricIllustration';
 import { DiseaseLeafIllustration } from '@/components/ui/DiseaseLeafIllustration';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
-import { LandingEducationShowcase } from '@/components/education/LandingEducationShowcase';
+import { LazySection } from '@/components/ui/LazySection';
 import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { cn } from '@/lib/utils';
@@ -41,6 +41,12 @@ gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 const TomatoFarm3DScene = lazy(() =>
   import('@/components/three/TomatoFarm3DScene').then((mod) => ({
     default: mod.TomatoFarm3DScene,
+  }))
+);
+
+const LandingEducationShowcase = lazy(() =>
+  import('@/components/education/LandingEducationShowcase').then((mod) => ({
+    default: mod.LandingEducationShowcase,
   }))
 );
 
@@ -107,34 +113,27 @@ export function LandingPage() {
   }, []);
 
   // Quietly preload 3D JS chunk early and defer WebGL mount until Hero settles or user scrolls
+  const refreshScrollTrigger = useCallback(() => {
+    ScrollTrigger.refresh();
+  }, []);
+
+  // Load 3D hero farm progressively only once the user starts scrolling or opens #simulasi-3d
   useEffect(() => {
-    let idleId: number | null = null;
-    const win = window as Window & {
-      requestIdleCallback?: (
-        cb: () => void,
-        opts?: { timeout: number }
-      ) => number;
-      cancelIdleCallback?: (id: number) => void;
+    if (window.scrollY > 40 || window.location.hash === '#simulasi-3d') {
+      triggerMount3D();
+      return;
+    }
+
+    const onFirstScroll = () => {
+      if (window.scrollY > 40) {
+        triggerMount3D();
+        window.removeEventListener('scroll', onFirstScroll);
+      }
     };
 
-    const preloadTimer = window.setTimeout(() => {
-      void import('@/components/three/TomatoFarm3DScene');
-    }, 350);
-
-    const mountTimer = window.setTimeout(() => {
-      if (typeof win.requestIdleCallback === 'function') {
-        idleId = win.requestIdleCallback(triggerMount3D, { timeout: 1000 });
-      } else {
-        triggerMount3D();
-      }
-    }, 1250);
-
+    window.addEventListener('scroll', onFirstScroll, { passive: true });
     return () => {
-      window.clearTimeout(preloadTimer);
-      window.clearTimeout(mountTimer);
-      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
+      window.removeEventListener('scroll', onFirstScroll);
     };
   }, [triggerMount3D]);
 
@@ -158,7 +157,12 @@ export function LandingPage() {
       if (!target) return;
       const hash = target.getAttribute('href');
       if (!hash || hash === '#') return;
-      const dest = document.querySelector<HTMLElement>(hash);
+      if (hash === '#simulasi-3d') {
+        triggerMount3D();
+      }
+      const dest =
+        document.querySelector<HTMLElement>(hash) ??
+        (hash === '#cuaca' ? document.querySelector<HTMLElement>('#solusi') : null);
       if (!dest) return;
       e.preventDefault();
       gsap.to(window, {
@@ -925,11 +929,15 @@ export function LandingPage() {
         </div>
       </div>
 
-      {/* 3. Dual Operational Pillars */}
-      <section
+      {/* 3. Dual Operational Pillars (Lazy on Scroll) */}
+      <LazySection
         id="solusi"
-        className="scroll-mt-20 border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24"
+        className="scroll-mt-20"
+        minHeight="520px"
+        rootMargin="240px 0px"
+        onReveal={refreshScrollTrigger}
       >
+        <section className="border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <h2
@@ -1067,13 +1075,18 @@ export function LandingPage() {
             </div>
           </div>
         </div>
-      </section>
+        </section>
+      </LazySection>
 
-      {/* 4. Sticky Storytelling How It Works with GSAP Scrubbed Pulse Rail */}
-      <section
+      {/* 4. Sticky Storytelling How It Works with GSAP Scrubbed Pulse Rail (Lazy on Scroll) */}
+      <LazySection
         id="cara-kerja"
-        className="scroll-mt-20 border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24"
+        className="scroll-mt-20"
+        minHeight="440px"
+        rootMargin="220px 0px"
+        onReveal={refreshScrollTrigger}
       >
+        <section className="border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
@@ -1175,16 +1188,39 @@ export function LandingPage() {
             </div>
           </div>
         </div>
-      </section>
+        </section>
+      </LazySection>
 
-      {/* 4B. Lightweight Animated Interactive Education Section */}
-      <LandingEducationShowcase />
-
-      {/* 5. Supported Tomato Leaf Classes */}
-      <section
-        id="info-penyakit"
-        className="scroll-mt-20 border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24"
+      {/* 4B. Interactive 3D Education Section (Lazy Chunk + Load on Scroll) */}
+      <LazySection
+        id="edukasi"
+        className="scroll-mt-20"
+        minHeight="540px"
+        rootMargin="220px 0px"
+        onReveal={refreshScrollTrigger}
       >
+        <Suspense
+          fallback={
+            <div className="border-t border-[#E4E7E0] bg-white py-20">
+              <div className="mx-auto flex max-w-7xl justify-center px-4">
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#174C38]/30 border-t-[#174C38]" />
+              </div>
+            </div>
+          }
+        >
+          <LandingEducationShowcase />
+        </Suspense>
+      </LazySection>
+
+      {/* 5. Supported Tomato Leaf Classes (Lazy on Scroll) */}
+      <LazySection
+        id="info-penyakit"
+        className="scroll-mt-20"
+        minHeight="480px"
+        rootMargin="220px 0px"
+        onReveal={refreshScrollTrigger}
+      >
+        <section className="border-t border-[#E4E7E0] bg-[#F3F4F1] py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
@@ -1287,10 +1323,12 @@ export function LandingPage() {
             })}
           </div>
         </div>
-      </section>
+        </section>
+      </LazySection>
 
-      {/* 6. Pre-Footer CTA & Structured Footer */}
-      <div className="bg-[#0C1912] text-white">
+      {/* 6. Pre-Footer CTA & Structured Footer (Lazy on Scroll) */}
+      <LazySection minHeight="360px" rootMargin="200px 0px" onReveal={refreshScrollTrigger}>
+        <div className="bg-[#0C1912] text-white">
         {/* Pre-Footer CTA */}
         <section className="mx-auto max-w-7xl px-4 pt-16 pb-10 sm:px-6 sm:pt-20 lg:px-8">
           <div
@@ -1477,7 +1515,8 @@ export function LandingPage() {
             </div>
           </div>
         </footer>
-      </div>
+        </div>
+      </LazySection>
     </div>
   );
 }
