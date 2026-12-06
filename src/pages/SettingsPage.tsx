@@ -1,22 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Cpu, Eye, EyeOff, KeyRound, Save } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Save } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/services/supabase';
 import { getUserProfile, upsertUserProfile } from '@/services/profileService';
-import { getActiveModelVersion } from '@/services/referenceService';
-import { loadOnnxModel } from '@/services/ai/onnxService';
-import {
-  TOMATO_DISEASE_CLASSES,
-  type ModelMetadata,
-  type ModelVersionRecord,
-} from '@/types/domain';
-import { formatConfidencePercent } from '@/lib/utils';
 
 export function SettingsPage() {
   const { user, isConfigured, signOut } = useAuth();
@@ -32,24 +23,6 @@ export function SettingsPage() {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [activeModel, setActiveModel] = useState<ModelVersionRecord | null>(
-    null
-  );
-  const [localMetadata, setLocalMetadata] = useState<ModelMetadata | null>(
-    null
-  );
-
-  useEffect(() => {
-    loadOnnxModel()
-      .then(({ metadata }) => setLocalMetadata(metadata))
-      .catch(() => setLocalMetadata(null));
-
-    if (isConfigured) {
-      getActiveModelVersion()
-        .then((rec) => setActiveModel(rec))
-        .catch(() => setActiveModel(null));
-    }
-  }, [isConfigured]);
 
   useEffect(() => {
     if (!user || !isConfigured) return;
@@ -125,10 +98,10 @@ export function SettingsPage() {
 
   return (
     <AppShell
-      title="Pengaturan & Informasi Model"
-      subtitle="Kelola profil petani, privasi data RLS, dan transparansi arsitektur AI."
+      title="Pengaturan Akun"
+      subtitle="Kelola profil petani, lokasi kebun default, dan keamanan kata sandi Anda."
     >
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="max-w-2xl">
         <Card>
           <CardHeader
             title="Informasi Akun"
@@ -270,82 +243,6 @@ export function SettingsPage() {
                 </form>
               </>
             )}
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Spesifikasi & Transparansi Model AI"
-            description="Informasi arsitektur, ukuran input, dan pemetaan kelas resmi."
-          />
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <span className="text-[#718078]">Arsitektur</span>
-              <span className="font-semibold text-[#18231D] inline-flex items-center gap-1.5">
-                <Cpu className="h-3.5 w-3.5 text-[#174C38]" />
-                MobileNetV3Small (ONNX)
-              </span>
-            </div>
-            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <span className="text-[#718078]">Ukuran Input</span>
-              <span className="font-semibold text-[#18231D]">
-                224 × 224 RGB (ImageNet Norm)
-              </span>
-            </div>
-            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <span className="text-[#718078]">Runtime Browser</span>
-              <span className="font-semibold text-[#18231D]">
-                WebGPU dengan Fallback WASM
-              </span>
-            </div>
-            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <span className="text-[#718078]">Status Berkas Model</span>
-              <Badge tone={localMetadata ? 'healthy' : 'warning'}>
-                {localMetadata
-                  ? `Aktif (${localMetadata.modelVersion})`
-                  : 'AI Model Not Available'}
-              </Badge>
-            </div>
-            {(activeModel || localMetadata?.evaluationSummary) && (
-              <>
-                <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-                  <span className="text-[#718078]">Evaluasi Terukur (Test Split)</span>
-                  <span className="font-semibold text-[#18231D] tabular-nums">
-                    {activeModel?.testAccuracy != null
-                      ? `Acc ${formatConfidencePercent(activeModel.testAccuracy)}${activeModel.macroF1 != null ? ` · Macro-F1 ${formatConfidencePercent(activeModel.macroF1)}` : ''}`
-                      : localMetadata?.evaluationSummary?.testAccuracy != null
-                        ? `Acc ${formatConfidencePercent(localMetadata.evaluationSummary.testAccuracy)}${localMetadata.evaluationSummary.macroF1 != null ? ` · Macro-F1 ${formatConfidencePercent(localMetadata.evaluationSummary.macroF1)}` : ''}`
-                        : 'Belum ada laporan evaluasi'}
-                  </span>
-                </div>
-                {localMetadata?.evaluationSummary?.modelSizeMb != null && (
-                  <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-                    <span className="text-[#718078]">Ukuran Berkas ONNX</span>
-                    <span className="font-semibold text-[#18231D] tabular-nums">
-                      {localMetadata.evaluationSummary.modelSizeMb} MB
-                    </span>
-                  </div>
-                )}
-                {localMetadata?.trainedOn && (
-                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F7F4] px-4 py-3">
-                    <span className="text-[#718078] shrink-0">Sumber Dataset</span>
-                    <span className="font-semibold text-[#18231D] text-right truncate">
-                      {localMetadata.trainedOn}
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-            <div className="rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <p className="text-[#718078] mb-2">6 Kelas Target:</p>
-              <div className="flex flex-wrap gap-1.5">
-                {TOMATO_DISEASE_CLASSES.map((c) => (
-                  <Badge key={c} tone="neutral">
-                    {c}
-                  </Badge>
-                ))}
-              </div>
-            </div>
           </div>
         </Card>
       </div>
