@@ -78,6 +78,7 @@ export interface PlantSlotData {
   plantedAt: string; // YYYY-MM-DD
   variety: TomatoVarietyId;
   disease: TomatoDiseaseClass;
+  diseaseSource?: 'ai' | 'manual';
   note?: string;
   updatedAt: string;
 }
@@ -386,6 +387,10 @@ export function loadFarmPlotLayout(farmId: string): FarmPlotLayout {
               disease: isValidDiseaseClass(slot.disease)
                 ? slot.disease
                 : 'Healthy',
+              diseaseSource:
+                slot.diseaseSource === 'ai' || slot.diseaseSource === 'manual'
+                  ? slot.diseaseSource
+                  : undefined,
               note: typeof slot.note === 'string' ? slot.note : undefined,
               updatedAt:
                 typeof slot.updatedAt === 'string'
@@ -566,6 +571,7 @@ export function applyDiagnosisToFarmSlot(
     ? {
         ...existing,
         disease,
+        diseaseSource: 'ai',
         note: trimmedNote || existing.note,
         updatedAt: nowIso,
       }
@@ -573,6 +579,7 @@ export function applyDiagnosisToFarmSlot(
         plantedAt: getTodayIsoDate(),
         variety: 'servo',
         disease,
+        diseaseSource: 'ai',
         note: trimmedNote || undefined,
         updatedAt: nowIso,
       };
@@ -641,5 +648,39 @@ export function buildFarmSlotLink(
   return {
     to: `${base}&slot=${parsed.slotIndex}`,
     slotLabel: parsed.label,
+  };
+}
+
+export interface FarmSlotLinkInspection {
+  to: string;
+  slotIndex: number | null;
+  slotLabel: string | null;
+  currentSlot: PlantSlotData | null;
+}
+
+/**
+ * Inspects both the deep-link URL and the live 3D farm slot state for a saved diagnosis record,
+ * allowing History views to show whether the plant's live status has changed since the scan.
+ */
+export function inspectFarmSlotFromNotes(
+  farmId: string,
+  notes?: string | null
+): FarmSlotLinkInspection {
+  const parsed = parseFarmSlotFromNotes(farmId, notes);
+  const base = `/farms?farmId=${encodeURIComponent(farmId)}`;
+  if (!parsed) {
+    return {
+      to: base,
+      slotIndex: null,
+      slotLabel: null,
+      currentSlot: null,
+    };
+  }
+  const layout = loadFarmPlotLayout(farmId);
+  return {
+    to: `${base}&slot=${parsed.slotIndex}`,
+    slotIndex: parsed.slotIndex,
+    slotLabel: parsed.label,
+    currentSlot: layout.slots[parsed.slotIndex] ?? null,
   };
 }

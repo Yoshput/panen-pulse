@@ -2006,9 +2006,18 @@ export function FarmPlot3DVisualizer({
 
                         {/* Mark Disease / Healthy */}
                         <div>
-                          <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
-                            Tandai Kondisi Daun / Penyakit
-                          </p>
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-[#18231D]">
+                              Tandai Kondisi Daun / Penyakit
+                            </p>
+                            {selectedSlot.diseaseSource && (
+                              <span className="rounded-full bg-[#EFF3EE] px-2 py-0.5 text-[10px] font-medium text-[#5E6D64]">
+                                {selectedSlot.diseaseSource === 'ai'
+                                  ? 'Dari Scan AI'
+                                  : 'Diubah manual'}
+                              </span>
+                            )}
+                          </div>
                           <div className="grid grid-cols-2 gap-1.5">
                             {TOMATO_DISEASE_CLASSES.map((cls) => {
                               const vis = DISEASE_VISUALS[cls];
@@ -2022,6 +2031,7 @@ export function FarmPlot3DVisualizer({
                                   onClick={() =>
                                     updateSlotPatch(safeSelectedIndex, {
                                       disease: cls,
+                                      diseaseSource: 'manual',
                                     })
                                   }
                                   className={cn(
@@ -2437,9 +2447,18 @@ export function FarmPlot3DVisualizer({
 
                   {/* Disease Status Selector */}
                   <div>
-                    <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
-                      Kondisi Daun Tanaman Ini
-                    </p>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#18231D]">
+                        Kondisi Daun Tanaman Ini
+                      </p>
+                      {selectedSlot.diseaseSource && (
+                        <span className="rounded-full bg-[#EFF3EE] px-2 py-0.5 text-[10px] font-medium text-[#5E6D64]">
+                          {selectedSlot.diseaseSource === 'ai'
+                            ? 'Dari Scan AI'
+                            : 'Diubah manual'}
+                        </span>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {TOMATO_DISEASE_CLASSES.map((cls) => {
                         const vis = DISEASE_VISUALS[cls];
@@ -2453,6 +2472,7 @@ export function FarmPlot3DVisualizer({
                             onClick={() =>
                               updateSlotPatch(safeSelectedIndex, {
                                 disease: cls,
+                                diseaseSource: 'manual',
                               })
                             }
                             className={cn(

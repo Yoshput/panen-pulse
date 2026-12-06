@@ -25,7 +25,7 @@ import {
   listDiagnoses,
 } from '@/services/diagnosisService';
 import { listFarms } from '@/services/farmService';
-import { buildFarmSlotLink } from '@/services/farmPlotStorage';
+import { inspectFarmSlotFromNotes } from '@/services/farmPlotStorage';
 import {
   TOMATO_DISEASE_CLASSES,
   type DiagnosisRecord,
@@ -355,8 +355,13 @@ export function HistoryPage() {
                       ? 'healthy'
                       : 'danger';
                 const farmTarget = item.farmId
-                  ? buildFarmSlotLink(item.farmId, item.notes)
+                  ? inspectFarmSlotFromNotes(item.farmId, item.notes)
                   : null;
+                const liveDiffers = Boolean(
+                  farmTarget?.slotLabel &&
+                    (!farmTarget.currentSlot ||
+                      farmTarget.currentSlot.disease !== item.predictedClass)
+                );
                 return (
                   <Card
                     key={item.id}
@@ -408,6 +413,13 @@ export function HistoryPage() {
                         {farmTarget && (
                           <Link
                             to={farmTarget.to}
+                            title={
+                              liveDiffers
+                                ? farmTarget.currentSlot
+                                  ? `Status terkini di Kebun 3D: ${DISEASE_GUIDES[farmTarget.currentSlot.disease]?.indonesianName ?? farmTarget.currentSlot.disease}`
+                                  : `Petak ${farmTarget.slotLabel} saat ini kosong di Kebun 3D`
+                                : undefined
+                            }
                             className="inline-flex items-center gap-1 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-2 py-0.5 text-[11px] font-semibold text-[#174C38] hover:bg-[#174C38] hover:text-white transition-colors"
                           >
                             <Sprout className="h-3 w-3" />
@@ -416,6 +428,12 @@ export function HistoryPage() {
                                 ? `Petak ${farmTarget.slotLabel}`
                                 : 'Lihat Kebun'}
                             </span>
+                            {liveDiffers && (
+                              <span
+                                className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                                aria-label="Status terkini berbeda"
+                              />
+                            )}
                           </Link>
                         )}
                       </div>
@@ -498,10 +516,93 @@ export function HistoryPage() {
               </div>
             )}
 
+            {selectedRecord.farmId &&
+              (() => {
+                const inspection = inspectFarmSlotFromNotes(
+                  selectedRecord.farmId,
+                  selectedRecord.notes
+                );
+                if (!inspection.slotLabel) return null;
+
+                const scannedName =
+                  DISEASE_GUIDES[selectedRecord.predictedClass]?.indonesianName.split(
+                    ' ('
+                  )[0] ?? selectedRecord.predictedClass;
+                const liveSlot = inspection.currentSlot;
+                const liveName = liveSlot
+                  ? (DISEASE_GUIDES[liveSlot.disease]?.indonesianName.split(
+                      ' ('
+                    )[0] ?? liveSlot.disease)
+                  : null;
+                const isSame =
+                  liveSlot !== null &&
+                  liveSlot.disease === selectedRecord.predictedClass;
+                const sourceText =
+                  liveSlot?.diseaseSource === 'ai'
+                    ? 'dari Scan AI terbaru'
+                    : liveSlot?.diseaseSource === 'manual'
+                      ? 'diubah manual di Kebun 3D'
+                      : 'diperbarui di Kebun 3D';
+
+                return (
+                  <div
+                    className={
+                      isSame
+                        ? 'rounded-2xl border border-[#CBE4D2] bg-[#F4FBF6] p-3 text-xs space-y-1.5'
+                        : 'rounded-2xl border border-[#F2DDB6] bg-[#FFFBF2] p-3 text-xs space-y-1.5'
+                    }
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#18231D]">
+                        <Sprout className="h-3.5 w-3.5 text-[#174C38]" />
+                        Status Peta Kebun 3D · Petak {inspection.slotLabel}
+                      </span>
+                      <Badge tone={isSame ? 'healthy' : 'warning'}>
+                        {isSame
+                          ? 'Masih Sama'
+                          : liveSlot
+                            ? 'Sudah Diperbarui'
+                            : 'Petak Kosong'}
+                      </Badge>
+                    </div>
+
+                    {isSame ? (
+                      <p className="text-[#45544B] leading-relaxed">
+                        Kondisi tanaman di Kebun 3D saat ini masih tercatat{' '}
+                        <strong className="text-[#18231D]">{liveName}</strong>.
+                      </p>
+                    ) : liveSlot ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                          <span className="rounded-lg bg-white/90 px-2 py-0.5 font-medium text-[#5E6D64] border border-[#E6E8E3]">
+                            Saat dipindai: <strong className="text-[#18231D]">{scannedName}</strong>
+                          </span>
+                          <span className="text-[#9AA49D]">→</span>
+                          <span className="rounded-lg bg-white px-2 py-0.5 font-medium text-[#174C38] border border-[#CBE4D2]">
+                            Terkini di 3D: <strong>{liveName}</strong>
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#7A6338] leading-relaxed">
+                          Kondisi tanaman ini sudah {sourceText} pada{' '}
+                          {formatIndonesianDate(liveSlot.updatedAt)}. Riwayat
+                          ini tetap menyimpan rekaman asli saat foto diambil.
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-[#7A6338] leading-relaxed">
+                        Petak <strong>{inspection.slotLabel}</strong> di Kebun
+                        3D saat ini kosong (tanaman sudah dicabut atau lahan
+                        direset). Riwayat ini tetap tersimpan sebagai arsip.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               {selectedRecord.farmId ? (
                 (() => {
-                  const target = buildFarmSlotLink(
+                  const target = inspectFarmSlotFromNotes(
                     selectedRecord.farmId,
                     selectedRecord.notes
                   );
@@ -518,7 +619,7 @@ export function HistoryPage() {
                       rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
                     >
                       {target.slotLabel
-                        ? `Lihat Tanaman ${target.slotLabel} di Kebun`
+                        ? `Lihat Petak ${target.slotLabel} di Kebun`
                         : `Buka ${selectedRecord.farmName ?? 'Kebun'} 3D`}
                     </Button>
                   );
