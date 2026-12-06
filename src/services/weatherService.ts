@@ -61,6 +61,32 @@ interface BmkgResponse {
   }>;
 }
 
+function normalizeIsoTimestamp(
+  raw: string,
+  assumedOffset: string
+): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return new Date().toISOString();
+
+  // Already has explicit timezone suffix (Z or +HH:MM / -HH:MM)
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime())
+      ? new Date().toISOString()
+      : parsed.toISOString();
+  }
+
+  // Bare local datetime like "2026-12-06T23:00" or "2026-12-06 23:00:00"
+  const isoLike = trimmed.replace(' ', 'T');
+  const withSeconds = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(isoLike)
+    ? `${isoLike}:00`
+    : isoLike;
+  const parsed = new Date(`${withSeconds}${assumedOffset}`);
+  return Number.isNaN(parsed.getTime())
+    ? new Date().toISOString()
+    : parsed.toISOString();
+}
+
 function mapWmoCodeToIndonesian(code: number): string {
   if (code === 0) return 'Cerah';
   if (code <= 3) return 'Cerah Berawan';
@@ -111,9 +137,10 @@ export async function fetchOpenMeteoWeather(
     ) {
       const timeStr = data.hourly.time[i];
       if (!timeStr) continue;
-      if (new Date(timeStr).getTime() >= nowMs - 3600_000) {
+      const normalizedTime = normalizeIsoTimestamp(timeStr, '+07:00');
+      if (new Date(normalizedTime).getTime() >= nowMs - 3600_000) {
         hourlyForecast.push({
-          time: timeStr,
+          time: normalizedTime,
           temperatureC: data.hourly.temperature_2m[i] ?? 0,
           relativeHumidity: data.hourly.relative_humidity_2m[i] ?? 0,
           precipitationMm: data.hourly.precipitation[i] ?? 0,
@@ -133,7 +160,7 @@ export async function fetchOpenMeteoWeather(
       precipitationMm: data.current.precipitation,
       windSpeedKmh: data.current.wind_speed_10m,
       conditionLabel: mapWmoCodeToIndonesian(data.current.weather_code),
-      observedAt: data.current.time,
+      observedAt: normalizeIsoTimestamp(data.current.time, '+07:00'),
       source: 'Open-Meteo',
       dataType: 'current_observation',
     },
@@ -174,7 +201,11 @@ export async function fetchBmkgWeather(
     locationParts.length > 0 ? locationParts.join(', ') : `ADM4 ${cleanCode}`;
 
   const hourlyForecast: WeatherForecastPoint[] = entries.slice(0, 24).map((e) => ({
-    time: e.local_datetime ?? e.utc_datetime ?? new Date().toISOString(),
+    time: e.utc_datetime
+      ? normalizeIsoTimestamp(e.utc_datetime, 'Z')
+      : e.local_datetime
+        ? normalizeIsoTimestamp(e.local_datetime, '+07:00')
+        : new Date().toISOString(),
     temperatureC: e.t ?? 0,
     relativeHumidity: e.hu ?? 0,
     precipitationMm: e.tp ?? 0,
@@ -191,10 +222,11 @@ export async function fetchBmkgWeather(
       precipitationMm: firstEntry.tp ?? 0,
       windSpeedKmh: firstEntry.ws ?? 0,
       conditionLabel: firstEntry.weather_desc ?? 'Prakiraan BMKG',
-      observedAt:
-        firstEntry.local_datetime ??
-        firstEntry.utc_datetime ??
-        new Date().toISOString(),
+      observedAt: firstEntry.utc_datetime
+        ? normalizeIsoTimestamp(firstEntry.utc_datetime, 'Z')
+        : firstEntry.local_datetime
+          ? normalizeIsoTimestamp(firstEntry.local_datetime, '+07:00')
+          : new Date().toISOString(),
       source: 'BMKG Open Data',
       dataType: 'current_observation',
     },

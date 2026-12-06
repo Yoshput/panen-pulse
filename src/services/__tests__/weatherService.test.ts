@@ -60,6 +60,8 @@ describe('weatherService', () => {
     expect(snap.current.temperatureC).toBe(22.4);
     expect(snap.current.conditionLabel).toBe('Cerah Berawan');
     expect(snap.current.source).toBe('Open-Meteo');
+    // Asia/Jakarta 2026-12-03T10:00 (+07:00) must normalize to UTC 03:00Z so Postgres TIMESTAMPTZ never shifts +7h
+    expect(snap.current.observedAt).toBe('2026-12-03T03:00:00.000Z');
     expect(snap.hourlyForecast).toHaveLength(1);
   });
 

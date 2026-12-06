@@ -117,6 +117,11 @@ export async function saveWeatherRecord(
 ): Promise<void> {
   if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
 
+  const parsedObserved = new Date(snapshot.current.observedAt);
+  const safeObservedAt = Number.isNaN(parsedObserved.getTime())
+    ? new Date().toISOString()
+    : parsedObserved.toISOString();
+
   const { error } = await supabase.from('weather_records').insert({
     farm_id: farmId || null,
     location_name: snapshot.locationName,
@@ -129,7 +134,7 @@ export async function saveWeatherRecord(
     condition_label: snapshot.current.conditionLabel,
     source: snapshot.current.source,
     data_type: snapshot.current.dataType,
-    observed_at: snapshot.current.observedAt,
+    observed_at: safeObservedAt,
   });
 
   if (error) throw new Error(error.message);
