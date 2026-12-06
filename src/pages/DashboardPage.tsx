@@ -67,7 +67,8 @@ export function DashboardPage() {
   useEffect(() => {
     let active = true;
     const selectedFarm = farms.find((f) => f.id === selectedFarmId);
-    const targetLocation = selectedFarm?.location || profileLocation || '';
+    const targetLocation =
+      selectedFarm?.location || profileLocation || farms[0]?.location || '';
 
     setWeatherLoading(true);
     fetchWeatherForLocationName(targetLocation)
@@ -208,10 +209,14 @@ export function DashboardPage() {
                       <p className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D] tabular-nums">
                         {weather.current.temperatureC}°C
                       </p>
-                      <p className="mt-1 text-xs font-medium text-[#5E6D64]">
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#174C38]">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1D9A5C]" />
+                        <span className="truncate">{weather.locationName}</span>
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#5E6D64]">
                         {todayFormatted}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#808F86]">
+                      <p className="mt-0.5 text-[11px] text-[#808F86]">
                         {weather.current.source} ·{' '}
                         {formatIndonesianDate(weather.current.observedAt)}
                       </p>

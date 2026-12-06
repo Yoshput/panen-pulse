@@ -274,6 +274,31 @@ interface OpenMeteoGeocodeResponse {
   }>;
 }
 
+const ADMIN_STOP_WORDS = new Set([
+  'kec',
+  'kecamatan',
+  'kab',
+  'kabupaten',
+  'kota',
+  'desa',
+  'kel',
+  'kelurahan',
+  'jl',
+  'jalan',
+  'blok',
+  'petak',
+]);
+
+function prioritizeIndonesiaResults(
+  items: GeocodedLocation[]
+): GeocodedLocation[] {
+  return [...items].sort((a, b) => {
+    const aId = a.country?.toLowerCase() === 'indonesia' ? 0 : 1;
+    const bId = b.country?.toLowerCase() === 'indonesia' ? 0 : 1;
+    return aId - bId;
+  });
+}
+
 export async function geocodeLocation(
   query: string
 ): Promise<GeocodedLocation[]> {
@@ -283,7 +308,7 @@ export async function geocodeLocation(
   const cached = geocodeCache.get(cleaned.toLowerCase());
   if (cached) return [cached];
 
-  const runSearch = async (term: string) => {
+  const runSearch = async (term: string): Promise<GeocodedLocation[]> => {
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
     url.searchParams.set('name', term);
     url.searchParams.set('count', '5');
@@ -293,21 +318,43 @@ export async function geocodeLocation(
     const res = await fetch(url.toString());
     if (!res.ok) return [];
     const data = (await res.json()) as OpenMeteoGeocodeResponse;
-    return (data.results ?? []).map((r) => ({
-      name: r.name,
-      admin1: r.admin1,
-      country: r.country,
-      latitude: r.latitude,
-      longitude: r.longitude,
-      displayName: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
-    }));
+    return prioritizeIndonesiaResults(
+      (data.results ?? []).map((r) => ({
+        name: r.name,
+        admin1: r.admin1,
+        country: r.country,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        displayName: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
+      }))
+    );
   };
 
   let results = await runSearch(cleaned);
-  if (results.length === 0 && cleaned.includes(',')) {
-    const firstPart = cleaned.split(',')[0]?.trim();
-    if (firstPart && firstPart.length >= 2) {
-      results = await runSearch(firstPart);
+  if (results.length === 0) {
+    const candidates: string[] = [];
+    const seen = new Set<string>([cleaned.toLowerCase()]);
+
+    const addCandidate = (term: string) => {
+      const normalized = term.trim();
+      const key = normalized.toLowerCase();
+      if (normalized.length < 2 || seen.has(key)) return;
+      seen.add(key);
+      candidates.push(normalized);
+    };
+
+    cleaned.split(',').forEach((seg) => addCandidate(seg));
+    cleaned
+      .split(/[\s,/-]+/)
+      .filter((tok) => tok.length >= 3 && !ADMIN_STOP_WORDS.has(tok.toLowerCase()))
+      .forEach((tok) => addCandidate(tok));
+
+    for (const term of candidates) {
+      const candidateResults = await runSearch(term);
+      if (candidateResults.length > 0) {
+        results = candidateResults;
+        break;
+      }
     }
   }
 

@@ -85,4 +85,33 @@ describe('weatherService', () => {
     expect(hits).toHaveLength(1);
     expect(hits[0]?.displayName).toBe('Batu, Jawa Timur, Indonesia');
   });
+
+  it('resolves multi-word Indonesian farm locations without commas via city token fallback', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ results: [] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          results: [
+            {
+              name: 'Purwokerto',
+              admin1: 'Jawa Tengah',
+              country: 'Indonesia',
+              latitude: -7.4214,
+              longitude: 109.2344,
+            },
+          ],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const hits = await geocodeLocation('Purwokerto Karangklesem');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.displayName).toBe('Purwokerto, Jawa Tengah, Indonesia');
+  });
 });
