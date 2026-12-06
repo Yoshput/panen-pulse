@@ -488,6 +488,116 @@ const STAGE_RANK = {
   harvest: 4,
 } as const;
 
+const REAL_LIFE_AGE_PRESETS = [
+  { label: 'Bibit', days: 0 },
+  { label: 'Vegetatif', days: 18 },
+  { label: 'Berbunga', days: 28 },
+  { label: 'Berbuah', days: 40 },
+  { label: 'Siap Panen', days: 62 },
+] as const;
+
+function computeAgeDaysFromPlantedAt(
+  plantedAt: string,
+  todayIso: string
+): number {
+  const parseLocal = (iso: string) => {
+    const parts = iso.split('-').map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+      return null;
+    }
+    const d = new Date(parts[0]!, parts[1]! - 1, parts[2]!);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const pMs = parseLocal(plantedAt);
+  const tMs = parseLocal(todayIso);
+  if (pMs === null || tMs === null) return 0;
+  const diff = Math.round((tMs - pMs) / (1000 * 60 * 60 * 24));
+  return Math.max(0, Math.min(180, diff));
+}
+
+function RealLifeAgeControl({
+  ageDays,
+  onChangeAgeDays,
+  label = 'Sesuaikan Umur Asli di Kebun (HST)',
+}: {
+  ageDays: number;
+  onChangeAgeDays: (days: number) => void;
+  label?: string;
+}) {
+  const clampAge = (val: number) =>
+    Math.max(0, Math.min(180, Math.round(Number.isFinite(val) ? val : 0)));
+
+  return (
+    <div className="rounded-xl border border-[#DCE5DA] bg-[#F8FAF7] p-2.5 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-[#174C38]">{label}</span>
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Kurangi umur 1 hari"
+            disabled={ageDays <= 0}
+            onClick={() => onChangeAgeDays(clampAge(ageDays - 1))}
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
+          >
+            <Minus className="h-3 w-3" />
+          </button>
+          <input
+            type="number"
+            aria-label="Umur tanaman dalam hari (HST)"
+            min={0}
+            max={180}
+            value={ageDays}
+            onChange={(e) => onChangeAgeDays(clampAge(Number(e.target.value)))}
+            className="h-6 w-12 rounded-lg border border-[#DCE3D9] bg-white px-1 text-center text-xs font-semibold text-[#18231D] tabular-nums focus:border-[#174C38] focus:outline-none"
+          />
+          <button
+            type="button"
+            aria-label="Tambah umur 1 hari"
+            disabled={ageDays >= 180}
+            onClick={() => onChangeAgeDays(clampAge(ageDays + 1))}
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
+          >
+            <Plus className="h-3 w-3" />
+          </button>
+          <span className="text-[10px] font-medium text-[#5E6D64]">hr</span>
+        </div>
+      </div>
+
+      <input
+        type="range"
+        aria-label="Geser umur tanaman asli di kebun"
+        min={0}
+        max={80}
+        value={Math.min(80, ageDays)}
+        onChange={(e) => onChangeAgeDays(clampAge(Number(e.target.value)))}
+        className="w-full accent-[#174C38] cursor-pointer"
+      />
+
+      <div className="flex flex-wrap gap-1">
+        {REAL_LIFE_AGE_PRESETS.map((preset) => {
+          const active = ageDays === preset.days;
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => onChangeAgeDays(preset.days)}
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer',
+                active
+                  ? 'border-[#174C38] bg-[#174C38] text-white'
+                  : 'border-[#DCE3D9] bg-white text-[#5E6D64] hover:border-[#174C38]/50 hover:text-[#18231D]'
+              )}
+            >
+              {preset.label} ({preset.days}h)
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function FarmPlot3DVisualizer({
   farmName,
   layout,
@@ -693,6 +803,26 @@ export function FarmPlot3DVisualizer({
       }
     }
     if (!changed) return;
+    onChangeRef.current({
+      ...current,
+      slots: nextSlots,
+      updatedAt: nowIso,
+    });
+  }, []);
+
+  const applyAgeToAllPlantedSlots = useCallback((nextPlantedAt: string) => {
+    const current = layoutRef.current;
+    const entries = Object.entries(current.slots);
+    if (entries.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const nextSlots: Record<number, PlantSlotData> = {};
+    for (const [k, s] of entries) {
+      nextSlots[Number(k)] = {
+        ...s,
+        plantedAt: nextPlantedAt,
+        updatedAt: nowIso,
+      };
+    }
     onChangeRef.current({
       ...current,
       slots: nextSlots,
@@ -2004,6 +2134,20 @@ export function FarmPlot3DVisualizer({
                           </div>
                         </div>
 
+                        <RealLifeAgeControl
+                          ageDays={computeAgeDaysFromPlantedAt(
+                            selectedSlot.plantedAt,
+                            todayIso
+                          )}
+                          onChangeAgeDays={(days) => {
+                            const nextDate = offsetIsoDate(todayIso, -days);
+                            setPlantDate(nextDate);
+                            updateSlotPatch(safeSelectedIndex, {
+                              plantedAt: nextDate,
+                            });
+                          }}
+                        />
+
                         {/* Mark Disease / Healthy */}
                         <div>
                           <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -2315,6 +2459,14 @@ export function FarmPlot3DVisualizer({
                         className="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-medium text-[#18231D] focus:border-[#174C38] focus:outline-none"
                       />
                     </div>
+
+                    <RealLifeAgeControl
+                      ageDays={computeAgeDaysFromPlantedAt(plantDate, todayIso)}
+                      onChangeAgeDays={(days) =>
+                        setPlantDate(offsetIsoDate(todayIso, -days))
+                      }
+                      label="Sudah tanam duluan? Atur Umur Asli (HST)"
+                    />
                   </div>
 
                   <Button
@@ -2444,6 +2596,21 @@ export function FarmPlot3DVisualizer({
                       />
                     </div>
                   </div>
+
+                  {/* Real-Life Plant Age Adjustment (HST) */}
+                  <RealLifeAgeControl
+                    ageDays={computeAgeDaysFromPlantedAt(
+                      selectedSlot.plantedAt,
+                      todayIso
+                    )}
+                    onChangeAgeDays={(days) => {
+                      const nextDate = offsetIsoDate(todayIso, -days);
+                      setPlantDate(nextDate);
+                      updateSlotPatch(safeSelectedIndex, {
+                        plantedAt: nextDate,
+                      });
+                    }}
+                  />
 
                   {/* Disease Status Selector */}
                   <div>
@@ -2655,6 +2822,14 @@ export function FarmPlot3DVisualizer({
                   />
                 </div>
 
+                <RealLifeAgeControl
+                  ageDays={computeAgeDaysFromPlantedAt(plantDate, todayIso)}
+                  onChangeAgeDays={(days) =>
+                    setPlantDate(offsetIsoDate(todayIso, -days))
+                  }
+                  label="Umur Asli Tanaman di Kebun (HST)"
+                />
+
                 <div className="flex flex-col gap-2">
                   <Button
                     type="button"
@@ -2668,6 +2843,19 @@ export function FarmPlot3DVisualizer({
                       ? `Tanam Semua Petak Kosong (${summary.empty})`
                       : 'Semua Petak Sudah Terisi'}
                   </Button>
+
+                  {summary.planted > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full rounded-full bg-white"
+                      onClick={() => applyAgeToAllPlantedSlots(plantDate)}
+                      leftIcon={<Clock className="h-3.5 w-3.5 text-[#174C38]" />}
+                    >
+                      Sesuaikan Umur ({computeAgeDaysFromPlantedAt(plantDate, todayIso)} HST) ke Semua Pohon ({summary.planted})
+                    </Button>
+                  )}
 
                   {summary.planted > 0 && (
                     <button
