@@ -11,10 +11,70 @@ import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
 export type AuthMode = 'login' | 'register' | 'forgot';
 
+const REMEMBER_LOGIN_KEY = 'panenpulse_remembered_login_v1';
+
+interface PasswordCredentialLike extends Credential {
+  password?: string;
+}
+
+type PasswordCredentialConstructor = new (init: {
+  id: string;
+  password: string;
+  name?: string;
+}) => Credential;
+
+function readRememberedLogin(): { email: string; rememberMe: boolean } {
+  if (typeof window === 'undefined') {
+    return { email: '', rememberMe: false };
+  }
+  try {
+    const raw = window.localStorage.getItem(REMEMBER_LOGIN_KEY);
+    if (!raw) return { email: '', rememberMe: false };
+    const parsed = JSON.parse(raw) as { email?: unknown; rememberMe?: unknown };
+    return {
+      email: typeof parsed.email === 'string' ? parsed.email : '',
+      rememberMe: Boolean(parsed.rememberMe),
+    };
+  } catch {
+    return { email: '', rememberMe: false };
+  }
+}
+
+function writeRememberedLogin(email: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (email) {
+      window.localStorage.setItem(
+        REMEMBER_LOGIN_KEY,
+        JSON.stringify({ email, rememberMe: true })
+      );
+    } else {
+      window.localStorage.removeItem(REMEMBER_LOGIN_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+function getPasswordCredentialCtor(): PasswordCredentialConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as Window & {
+    PasswordCredential?: PasswordCredentialConstructor;
+  };
+  return typeof win.PasswordCredential === 'function'
+    ? win.PasswordCredential
+    : null;
+}
+
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
-  const [email, setEmail] = useState('');
+  const [rememberMe, setRememberMe] = useState(
+    () => readRememberedLogin().rememberMe
+  );
+  const [email, setEmail] = useState(() =>
+    mode === 'login' ? readRememberedLogin().email : ''
+  );
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -32,6 +92,49 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     setFieldErrors({});
     setErrorMsg(null);
     setSuccessMsg(null);
+
+    if (mode !== 'login') {
+      setPassword('');
+      return;
+    }
+
+    const remembered = readRememberedLogin();
+    setRememberMe(remembered.rememberMe);
+    if (remembered.email) {
+      setEmail(remembered.email);
+    }
+
+    if (
+      !remembered.rememberMe ||
+      typeof navigator === 'undefined' ||
+      !navigator.credentials?.get
+    ) {
+      return;
+    }
+
+    let active = true;
+    const reqOptions = {
+      password: true,
+      mediation: 'optional',
+    } as CredentialRequestOptions;
+
+    navigator.credentials
+      .get(reqOptions)
+      .then((cred) => {
+        if (!active || !cred) return;
+        const pwCred = cred as PasswordCredentialLike;
+        if (pwCred.id && pwCred.password) {
+          setEmail(pwCred.id);
+          setPassword(pwCred.password);
+        }
+      })
+      .catch(() => {
+        // Silent fallback if browser restricts Credential Management API
+      });
+
+    return () => {
+      active = false;
+    };
   }, [mode]);
 
   useEffect(() => {
@@ -113,10 +216,36 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     try {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: trimmedEmail,
           password,
         });
         if (error) throw error;
+
+        if (rememberMe) {
+          writeRememberedLogin(trimmedEmail);
+          try {
+            const Ctor = getPasswordCredentialCtor();
+            if (Ctor && navigator.credentials?.store) {
+              await navigator.credentials.store(
+                new Ctor({
+                  id: trimmedEmail,
+                  password,
+                  name: trimmedEmail,
+                })
+              );
+            }
+          } catch {
+            // Silent fallback when browser credential storage is disabled
+          }
+        } else {
+          writeRememberedLogin(null);
+          try {
+            await navigator.credentials?.preventSilentAccess?.();
+          } catch {
+            // Ignore unsupported browser error
+          }
+        }
+
         navigate('/dashboard');
       } else if (mode === 'register') {
         const { error } = await supabase.auth.signUp({
@@ -217,9 +346,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
             <Input
               label="Email"
+              name="email"
               type="email"
               required
-              autoComplete="email"
+              autoComplete={mode === 'login' ? 'username' : 'email'}
               placeholder="nama@contoh.com"
               value={email}
               error={fieldErrors.email}
@@ -235,6 +365,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               <div>
                 <Input
                   label="Kata Sandi"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={mode === 'register' ? 8 : 6}
@@ -280,7 +411,27 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                 />
 
                 {mode === 'login' && (
-                  <div className="mt-2 flex justify-end">
+                  <div className="mt-2.5 flex items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs text-[#5E6D64] select-none cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setRememberMe(next);
+                          if (!next) {
+                            writeRememberedLogin(null);
+                            try {
+                              void navigator.credentials?.preventSilentAccess?.();
+                            } catch {
+                              // Ignore unsupported browser error
+                            }
+                          }
+                        }}
+                        className="h-4 w-4 rounded border-[#CBD4C8] accent-[#174C38] cursor-pointer"
+                      />
+                      <span>Ingat saya</span>
+                    </label>
                     <Link
                       to="/forgot-password"
                       className="text-xs font-medium text-[#174C38] hover:underline"
