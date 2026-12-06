@@ -234,7 +234,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           <div
             className={cn(
-              'flex h-[68px] items-center border-b border-[#E6E8E3]/70 px-4',
+              'flex h-[58px] items-center border-b border-[#E6E8E3]/70 px-4',
               expanded ? 'justify-start' : 'justify-center'
             )}
           >
@@ -243,19 +243,19 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           <nav
             aria-label="Navigasi Utama"
-            className="flex-1 flex flex-col gap-2.5 px-3 py-3 overflow-y-auto"
+            className="flex-1 flex flex-col gap-3 px-2.5 py-2.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {NAV_SECTIONS.map((section, sectionIdx) => (
-              <div key={section.title} className="flex flex-col gap-1">
+              <div key={section.title} className="flex flex-col gap-0.5">
                 {expanded ? (
-                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A968E] select-none">
+                  <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#96A19A] select-none">
                     {section.title}
                   </p>
                 ) : (
                   sectionIdx > 0 && (
                     <div
                       aria-hidden="true"
-                      className="mx-auto my-0.5 h-px w-7 bg-[#E2E6DF]"
+                      className="mx-auto my-0.5 h-px w-6 bg-[#E2E6DF]"
                     />
                   )
                 )}
@@ -272,10 +272,10 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                       aria-label={item.label}
                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'group relative flex items-center rounded-[14px] transition-colors duration-200',
+                        'group relative flex items-center rounded-[12px] transition-colors duration-200',
                         expanded
-                          ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                          : 'h-11 w-11 mx-auto justify-center',
+                          ? 'gap-2.5 px-2.5 py-1.5 text-[13px] font-medium'
+                          : 'h-10 w-10 mx-auto justify-center',
                         isActive
                           ? 'text-white'
                           : 'text-[#7C867F] hover:bg-[#EAECE7]/80 hover:text-[#3C4640]'
@@ -285,7 +285,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                         <motion.span
                           layoutId="desktop-sidebar-active-pill"
                           transition={SPRING_SLIDE}
-                          className="absolute inset-0 rounded-[14px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
+                          className="absolute inset-0 rounded-[12px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
                         />
                       )}
                       <motion.span
@@ -293,13 +293,13 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                         whileTap={{ scale: 0.92 }}
                         transition={SPRING_SLIDE}
                         className={cn(
-                          'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                          'relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
                           isActive ? item.activeBadge : 'bg-transparent'
                         )}
                       >
                         <Icon
                           className={cn(
-                            'h-[17px] w-[17px] transition-colors duration-200',
+                            'h-4 w-4 transition-colors duration-200',
                             isActive
                               ? item.activeText
                               : 'text-[#7C867F] group-hover:text-[#3C4640]'
@@ -319,12 +319,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
           </nav>
 
           {/* Bottom Sidebar Controls — Pure Grey at Rest, Colored + Animated When Clicked/Active */}
-          <div className="border-t border-[#E6E8E3] px-3 py-3 space-y-1.5">
-            {expanded && (
-              <p className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A968E] select-none">
-                Akun &amp; Sistem
-              </p>
-            )}
+          <div className="border-t border-[#E6E8E3] px-2.5 py-2.5 space-y-1">
             <Link
               to="/settings"
               data-tour="nav-settings"
@@ -332,10 +327,10 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               aria-label="Pengaturan"
               aria-current={isSettingsActive ? 'page' : undefined}
               className={cn(
-                'group relative flex items-center rounded-[14px] transition-colors duration-200',
+                'group relative flex items-center rounded-[12px] transition-colors duration-200',
                 expanded
-                  ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                  : 'h-11 w-11 mx-auto justify-center',
+                  ? 'gap-2.5 px-2.5 py-1.5 text-[13px] font-medium'
+                  : 'h-10 w-10 mx-auto justify-center',
                 isSettingsActive
                   ? 'text-white'
                   : 'text-[#7C867F] hover:bg-[#EAECE7]/80 hover:text-[#3C4640]'
@@ -345,7 +340,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 <motion.span
                   layoutId="desktop-sidebar-active-pill"
                   transition={SPRING_SLIDE}
-                  className="absolute inset-0 rounded-[14px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
+                  className="absolute inset-0 rounded-[12px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
                 />
               )}
               <motion.span
@@ -356,7 +351,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 whileTap={{ scale: 0.92 }}
                 transition={SPRING_SLIDE}
                 className={cn(
-                  'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                  'relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
                   isSettingsActive
                     ? 'bg-[#14B8A6]/25 text-[#5EEAD4]'
                     : 'bg-transparent'
@@ -364,7 +359,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               >
                 <Settings
                   className={cn(
-                    'h-[17px] w-[17px] transition-colors duration-200',
+                    'h-4 w-4 transition-colors duration-200',
                     isSettingsActive
                       ? 'text-[#5EEAD4]'
                       : 'text-[#7C867F] group-hover:text-[#3C4640]'
@@ -384,17 +379,17 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 title={`Keluar (${user.email ?? 'Akun'})`}
                 aria-label="Keluar dari akun"
                 className={cn(
-                  'group flex items-center rounded-[14px] transition-colors duration-200 cursor-pointer',
+                  'group flex items-center rounded-[12px] transition-colors duration-200 cursor-pointer',
                   expanded
-                    ? 'w-full gap-3 px-3 py-2 text-[13px] font-medium'
-                    : 'h-11 w-11 mx-auto justify-center',
+                    ? 'w-full gap-2.5 px-2.5 py-1.5 text-[13px] font-medium'
+                    : 'h-10 w-10 mx-auto justify-center',
                   pressedBottomBtn === 'auth'
                     ? 'bg-[#FDECEC] text-[#DC2626]'
                     : 'text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#3C4640]'
                 )}
               >
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
-                  <LogOut className="h-[17px] w-[17px]" />
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg">
+                  <LogOut className="h-4 w-4" />
                 </span>
                 {expanded && <span className="truncate">Keluar</span>}
               </motion.button>
@@ -405,10 +400,10 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 title="Masuk ke Akun"
                 aria-label="Masuk ke Akun"
                 className={cn(
-                  'group flex items-center rounded-[14px] transition-all duration-200 active:scale-95',
+                  'group flex items-center rounded-[12px] transition-all duration-200 active:scale-95',
                   expanded
-                    ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                    : 'h-11 w-11 mx-auto justify-center',
+                    ? 'gap-2.5 px-2.5 py-1.5 text-[13px] font-medium'
+                    : 'h-10 w-10 mx-auto justify-center',
                   isLoginActive
                     ? 'bg-[#174C38] text-[#B8E986] shadow-[0_4px_12px_rgba(23,76,56,0.22)]'
                     : 'text-[#7C867F] hover:bg-[#EAECE7] hover:text-[#3C4640]'
@@ -417,11 +412,11 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 <motion.span
                   whileTap={{ scale: 0.9 }}
                   className={cn(
-                    'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                    'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
                     isLoginActive ? 'bg-[#1D9A5C]/25 text-[#B8E986]' : ''
                   )}
                 >
-                  <User className="h-[17px] w-[17px]" />
+                  <User className="h-4 w-4" />
                 </motion.span>
                 {expanded && <span>Masuk</span>}
               </Link>
