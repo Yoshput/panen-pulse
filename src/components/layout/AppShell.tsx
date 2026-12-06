@@ -158,6 +158,11 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
   const isLoginActive =
     isRouteMatch(pathname, '/login') || pressedBottomBtn === 'auth';
   const isDiagnosisActive = isRouteMatch(pathname, '/diagnosis');
+  const isMoreActive =
+    mobileMenuOpen ||
+    ['/farms', '/insights', '/diseases', '/education', '/settings'].some((r) =>
+      isRouteMatch(pathname, r)
+    );
 
   return (
     <LayoutGroup id="panenpulse-shell-nav">
@@ -406,7 +411,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               icon: LayoutGrid,
               activeBg: 'bg-[#E6F7EE] border border-[#1D9A5C]/25',
               activeText: 'text-[#174C38]',
-              restIcon: 'text-[#1D9A5C]',
+              activeIcon: 'text-[#1D9A5C]',
             },
             {
               to: '/weather',
@@ -414,7 +419,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               icon: CloudSun,
               activeBg: 'bg-[#EBF4FD] border border-[#2563EB]/25',
               activeText: 'text-[#1D4ED8]',
-              restIcon: 'text-[#2563EB]',
+              activeIcon: 'text-[#2563EB]',
             },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -425,7 +430,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 to={tab.to}
                 className={cn(
                   'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200',
-                  active ? tab.activeText : 'text-[#4B5951]'
+                  active ? tab.activeText : 'text-[#7C867F]'
                 )}
               >
                 {active && (
@@ -439,7 +444,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                   strokeWidth={2.1}
                   className={cn(
                     'relative z-10 h-5 w-5 transition-transform duration-200',
-                    active ? 'scale-105' : tab.restIcon
+                    active ? `scale-105 ${tab.activeIcon}` : 'text-[#7C867F]'
                   )}
                 />
                 <span className="relative z-10 truncate max-w-full">{tab.label}</span>
@@ -464,7 +469,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200',
               isRouteMatch(pathname, '/history') && !mobileMenuOpen
                 ? 'text-[#4338CA]'
-                : 'text-[#4B5951]'
+                : 'text-[#7C867F]'
             )}
           >
             {isRouteMatch(pathname, '/history') && !mobileMenuOpen && (
@@ -480,7 +485,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
                 'relative z-10 h-5 w-5 transition-transform duration-200',
                 isRouteMatch(pathname, '/history') && !mobileMenuOpen
                   ? 'scale-105 text-[#4338CA]'
-                  : 'text-[#4F46E5]'
+                  : 'text-[#7C867F]'
               )}
             />
             <span className="relative z-10 truncate max-w-full">Riwayat</span>
@@ -491,10 +496,10 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             onClick={() => setMobileMenuOpen(true)}
             className={cn(
               'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200 cursor-pointer',
-              mobileMenuOpen ? 'text-[#B45309]' : 'text-[#4B5951]'
+              isMoreActive ? 'text-[#B45309]' : 'text-[#7C867F]'
             )}
           >
-            {mobileMenuOpen && (
+            {isMoreActive && (
               <motion.span
                 layoutId="mobile-dock-active-pill"
                 transition={SPRING_SLIDE}
@@ -505,7 +510,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               strokeWidth={2.1}
               className={cn(
                 'relative z-10 h-5 w-5 transition-transform duration-200',
-                mobileMenuOpen ? 'scale-105 text-[#B45309]' : 'text-[#D97706]'
+                isMoreActive ? 'scale-105 text-[#B45309]' : 'text-[#7C867F]'
               )}
             />
             <span className="relative z-10 truncate max-w-full">Lainnya</span>
