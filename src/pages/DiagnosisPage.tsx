@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Upload,
@@ -10,6 +18,8 @@ import {
   RefreshCw,
   Save,
   ArrowUpRight,
+  Box,
+  LayoutGrid,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { AppShell } from '@/components/layout/AppShell';
@@ -17,6 +27,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
@@ -45,6 +56,12 @@ import {
 import type { Farm, InferenceResult, WeatherSnapshot } from '@/types/domain';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { formatConfidencePercent, formatIndonesianDate } from '@/lib/utils';
+
+const FarmSlotPicker3D = lazy(() =>
+  import('@/components/three/FarmSlotPicker3D').then((mod) => ({
+    default: mod.FarmSlotPicker3D,
+  }))
+);
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -97,6 +114,7 @@ export function DiagnosisPage() {
   const [farmPlotLayout, setFarmPlotLayout] = useState<FarmPlotLayout | null>(
     null
   );
+  const [slotPickerMode, setSlotPickerMode] = useState<'3d' | 'list'>('3d');
   const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -813,92 +831,135 @@ export function DiagnosisPage() {
                       />
                     </div>
                     {selectedFarmId && farmPlotLayout && (
-                      <div className="rounded-xl border border-[#DCE3D9] bg-white p-3 space-y-2">
+                      <div className="rounded-xl border border-[#DCE3D9] bg-white p-3 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold text-[#18231D]">
-                            Pilih Posisi Tanaman di Tata Letak Kebun (Opsional)
+                            Pilih Posisi Tanaman di Kebun 3D (Opsional)
                           </span>
-                          {selectedSlotIndex !== null && (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedSlotIndex(null)}
-                              className="text-[11px] font-medium text-[#718078] hover:text-[#18231D] underline cursor-pointer"
-                            >
-                              Lepas pilihan
-                            </button>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {selectedSlotIndex !== null && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedSlotIndex(null)}
+                                className="text-[11px] font-medium text-[#718078] hover:text-[#18231D] underline cursor-pointer"
+                              >
+                                Lepas pilihan
+                              </button>
+                            )}
+                            <div className="inline-flex rounded-full border border-[#DCE3D9] bg-[#F5F7F3] p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setSlotPickerMode('3d')}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                  slotPickerMode === '3d'
+                                    ? 'bg-[#174C38] text-white'
+                                    : 'text-[#5E6D64] hover:text-[#18231D]'
+                                }`}
+                              >
+                                <Box className="h-3 w-3" />
+                                3D
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSlotPickerMode('list')}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                  slotPickerMode === 'list'
+                                    ? 'bg-[#174C38] text-white'
+                                    : 'text-[#5E6D64] hover:text-[#18231D]'
+                                }`}
+                              >
+                                <LayoutGrid className="h-3 w-3" />
+                                Daftar
+                              </button>
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="flex max-h-44 gap-2.5 overflow-auto pb-1">
-                          {Array.from(
-                            { length: farmPlotLayout.bedCount },
-                            (_, bedIdx) => {
-                              const { slotsPerBed } = getPlotGridMetrics(
-                                farmPlotLayout.bedCount,
-                                farmPlotLayout.rowsPerBed
-                              );
-                              return (
-                                <div
-                                  key={bedIdx}
-                                  className="shrink-0 rounded-lg border border-[#E6E8E3] bg-[#F7F9F6] p-2"
-                                >
-                                  <p className="mb-1.5 text-[10px] font-semibold text-[#5E6D64]">
-                                    Bedengan {bedIdx + 1}
-                                  </p>
-                                  <div className="grid grid-cols-2 gap-1">
-                                    {Array.from(
-                                      { length: slotsPerBed },
-                                      (__, slotInBed) => {
-                                        const idx =
-                                          bedIdx * slotsPerBed + slotInBed;
-                                        const slotData =
-                                          farmPlotLayout.slots[idx];
-                                        const p = getPlantPlacement(
-                                          idx,
-                                          farmPlotLayout.bedCount,
-                                          farmPlotLayout.rowsPerBed
-                                        );
-                                        const isSelected =
-                                          selectedSlotIndex === idx;
-                                        const dotClass = !slotData
-                                          ? 'bg-[#A38F78]'
-                                          : slotData.disease === 'Healthy'
-                                            ? 'bg-[#269B68]'
-                                            : 'bg-[#D65B58]';
-
-                                        return (
-                                          <button
-                                            key={idx}
-                                            type="button"
-                                            onClick={() =>
-                                              setSelectedSlotIndex((prev) =>
-                                                prev === idx ? null : idx
-                                              )
-                                            }
-                                            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
-                                              isSelected
-                                                ? 'border-[#174C38] bg-[#174C38] text-white'
-                                                : 'border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC]'
-                                            }`}
-                                          >
-                                            <span
-                                              className={`h-1.5 w-1.5 rounded-full ${
-                                                isSelected
-                                                  ? 'bg-[#B8E986]'
-                                                  : dotClass
-                                              }`}
-                                            />
-                                            {p.label}
-                                          </button>
-                                        );
-                                      }
-                                    )}
-                                  </div>
-                                </div>
-                              );
+                        {slotPickerMode === '3d' ? (
+                          <Suspense
+                            fallback={
+                              <Skeleton className="h-[240px] sm:h-[270px] w-full rounded-xl" />
                             }
-                          )}
-                        </div>
+                          >
+                            <FarmSlotPicker3D
+                              layout={farmPlotLayout}
+                              selectedSlotIndex={selectedSlotIndex}
+                              onSelectSlot={setSelectedSlotIndex}
+                              previewDisease={result?.predictedClass}
+                            />
+                          </Suspense>
+                        ) : (
+                          <div className="flex max-h-44 gap-2.5 overflow-auto pb-1">
+                            {Array.from(
+                              { length: farmPlotLayout.bedCount },
+                              (_, bedIdx) => {
+                                const { slotsPerBed } = getPlotGridMetrics(
+                                  farmPlotLayout.bedCount,
+                                  farmPlotLayout.rowsPerBed
+                                );
+                                return (
+                                  <div
+                                    key={bedIdx}
+                                    className="shrink-0 rounded-lg border border-[#E6E8E3] bg-[#F7F9F6] p-2"
+                                  >
+                                    <p className="mb-1.5 text-[10px] font-semibold text-[#5E6D64]">
+                                      Bedengan {bedIdx + 1}
+                                    </p>
+                                    <div className="grid grid-cols-2 gap-1">
+                                      {Array.from(
+                                        { length: slotsPerBed },
+                                        (__, slotInBed) => {
+                                          const idx =
+                                            bedIdx * slotsPerBed + slotInBed;
+                                          const slotData =
+                                            farmPlotLayout.slots[idx];
+                                          const p = getPlantPlacement(
+                                            idx,
+                                            farmPlotLayout.bedCount,
+                                            farmPlotLayout.rowsPerBed
+                                          );
+                                          const isSelected =
+                                            selectedSlotIndex === idx;
+                                          const dotClass = !slotData
+                                            ? 'bg-[#A38F78]'
+                                            : slotData.disease === 'Healthy'
+                                              ? 'bg-[#269B68]'
+                                              : 'bg-[#D65B58]';
+
+                                          return (
+                                            <button
+                                              key={idx}
+                                              type="button"
+                                              onClick={() =>
+                                                setSelectedSlotIndex((prev) =>
+                                                  prev === idx ? null : idx
+                                                )
+                                              }
+                                              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                                                isSelected
+                                                  ? 'border-[#174C38] bg-[#174C38] text-white'
+                                                  : 'border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC]'
+                                              }`}
+                                            >
+                                              <span
+                                                className={`h-1.5 w-1.5 rounded-full ${
+                                                  isSelected
+                                                    ? 'bg-[#B8E986]'
+                                                    : dotClass
+                                                }`}
+                                              />
+                                              {p.label}
+                                            </button>
+                                          );
+                                        }
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              }
+                            )}
+                          </div>
+                        )}
 
                         {selectedSlotIndex !== null ? (
                           <p className="text-[11px] font-medium text-[#174C38]">
@@ -917,8 +978,9 @@ export function DiagnosisPage() {
                           </p>
                         ) : (
                           <p className="text-[11px] text-[#718078]">
-                            Ketuk salah satu petak (mis. B1-1) untuk langsung
-                            menandai posisi tanaman di peta 3D kebun Anda.
+                            Klik langsung tanaman atau petak pada kebun 3D di atas
+                            (atau beralih ke mode Daftar) untuk menandai posisi
+                            tanaman Anda.
                           </p>
                         )}
                       </div>
