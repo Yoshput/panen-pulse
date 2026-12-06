@@ -1,5 +1,19 @@
 import type { TomatoDiseaseClass } from '@/types/domain';
 
+export interface TreatmentOption {
+  activeIngredient: string;
+  category:
+    | 'Fungisida Kontak'
+    | 'Fungisida Sistemik'
+    | 'Fungisida Kombinasi'
+    | 'Bakterisida'
+    | 'Hayati / Organik';
+  fracCode?: string;
+  exampleProducts: string;
+  usageRole: string;
+  source: string;
+}
+
 export interface DiseaseGuide {
   id: TomatoDiseaseClass;
   slug: string;
@@ -11,6 +25,8 @@ export interface DiseaseGuide {
   riskFactors: string[];
   prevention: string[];
   management: string[];
+  recommendedTreatments: TreatmentOption[];
+  treatmentCaution?: string;
   references: { title: string; source: string }[];
 }
 
@@ -40,6 +56,7 @@ export const DISEASE_GUIDES: Record<TomatoDiseaseClass, DiseaseGuide> = {
       'Tidak diperlukan tindakan pengendalian penyakit.',
       'Lanjutkan pemupukan berimbang dan sanitasi gulma di sekitar bedengan.',
     ],
+    recommendedTreatments: [],
     references: [
       {
         title: 'Panduan Budidaya Tomat Sehat',
@@ -73,8 +90,49 @@ export const DISEASE_GUIDES: Record<TomatoDiseaseClass, DiseaseGuide> = {
     management: [
       'Petik dan musnahkan daun yang terinfeksi berat di luar area kebun.',
       'Hindari penyiraman dari atas tajuk (overhead irrigation).',
-      'Konsultasikan penggunaan fungisida kontak/sistemik berlabel resmi dengan penyuluh pertanian.',
+      'Lakukan penyemprotan fungisida berbahan aktif sesuai rekomendasi di bawah secara bergilir (rotasi) untuk mencegah resistensi.',
     ],
+    recommendedTreatments: [
+      {
+        activeIngredient: 'Klorotalonil (Chlorothalonil)',
+        category: 'Fungisida Kontak',
+        fracCode: 'FRAC M5',
+        exampleProducts: 'Dakonil, Bravo',
+        usageRole:
+          'Membentuk lapisan pelindung di permukaan daun untuk mencegah spora Alternaria berkecambah; cocok sebagai semprotan dasar pencegahan.',
+        source: 'UC IPM & Cornell Extension',
+      },
+      {
+        activeIngredient: 'Mankozeb / Propineb (Mancozeb / Propineb)',
+        category: 'Fungisida Kontak',
+        fracCode: 'FRAC M3',
+        exampleProducts: 'Dithane M-45, Antracol',
+        usageRole:
+          'Fungisida protektif spektrum luas untuk menekan bercak daun sejak dini; Propineb juga membantu suplai unsur hara mikro seng (Zn).',
+        source: 'Balitsa Kementan RI & UC IPM',
+      },
+      {
+        activeIngredient: 'Difenokonazol (Difenoconazole)',
+        category: 'Fungisida Sistemik',
+        fracCode: 'FRAC 3',
+        exampleProducts: 'Score',
+        usageRole:
+          'Fungisida sistemik golongan triazol dengan daya protektif dan kuratif terhadap infeksi Alternaria solani yang sudah mulai muncul.',
+        source: 'Cornell Extension & Balitsa Kementan RI',
+      },
+      {
+        activeIngredient:
+          'Azoksistrobin + Difenokonazol (Azoxystrobin + Difenoconazole)',
+        category: 'Fungisida Kombinasi',
+        fracCode: 'FRAC 11 + 3',
+        exampleProducts: 'AmistarTop, Quadris Top',
+        usageRole:
+          'Kombinasi dua cara kerja sistemik untuk serangan aktif sekaligus menurunkan risiko jamur menjadi kebal.',
+        source: 'NCSU Extension & Cornell Extension',
+      },
+    ],
+    treatmentCaution:
+      'Rotasikan fungisida kontak (FRAC M3/M5) dan sistemik (FRAC 3/11) agar jamur tidak kebal. Selalu ikuti dosis resmi pada label kemasan dan patuhi masa tunggu sebelum panen (PHI).',
     references: [
       {
         title: 'Tomato Diseases — Early Blight (Alternaria solani)',
@@ -111,8 +169,49 @@ export const DISEASE_GUIDES: Record<TomatoDiseaseClass, DiseaseGuide> = {
     management: [
       'Segera isolasi dan buang bagian tanaman yang bergejala agar tidak menular ke seluruh blok.',
       'Jangan mengomposkan sisa tanaman yang terkena hawar daun.',
-      'Segera hubungi penyuluh pertanian setempat untuk rekomendasi pengendalian tepat sasaran.',
+      'Terapkan penyemprotan fungisida preventif maupun sistemik khusus oomycete sesuai daftar bahan aktif di bawah pada cuaca lembap.',
     ],
+    recommendedTreatments: [
+      {
+        activeIngredient: 'Mankozeb / Klorotalonil (Mancozeb / Chlorothalonil)',
+        category: 'Fungisida Kontak',
+        fracCode: 'FRAC M3 / M5',
+        exampleProducts: 'Dithane M-45, Dakonil',
+        usageRole:
+          'Pelindung wajib sebelum gejala meluas saat cuaca sejuk, hujan, atau berkabut untuk mencegah spora menempel di daun.',
+        source: 'UC IPM & NCSU Extension',
+      },
+      {
+        activeIngredient: 'Dimetomorf (Dimethomorph)',
+        category: 'Fungisida Sistemik',
+        fracCode: 'FRAC 40',
+        exampleProducts: 'Acrobat',
+        usageRole:
+          'Bekerja translaminar dan spesifik menghentikan perkembangan serta sporulasi patogen oomycete (Phytophthora infestans) di dalam jaringan daun.',
+        source: 'Balitsa Kementan RI & Plantwise',
+      },
+      {
+        activeIngredient: 'Simoksanil + Mankozeb (Cymoxanil + Mancozeb)',
+        category: 'Fungisida Kombinasi',
+        fracCode: 'FRAC 27 + M3',
+        exampleProducts: 'Curzate',
+        usageRole:
+          'Memadukan aksi kuratif lokal dan pelindung kontak untuk mengerem laju serangan hawar daun yang baru terdeteksi.',
+        source: 'Balitsa Kementan RI & University Extension',
+      },
+      {
+        activeIngredient:
+          'Metalaksil / Mefenoksam + Mankozeb (Metalaxyl + Mancozeb)',
+        category: 'Fungisida Kombinasi',
+        fracCode: 'FRAC 4 + M3',
+        exampleProducts: 'Ridomil Gold',
+        usageRole:
+          'Fungisida sistemik campuran untuk infeksi aktif; jangan digunakan tunggal dan batasi jumlah aplikasi per musim karena Phytophthora cepat resisten.',
+        source: 'UC IPM & Plantwise',
+      },
+    ],
+    treatmentCaution:
+      'Hawar daun menyebar sangat cepat saat hujan atau embun tebal. Semprot merata hingga bagian bawah daun setiap 7–10 hari pada kondisi berisiko, rotasikan golongan FRAC, dan patuhi dosis label kemasan.',
     references: [
       {
         title: 'Late Blight of Tomato (Phytophthora infestans)',
@@ -150,8 +249,41 @@ export const DISEASE_GUIDES: Record<TomatoDiseaseClass, DiseaseGuide> = {
     management: [
       'Singkirkan tanaman muda yang terinfeksi parah sejak awal.',
       'Kurangi irigasi percik dan perbaiki aliran udara antar baris.',
-      'Konsultasikan penggunaan bakterisida berbahan dasar tembaga sesuai anjuran PPL.',
+      'Gunakan bakterisida terdaftar (bukan fungisida biasa) karena penyebabnya adalah bakteri Xanthomonas.',
     ],
+    recommendedTreatments: [
+      {
+        activeIngredient:
+          'Tembaga Hidroksida / Tembaga Oksiklorida (Copper Hydroxide / Oxychloride)',
+        category: 'Bakterisida',
+        fracCode: 'FRAC M1',
+        exampleProducts: 'Kocide, Nordox',
+        usageRole:
+          'Lapisan pelindung utama berbasis tembaga di permukaan daun untuk menekan infeksi dan penyebaran bakteri Xanthomonas.',
+        source: 'UF/IFAS & UC IPM',
+      },
+      {
+        activeIngredient: 'Tembaga + Mankozeb (Copper + Mancozeb)',
+        category: 'Bakterisida',
+        fracCode: 'FRAC M1 + M3',
+        exampleProducts: 'Campuran tangki tembaga + Dithane M-45',
+        usageRole:
+          'Mankozeb meningkatkan pelepasan ion tembaga aktif (Cu²⁺) sehingga pengendalian lebih efektif pada galur bakteri yang mulai toleran terhadap tembaga.',
+        source: 'UF/IFAS Extension',
+      },
+      {
+        activeIngredient:
+          'Streptomisin Sulfat / Oksitetrasiklin (Streptomycin / Oxytetracycline)',
+        category: 'Bakterisida',
+        fracCode: 'Antibiotik Pertanian',
+        exampleProducts: 'Agrept 20 WP, Bactocyn',
+        usageRole:
+          'Bakterisida antibiotik sistemik untuk menekan populasi bakteri secara cepat; prioritaskan pada fase bibit atau awal tanam dan hindari pemakaian berlebih agar bakteri tidak resisten.',
+        source: 'UF/IFAS, UC IPM & Balitsa Kementan RI',
+      },
+    ],
+    treatmentCaution:
+      'Fungisida biasa tidak dapat membunuh bakteri Xanthomonas. Gunakan bakterisida berbahan tembaga atau antibiotik pertanian terdaftar Kementan sesuai dosis label, dan jangan memangkas atau bekerja di kebun saat daun basah.',
     references: [
       {
         title: 'Tomato Bacterial Spot Management',
@@ -182,8 +314,49 @@ export const DISEASE_GUIDES: Record<TomatoDiseaseClass, DiseaseGuide> = {
     ],
     management: [
       'Buang daun terinfeksi secara hati-hati ke dalam kantong tertutup agar spora tidak beterbangan.',
-      'Atur ulang jarak dan sirkulasi udara di sekitar tanaman.',
+      'Atur ulang jarak tanam, ventilasi greenhouse, dan sirkulasi udara di sekitar tanaman.',
+      'Semprotkan fungisida translaminar/sistemik secara merata hingga sisi bawah daun tempat spora berkembang.',
     ],
+    recommendedTreatments: [
+      {
+        activeIngredient: 'Azoksistrobin (Azoxystrobin)',
+        category: 'Fungisida Sistemik',
+        fracCode: 'FRAC 11',
+        exampleProducts: 'Amistar, Quadris',
+        usageRole:
+          'Bekerja translaminar menembus jaringan daun untuk menekan jamur Passalora fulva yang masuk melalui stomata.',
+        source: 'Cornell Extension & AHDB',
+      },
+      {
+        activeIngredient: 'Difenokonazol (Difenoconazole)',
+        category: 'Fungisida Sistemik',
+        fracCode: 'FRAC 3',
+        exampleProducts: 'Score, AmistarTop (kombinasi)',
+        usageRole:
+          'Fungisida sistemik golongan triazol yang efektif dipakai bergantian dengan golongan FRAC 11 atau FRAC 7.',
+        source: 'Cornell Extension & UMN Extension',
+      },
+      {
+        activeIngredient: 'Klorotalonil / Tembaga (Chlorothalonil / Copper)',
+        category: 'Fungisida Kontak',
+        fracCode: 'FRAC M5 / M1',
+        exampleProducts: 'Dakonil, Kocide',
+        usageRole:
+          'Pelindung kontak di permukaan daun; arahkan nosel semprot hingga menutupi sisi bawah daun tempat lapisan jamur hijau zaitun muncul.',
+        source: 'AHDB & Cornell Extension',
+      },
+      {
+        activeIngredient: 'Bacillus subtilis (strain QST 713)',
+        category: 'Hayati / Organik',
+        fracCode: 'FRAC BM02',
+        exampleProducts: 'Serenade ASO / biofungisida Bacillus subtilis',
+        usageRole:
+          'Biofungisida hayati untuk pencegahan dini dan memperpanjang interval semprot kimia di dalam greenhouse.',
+        source: 'AHDB & University Extension',
+      },
+    ],
+    treatmentCaution:
+      'Penyemprotan saja kurang efektif jika kelembapan greenhouse tetap di atas 85%. Kombinasikan pengendalian obat dengan perbaikan ventilasi dan rotasi golongan FRAC sesuai label kemasan.',
     references: [
       {
         title: 'Tomato Leaf Mold Identification & Control',
@@ -213,9 +386,41 @@ export const DISEASE_GUIDES: Record<TomatoDiseaseClass, DiseaseGuide> = {
       'Jaga jarak tanam dan pangkas tunas air berlebih untuk memperbaiki aliran udara.',
     ],
     management: [
-      'Buang daun bergejala berat dan perbaiki drainase.',
-      'Konsultasikan pemilihan fungisida yang sesuai dengan penyuluh pertanian.',
+      'Buang daun bergejala berat di kanopi bawah dan perbaiki drainase.',
+      'Lakukan penyemprotan fungisida protektif secara merata pada daun tengah-bawah serta buah muda dengan rotasi bahan aktif.',
     ],
+    recommendedTreatments: [
+      {
+        activeIngredient: 'Klorotalonil (Chlorothalonil)',
+        category: 'Fungisida Kontak',
+        fracCode: 'FRAC M5',
+        exampleProducts: 'Dakonil, Bravo',
+        usageRole:
+          'Fungisida kontak paling konsisten dalam uji UF/IFAS untuk mengendalikan Corynespora cassiicola sekaligus mencegah resistensi.',
+        source: 'UF/IFAS Extension',
+      },
+      {
+        activeIngredient: 'Mankozeb (Mancozeb)',
+        category: 'Fungisida Kontak',
+        fracCode: 'FRAC M3',
+        exampleProducts: 'Dithane M-45',
+        usageRole:
+          'Pelindung spektrum luas untuk aplikasi rutin pencegahan atau sebagai pasangan rotasi fungisida sistemik.',
+        source: 'UF/IFAS Extension',
+      },
+      {
+        activeIngredient:
+          'Azoksistrobin + Difenokonazol (Azoxystrobin + Difenoconazole)',
+        category: 'Fungisida Kombinasi',
+        fracCode: 'FRAC 11 + 3',
+        exampleProducts: 'AmistarTop, Quadris',
+        usageRole:
+          'Pengendalian sistemik; UF/IFAS menyarankan selalu dirotasi atau dicampur dengan Klorotalonil/Mankozeb karena ditemukan galur jamur yang mulai kurang sensitif terhadap golongan strobilurin (FRAC 11).',
+        source: 'UF/IFAS Extension',
+      },
+    ],
+    treatmentCaution:
+      'Semprot menyeluruh pada daun kanopi tengah-bawah dan buah muda setiap 10–14 hari sesuai label. Selalu rotasi bahan aktif sistemik dengan Klorotalonil atau Mankozeb.',
     references: [
       {
         title: 'Target Spot of Tomato (Corynespora cassiicola)',

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { FlaskConical, Search } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -166,6 +166,50 @@ export function DiseasesPage() {
                   </div>
                 </div>
               </div>
+
+              {guide.recommendedTreatments.length > 0 && (
+                <div className="mt-4 rounded-2xl border border-[#DCE5DA] bg-[#F8FBF7] p-3.5 space-y-2.5">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#174C38]">
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    Rekomendasi Obat &amp; Bahan Aktif
+                  </p>
+                  <div className="grid gap-2">
+                    {guide.recommendedTreatments.map((item) => (
+                      <div
+                        key={item.activeIngredient}
+                        className="rounded-xl border border-[#E3EAE1] bg-white p-2.5 text-xs space-y-1"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="font-semibold text-[#18231D]">
+                            {item.activeIngredient}
+                          </span>
+                          <span className="rounded-full bg-[#EFF5F0] px-2 py-0.5 text-[10px] font-semibold text-[#174C38]">
+                            {item.category}
+                            {item.fracCode ? ` · ${item.fracCode}` : ''}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-[#5E6D64]">
+                          {item.usageRole}
+                        </p>
+                        <p className="text-[11px] text-[#718078]">
+                          Contoh produk:{' '}
+                          <strong className="font-semibold text-[#18231D]">
+                            {item.exampleProducts}
+                          </strong>{' '}
+                          <span className="text-[10px] text-[#9AA49D]">
+                            ({item.source})
+                          </span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  {guide.treatmentCaution && (
+                    <p className="text-[11px] leading-relaxed text-[#7A6338]">
+                      <strong>Catatan:</strong> {guide.treatmentCaution}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="mt-5 border-t border-[#E6E8E3] pt-3">
                 <p className="text-[11px] font-semibold text-[#718078]">
