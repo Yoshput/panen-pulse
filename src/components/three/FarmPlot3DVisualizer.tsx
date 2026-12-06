@@ -236,6 +236,8 @@ export function FarmPlot3DVisualizer({
   layoutRef.current = layout;
   const selectedIdxRef = useRef(safeSelectedIndex);
   selectedIdxRef.current = safeSelectedIndex;
+  const hoveredIdxRef = useRef<number | null>(hoveredIndex);
+  hoveredIdxRef.current = hoveredIndex;
   const plantVarietyRef = useRef(plantVariety);
   plantVarietyRef.current = plantVariety;
   const plantDateRef = useRef(plantDate);
@@ -540,17 +542,20 @@ export function FarmPlot3DVisualizer({
         tomatoInst,
         ringInst,
         alertPinInst,
+        hitInst,
         placements,
       } = activeLayers;
 
       const slotsMap = layoutRef.current.slots;
       const selIdx = selectedIdxRef.current;
+      const hovIdx = hoveredIdxRef.current;
       const offsetDays = previewDaysRef.current;
 
       for (let i = 0; i < totalSlots; i++) {
         const p = placements[i]!;
         const slot = slotsMap[i];
         const isSelected = i === selIdx;
+        const isHovered = i === hovIdx && !isSelected;
 
         if (!slot) {
           // EMPTY PLANTING HOLE: hide plant parts, show earthy/selected ground ring
@@ -571,19 +576,41 @@ export function FarmPlot3DVisualizer({
             tomatoInst.setMatrixAt(i * 4 + t, dummy.matrix);
           }
 
-          colorTmp.setHex(isSelected ? 0xb8e986 : 0xa38f78);
+          colorTmp.setHex(
+            isSelected ? 0xb8e986 : isHovered ? 0xeaffb7 : 0xa38f78
+          );
           ringInst.setColorAt(i, colorTmp);
           dummy.position.set(p.x, 0.308, p.z);
           dummy.rotation.set(-Math.PI / 2, 0, 0);
-          dummy.scale.setScalar(isSelected ? 1.24 : 0.92);
+          dummy.scale.setScalar(isSelected ? 1.24 : isHovered ? 1.14 : 0.92);
           dummy.updateMatrix();
           ringInst.setMatrixAt(i, dummy.matrix);
+
+          // Tight flat disc collider directly on the planting hole so oblique clicks never snag rear holes
+          dummy.position.set(p.x, 0.315, p.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(0.3, 0.06, 0.3);
+          dummy.updateMatrix();
+          hitInst.setMatrixAt(i, dummy.matrix);
           continue;
         }
 
         const pred = predictPlantPhenology(slot, offsetDays);
         const vis = DISEASE_VISUALS[slot.disease];
         const isDiseased = slot.disease !== 'Healthy';
+
+        // Stage-dependent tight hit collider matching the visible plant silhouette
+        const hitSpec: [number, number, number] =
+          pred.stage === 'seedling'
+            ? [0.26, 0.42, 0.5]
+            : pred.stage === 'vegetative'
+              ? [0.3, 0.78, 0.68]
+              : [0.32, 1.08, 0.83];
+        dummy.position.set(p.x, hitSpec[2], p.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(hitSpec[0], hitSpec[1], hitSpec[0]);
+        dummy.updateMatrix();
+        hitInst.setMatrixAt(i, dummy.matrix);
 
         // Stage-dependent height & canopy fullness
         const stakeScaleY = pred.stage === 'seedling' ? 0.55 : 1.0;
@@ -688,11 +715,13 @@ export function FarmPlot3DVisualizer({
         });
 
         // Ground beacon ring
-        colorTmp.setHex(isSelected ? 0xb8e986 : vis.ringHex);
+        colorTmp.setHex(
+          isSelected ? 0xb8e986 : isHovered ? 0xeaffb7 : vis.ringHex
+        );
         ringInst.setColorAt(i, colorTmp);
         dummy.position.set(p.x, 0.308, p.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.scale.setScalar(isSelected ? 1.24 : 1.0);
+        dummy.scale.setScalar(isSelected ? 1.24 : isHovered ? 1.14 : 1.0);
         dummy.updateMatrix();
         ringInst.setMatrixAt(i, dummy.matrix);
 
@@ -715,6 +744,8 @@ export function FarmPlot3DVisualizer({
       tomatoInst.instanceMatrix.needsUpdate = true;
       ringInst.instanceMatrix.needsUpdate = true;
       alertPinInst.instanceMatrix.needsUpdate = true;
+      hitInst.instanceMatrix.needsUpdate = true;
+      hitInst.computeBoundingSphere();
 
       if (foliageLowInst.instanceColor)
         foliageLowInst.instanceColor.needsUpdate = true;
@@ -883,9 +914,9 @@ export function FarmPlot3DVisualizer({
         totalSlots
       );
 
-      // Invisible raycast cylinders covering both empty holes & full plants
+      // Invisible unit raycast cylinders dynamically scaled per slot stage in syncSlotVisuals
       const hitInst = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.38, 0.38, 1.5, 10),
+        new THREE.CylinderGeometry(1, 1, 1, 12),
         new THREE.MeshBasicMaterial({ visible: false }),
         totalSlots
       );
@@ -897,8 +928,8 @@ export function FarmPlot3DVisualizer({
         dummy.updateMatrix();
         holeInst.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(p.x, 0.9, p.z);
-        dummy.scale.setScalar(1);
+        dummy.position.set(p.x, 0.315, p.z);
+        dummy.scale.set(0.3, 0.06, 0.3);
         dummy.updateMatrix();
         hitInst.setMatrixAt(i, dummy.matrix);
 
@@ -1155,10 +1186,10 @@ export function FarmPlot3DVisualizer({
     rebuildPlotRef.current?.(layout.bedCount, layout.rowsPerBed);
   }, [layout.bedCount, layout.rowsPerBed]);
 
-  // Sync growth stages, fruits, flowers, and disease markers instantaneously
+  // Sync growth stages, fruits, flowers, hover ring, hit colliders, and disease markers instantaneously
   useEffect(() => {
     syncVisualsRef.current?.();
-  }, [layout.slots, safeSelectedIndex, previewDays]);
+  }, [layout.slots, safeSelectedIndex, hoveredIndex, previewDays]);
 
   useEffect(() => {
     if (!isFullscreen) return;
