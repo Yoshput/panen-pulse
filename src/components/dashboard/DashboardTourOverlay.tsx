@@ -20,7 +20,8 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { DASHBOARD_TOUR_STORAGE_KEY } from '@/lib/appTour';
+import { useAuth } from '@/hooks/useAuth';
+import { markUserAppTourSeen } from '@/lib/appTour';
 
 interface TourStep {
   id: string;
@@ -224,6 +225,7 @@ export function DashboardTourOverlay({
   open: boolean;
   onClose: () => void;
 }) {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [stepIndex, setStepIndex] = useState(0);
@@ -239,17 +241,13 @@ export function DashboardTourOverlay({
 
   const finishTour = useCallback(
     (returnToDashboard = false) => {
-      try {
-        window.localStorage.setItem(DASHBOARD_TOUR_STORAGE_KEY, '1');
-      } catch {
-        // Ignore storage errors
-      }
+      markUserAppTourSeen(user?.id);
       onClose();
       if (returnToDashboard && location.pathname !== '/dashboard') {
         navigate('/dashboard');
       }
     },
-    [onClose, navigate, location.pathname]
+    [user?.id, onClose, navigate, location.pathname]
   );
 
   useEffect(() => {

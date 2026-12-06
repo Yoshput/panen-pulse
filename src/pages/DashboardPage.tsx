@@ -16,7 +16,8 @@ import { MetricIllustration } from '@/components/ui/MetricIllustration';
 import { HumidityForecastCard } from '@/components/dashboard/HumidityForecastCard';
 import { HealthyRatioCard } from '@/components/dashboard/HealthyRatioCard';
 import {
-  DASHBOARD_TOUR_STORAGE_KEY,
+  hasUserSeenAppTour,
+  markUserAppTourSeen,
   triggerAppTour,
 } from '@/lib/appTour';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,20 +46,23 @@ export function DashboardPage() {
       const next = new URLSearchParams(searchParams);
       next.delete('tour');
       setSearchParams(next, { replace: true });
-      return;
+      return undefined;
     }
 
-    try {
-      const done = window.localStorage.getItem(DASHBOARD_TOUR_STORAGE_KEY);
-      if (!done) {
-        const timer = window.setTimeout(() => triggerAppTour(), 700);
-        return () => window.clearTimeout(timer);
-      }
-    } catch {
-      // Ignore storage errors
+    if (authLoading || !user) {
+      return undefined;
     }
+
+    if (!hasUserSeenAppTour(user.id, user.user_metadata)) {
+      const timer = window.setTimeout(() => {
+        markUserAppTourSeen(user.id);
+        triggerAppTour();
+      }, 700);
+      return () => window.clearTimeout(timer);
+    }
+
     return undefined;
-  }, [searchParams, setSearchParams]);
+  }, [authLoading, user, searchParams, setSearchParams]);
 
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
