@@ -29,6 +29,7 @@ import {
   MetricIllustration,
   type MetricIllustrationKind,
 } from '@/components/ui/MetricIllustration';
+import { DiseaseLeafIllustration } from '@/components/ui/DiseaseLeafIllustration';
 import { WeatherIllustration } from '@/components/ui/WeatherIllustration';
 import { LandingEducationShowcase } from '@/components/education/LandingEducationShowcase';
 import { TOMATO_DISEASE_CLASSES, type TomatoDiseaseClass } from '@/types/domain';
@@ -1199,12 +1200,6 @@ export function LandingPage() {
             {TOMATO_DISEASE_CLASSES.map((cls) => {
               const guide = DISEASE_GUIDES[cls];
               const isOpen = activeDisease === cls;
-              const illKind: MetricIllustrationKind =
-                guide.severity === 'healthy'
-                  ? 'farm'
-                  : guide.severity === 'danger'
-                    ? 'shield-alert'
-                    : 'shield-warn';
 
               return (
                 <Card
@@ -1230,8 +1225,8 @@ export function LandingPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-2.5">
-                        <MetricIllustration kind={illKind} size="xs" />
+                      <div className="inline-flex items-center gap-3">
+                        <DiseaseLeafIllustration disease={cls} size="md" />
                         <span className="text-sm font-semibold text-[#18231D]">
                           {cls}
                         </span>
@@ -1257,9 +1252,18 @@ export function LandingPage() {
                           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                           className="overflow-hidden"
                         >
-                          <p className="mt-3 border-t border-[#E6E8E3] pt-3 text-xs sm:text-sm leading-relaxed text-[#5E6D64]">
-                            {guide.shortDescription}
-                          </p>
+                          <div className="mt-3 flex items-start gap-3 border-t border-[#E6E8E3] pt-3">
+                            <img
+                              src={`/samples/${guide.slug}.jpg`}
+                              alt={`Sampel daun ${guide.indonesianName}`}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-14 w-14 shrink-0 rounded-xl border border-[#DCE5DA] object-cover"
+                            />
+                            <p className="text-xs sm:text-sm leading-relaxed text-[#5E6D64]">
+                              {guide.shortDescription}
+                            </p>
+                          </div>
                         </motion.div>
                       )}
                     </AnimatePresence>

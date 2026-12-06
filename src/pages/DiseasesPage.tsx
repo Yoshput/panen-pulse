@@ -3,7 +3,7 @@ import { Search, Database } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { MetricIllustration } from '@/components/ui/MetricIllustration';
+import { DiseaseLeafIllustration } from '@/components/ui/DiseaseLeafIllustration';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import { listSupabaseRecommendations } from '@/services/referenceService';
 import {
@@ -126,19 +126,13 @@ export function DiseasesPage() {
               : guide.severity === 'danger'
                 ? 'danger'
                 : 'warning';
-          const illKind =
-            guide.severity === 'healthy'
-              ? 'farm'
-              : guide.severity === 'danger'
-                ? 'shield-alert'
-                : 'shield-warn';
 
           return (
             <Card key={cls} interactive className="flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <MetricIllustration kind={illKind} size="xs" />
+                    <DiseaseLeafIllustration disease={cls} size="sm" />
                     <Badge tone={tone}>{cls}</Badge>
                   </div>
                   <span className="text-xs italic text-[#718078]">
