@@ -10,12 +10,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   AlertTriangle,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
-  Eraser,
   Maximize2,
   Minimize2,
   Minus,
@@ -24,6 +22,7 @@ import {
   Plus,
   RotateCcw,
   ScanLine,
+  Settings2,
   Sparkles,
   Sprout,
   Trash2,
@@ -65,7 +64,8 @@ interface FarmPlot3DVisualizerProps {
   onChangeLayout: (next: FarmPlotLayout) => void;
 }
 
-type ToolMode = 'plant' | 'inspect' | 'disease' | 'clear';
+type ToolMode = 'select' | 'plant' | 'disease';
+type SidePanelTab = 'slot' | 'setup';
 
 interface DiseaseVisualStyle {
   foliageHex: number;
@@ -200,7 +200,6 @@ const FLOWER_OFFSETS: Array<[number, number, number]> = [
 
 export function FarmPlot3DVisualizer({
   farmName,
-  farmLocation,
   layout,
   onChangeLayout,
 }: FarmPlot3DVisualizerProps) {
@@ -208,7 +207,8 @@ export function FarmPlot3DVisualizer({
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [toolMode, setToolMode] = useState<ToolMode>('plant');
+  const [toolMode, setToolMode] = useState<ToolMode>('select');
+  const [panelTab, setPanelTab] = useState<SidePanelTab>('slot');
   const [plantVariety, setPlantVariety] = useState<TomatoVarietyId>('servo');
   const [plantDate, setPlantDate] = useState<string>(() => getTodayIsoDate());
   const [brushDisease, setBrushDisease] =
@@ -1012,6 +1012,7 @@ export function FarmPlot3DVisualizer({
       if (idx === null) return;
 
       setSelectedIndex(idx);
+      setPanelTab('slot');
       const mode = toolModeRef.current;
       if (mode === 'plant') {
         plantAtSlot(idx, plantVarietyRef.current, plantDateRef.current);
@@ -1022,8 +1023,6 @@ export function FarmPlot3DVisualizer({
           plantAtSlot(idx, plantVarietyRef.current, plantDateRef.current);
           updateSlotPatch(idx, { disease: brushRef.current });
         }
-      } else if (mode === 'clear') {
-        clearSlot(idx);
       }
     };
 
@@ -1150,7 +1149,7 @@ export function FarmPlot3DVisualizer({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [clearSlot, plantAtSlot, updateSlotPatch]);
+  }, [plantAtSlot, updateSlotPatch]);
 
   // Rebuild bed & hole geometry only when bedCount or rowsPerBed changes
   useEffect(() => {
@@ -1181,308 +1180,8 @@ export function FarmPlot3DVisualizer({
           'fixed inset-3 z-50 flex flex-col overflow-y-auto shadow-2xl'
       )}
     >
-      {/* Header + Top Actions */}
-      <div className="flex flex-col gap-3.5 border-b border-[#E6E8E3] pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-semibold text-[#18231D]">
-                Simulator & Peta Tanam 3D: {farmName}
-              </h2>
-              {farmLocation && <Badge tone="neutral">{farmLocation}</Badge>}
-            </div>
-            <p className="mt-0.5 text-xs text-[#66766D]">
-              Kustomisasi bedengan kebun, tanam bibit tomat pada petak tanah,
-              dan pantau estimasi kapan bunga serta buah muncul.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-              onClick={() => resetCameraRef.current?.()}
-              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-            >
-              Reset Kamera
-            </Button>
-            {summary.diseased > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-full"
-                onClick={cureAllDiseased}
-                leftIcon={
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#269B68]" />
-                }
-              >
-                Pulihkan Semua
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-              onClick={() => setIsFullscreen((prev) => !prev)}
-              leftIcon={
-                isFullscreen ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )
-              }
-            >
-              {isFullscreen ? 'Keluar Penuh' : 'Layar Penuh'}
-            </Button>
-          </div>
-        </div>
-
-        {/* Custom Farm Grid Builder + Game Tool Palette */}
-        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
-          {/* Customizing Beds & Rows */}
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E8DF] bg-[#F7F9F6] px-3 py-2">
-            <span className="text-xs font-semibold text-[#18231D]">
-              Ukuran Lahan:
-            </span>
-
-            <div className="inline-flex items-center gap-1 rounded-full border border-[#DCE3D9] bg-white px-2 py-0.5">
-              <button
-                type="button"
-                aria-label="Kurangi bedengan"
-                disabled={layout.bedCount <= MIN_BEDS}
-                onClick={() =>
-                  updateGridDimensions(layout.bedCount - 1, layout.rowsPerBed)
-                }
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
-              >
-                <Minus className="h-3 w-3" />
-              </button>
-              <span className="px-1.5 text-xs font-semibold text-[#18231D] tabular-nums">
-                {layout.bedCount} Bedengan
-              </span>
-              <button
-                type="button"
-                aria-label="Tambah bedengan"
-                disabled={layout.bedCount >= MAX_BEDS}
-                onClick={() =>
-                  updateGridDimensions(layout.bedCount + 1, layout.rowsPerBed)
-                }
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
-              >
-                <Plus className="h-3 w-3" />
-              </button>
-            </div>
-
-            <div className="inline-flex items-center gap-1 rounded-full border border-[#DCE3D9] bg-white px-2 py-0.5">
-              <button
-                type="button"
-                aria-label="Kurangi baris per bedengan"
-                disabled={layout.rowsPerBed <= MIN_ROWS_PER_BED}
-                onClick={() =>
-                  updateGridDimensions(layout.bedCount, layout.rowsPerBed - 1)
-                }
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
-              >
-                <Minus className="h-3 w-3" />
-              </button>
-              <span className="px-1.5 text-xs font-semibold text-[#18231D] tabular-nums">
-                {layout.rowsPerBed * 2} Lubang/Bed
-              </span>
-              <button
-                type="button"
-                aria-label="Tambah baris per bedengan"
-                disabled={layout.rowsPerBed >= MAX_ROWS_PER_BED}
-                onClick={() =>
-                  updateGridDimensions(layout.bedCount, layout.rowsPerBed + 1)
-                }
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
-              >
-                <Plus className="h-3 w-3" />
-              </button>
-            </div>
-
-            <span className="rounded-full bg-[#174C38] px-2.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
-              {summary.planted}/{summary.total} petak ditanam
-            </span>
-          </div>
-
-          {/* 4 Farming Game Tools */}
-          <div className="inline-flex flex-wrap rounded-2xl border border-[#DCE3D9] bg-[#F7F9F6] p-1 gap-1">
-            {(
-              [
-                {
-                  id: 'plant',
-                  label: 'Tanam Bibit',
-                  icon: Sprout,
-                },
-                {
-                  id: 'inspect',
-                  label: 'Inspeksi',
-                  icon: MousePointerClick,
-                },
-                {
-                  id: 'disease',
-                  label: 'Tandai Penyakit',
-                  icon: Paintbrush,
-                },
-                {
-                  id: 'clear',
-                  label: 'Cabut',
-                  icon: Eraser,
-                },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = toolMode === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setToolMode(item.id)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
-                    active
-                      ? 'bg-[#174C38] text-white shadow-xs'
-                      : 'text-[#5E6D64] hover:bg-white hover:text-[#18231D]'
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Context Sub-Toolbar for Active Tool */}
-        {toolMode === 'plant' && (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#174C38]/20 bg-[#ECFDF5]/65 px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-[#174C38]">
-                Bibit Siap Tanam (klik lubang di 3D):
-              </span>
-
-              <select
-                aria-label="Pilih varietas tomat"
-                value={plantVariety}
-                onChange={(e) =>
-                  setPlantVariety(e.target.value as TomatoVarietyId)
-                }
-                className="h-8 rounded-full border border-[#BFE4CE] bg-white px-3 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none cursor-pointer"
-              >
-                {TOMATO_VARIETY_LIST.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} (Buah ~{v.fruitSetDays} HST)
-                  </option>
-                ))}
-              </select>
-
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BFE4CE] bg-white px-2.5 h-8">
-                <Calendar className="h-3.5 w-3.5 text-[#174C38]" />
-                <input
-                  type="date"
-                  aria-label="Tanggal tanam bibit"
-                  value={plantDate}
-                  max={todayIso}
-                  onChange={(e) => setPlantDate(e.target.value || todayIso)}
-                  className="bg-transparent text-xs font-medium text-[#18231D] focus:outline-none cursor-pointer"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1">
-                {[
-                  { label: 'Baru Tanam', daysAgo: 0 },
-                  { label: '14 HST', daysAgo: -14 },
-                  { label: '28 HST', daysAgo: -28 },
-                  { label: '40 HST', daysAgo: -40 },
-                ].map((preset) => {
-                  const targetIso = offsetIsoDate(todayIso, preset.daysAgo);
-                  const active = plantDate === targetIso;
-                  return (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setPlantDate(targetIso)}
-                      className={cn(
-                        'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
-                        active
-                          ? 'bg-[#174C38] text-white'
-                          : 'border border-[#BFE4CE] bg-white text-[#174C38] hover:bg-[#DCFCE7]'
-                      )}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {summary.empty > 0 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-8 rounded-full px-3 text-xs"
-                  onClick={plantAllEmptySlots}
-                  leftIcon={<Plus className="h-3.5 w-3.5" />}
-                >
-                  Tanam Semua Kosong ({summary.empty})
-                </Button>
-              )}
-              {summary.planted > 0 && (
-                <button
-                  type="button"
-                  onClick={clearEntirePlot}
-                  className="inline-flex h-8 items-center gap-1 rounded-full border border-[#F3C5C4] bg-white px-3 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Kosongkan
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {toolMode === 'disease' && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#174C38]/20 bg-[#174C38]/5 px-3 py-2">
-            <span className="mr-1 text-xs font-semibold text-[#174C38]">
-              Kuas Penanda Penyakit (klik tanaman di 3D):
-            </span>
-            {TOMATO_DISEASE_CLASSES.map((cls) => {
-              const vis = DISEASE_VISUALS[cls];
-              const active = brushDisease === cls;
-              return (
-                <button
-                  key={cls}
-                  type="button"
-                  onClick={() => setBrushDisease(cls)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
-                    active
-                      ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
-                      : 'border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#F3F5F0]'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'h-2 w-2 rounded-full',
-                      active ? 'bg-[#B8E986]' : vis.dotClass
-                    )}
-                  />
-                  {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Live Farm Summary Strip */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {/* 1. Compact 4-Metric Summary Strip */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-2xl border border-[#E6E8E3] bg-[#F7F9F6] px-3.5 py-2.5">
           <p className="text-[11px] font-medium text-[#718078]">
             Petak Ditanami
@@ -1503,71 +1202,53 @@ export function FarmPlot3DVisualizer({
             {summary.fruitingOrReady > 0
               ? `${summary.fruitingOrReady} pohon`
               : summary.nextFruitDays !== null
-                ? `${summary.nextFruitDays} hr lagi`
+                ? `~${summary.nextFruitDays} hr lagi`
                 : 'Belum tanam'}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[#F3C5C4] bg-[#FEF2F2] px-3.5 py-2.5">
-          <p className="text-[11px] font-medium text-[#B91C1C]">
-            Terindikasi Penyakit
-          </p>
-          <p className="mt-0.5 font-display text-xl font-semibold text-[#7F1D1D] tabular-nums">
-            {summary.diseased}
           </p>
         </div>
 
         <div className="rounded-2xl border border-[#E6E8E3] bg-[#F7F9F6] px-3.5 py-2.5">
           <p className="text-[11px] font-medium text-[#718078]">
-            Kesehatan Tanaman
+            Kesehatan Kebun
           </p>
           <p className="mt-0.5 font-display text-xl font-semibold text-[#174C38] tabular-nums">
             {summary.planted > 0 ? `${summary.healthyPct}%` : '—'}
           </p>
         </div>
-      </div>
 
-      {/* Time-Travel Growth Preview Bar */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE5DA] bg-[#F8FAF7] px-3.5 py-2">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-[#174C38]" />
-          <span className="text-xs font-semibold text-[#18231D]">
-            Simulasi Pertumbuhan 3D:
-          </span>
-          <span className="rounded-full bg-[#174C38]/10 px-2.5 py-0.5 text-xs font-semibold text-[#174C38] tabular-nums">
-            {previewDays === 0
-              ? ' kondisi Hari Ini'
-              : `+${previewDays} hari ke depan (${formatShortIdDate(offsetIsoDate(todayIso, previewDays))})`}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <input
-            type="range"
-            aria-label="Simulasi hari ke depan"
-            min={0}
-            max={75}
-            value={previewDays}
-            onChange={(e) => setPreviewDays(Number(e.target.value))}
-            className="w-36 sm:w-48 accent-[#174C38] cursor-pointer"
-          />
-          {previewDays > 0 && (
-            <button
-              type="button"
-              onClick={() => setPreviewDays(0)}
-              className="rounded-full border border-[#DCE3D9] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
-            >
-              Hari Ini
-            </button>
+        <div
+          className={cn(
+            'rounded-2xl border px-3.5 py-2.5',
+            summary.diseased > 0
+              ? 'border-[#F3C5C4] bg-[#FEF2F2]'
+              : 'border-[#E6E8E3] bg-[#F7F9F6]'
           )}
+        >
+          <p
+            className={cn(
+              'text-[11px] font-medium',
+              summary.diseased > 0 ? 'text-[#B91C1C]' : 'text-[#718078]'
+            )}
+          >
+            Perlu Perhatian
+          </p>
+          <p
+            className={cn(
+              'mt-0.5 font-display text-xl font-semibold tabular-nums',
+              summary.diseased > 0 ? 'text-[#7F1D1D]' : 'text-[#18231D]'
+            )}
+          >
+            {summary.diseased}
+            <span className="ml-1 text-xs font-normal opacity-75">pohon</span>
+          </p>
         </div>
       </div>
 
-      {/* 12-Col Split: Interactive 3D Viewport + Fruiting & Disease Inspector */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        {/* 3D Viewport (8 Cols) */}
-        <div className="lg:col-span-8">
-          <div className="relative h-[380px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-[#DCE3D9] bg-[#E4EFE6]">
+      {/* 2. Main 12-Col Workspace: 3D Garden Left (8 Cols) + Guided Panel Right (4 Cols) */}
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-12">
+        {/* LEFT: 3D Viewport + Floating Controls + Time Slider */}
+        <div className="lg:col-span-8 space-y-2.5">
+          <div className="relative h-[400px] sm:h-[490px] w-full overflow-hidden rounded-2xl border border-[#DCE3D9] bg-[#E4EFE6]">
             {webglUnsupported ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                 <AlertTriangle className="h-8 w-8 text-[#D99A35]" />
@@ -1576,7 +1257,7 @@ export function FarmPlot3DVisualizer({
                 </p>
                 <p className="mt-1 max-w-sm text-xs text-[#66766D]">
                   Anda tetap dapat menanam bibit dan memantau prediksi muncul
-                  buah melalui panel di samping.
+                  buah melalui panel di kanan.
                 </p>
               </div>
             ) : (
@@ -1592,316 +1273,540 @@ export function FarmPlot3DVisualizer({
               />
             )}
 
-            {/* Floating Hover Tooltip */}
-            <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/75 bg-white/92 px-3 py-1 text-xs font-medium text-[#18231D] shadow-sm backdrop-blur-sm">
+            {/* Top Floating Bar inside 3D: Hover Status (Left) + Camera Buttons (Right) */}
+            <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+              <div className="inline-flex max-w-[75%] items-center gap-2 rounded-full border border-white/80 bg-white/92 px-3 py-1.5 text-xs font-medium text-[#18231D] shadow-sm backdrop-blur-sm">
                 {hoveredPlacement ? (
                   hoveredSlot && hoveredPhenology ? (
                     <>
                       <span
                         className={cn(
-                          'h-2 w-2 rounded-full',
+                          'h-2 w-2 shrink-0 rounded-full',
                           DISEASE_VISUALS[hoveredSlot.disease].dotClass
                         )}
                       />
-                      <span>
-                        Petak <strong>{hoveredPlacement.label}</strong> ·{' '}
+                      <span className="truncate">
+                        <strong>{hoveredPlacement.label}</strong> ·{' '}
                         {TOMATO_VARIETIES[hoveredSlot.variety].name} (
                         {hoveredPhenology.hst} HST ·{' '}
                         {hoveredPhenology.stageLabel})
                       </span>
                     </>
                   ) : (
-                    <span>
-                      Petak <strong>{hoveredPlacement.label}</strong> · Lubang
-                      Kosong (Klik untuk tanam bibit)
+                    <span className="truncate">
+                      <strong>{hoveredPlacement.label}</strong> · Lubang Kosong
+                      {toolMode === 'plant'
+                        ? ' (Klik untuk langsung tanam)'
+                        : ' (Klik untuk pilih)'}
                     </span>
                   )
                 ) : (
-                  <span>
-                    Klik lubang tanah untuk menanam · Seret untuk putar · Scroll
-                    zoom
+                  <span className="truncate">
+                    {toolMode === 'plant'
+                      ? `Mode Tanam Cepat (${TOMATO_VARIETIES[plantVariety].name}) · Klik lubang di 3D`
+                      : toolMode === 'disease'
+                        ? `Mode Tandai Cepat (${DISEASE_GUIDES[brushDisease].indonesianName.split(' (')[0]}) · Klik pohon di 3D`
+                        : 'Klik petak di 3D untuk pilih · Seret untuk putar'}
                   </span>
                 )}
               </div>
+
+              <div className="pointer-events-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  title="Reset sudut pandang kamera"
+                  onClick={() => resetCameraRef.current?.()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/92 px-3 text-xs font-medium text-[#18231D] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+                <button
+                  type="button"
+                  title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+                  onClick={() => setIsFullscreen((prev) => !prev)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/92 px-3 text-xs font-medium text-[#18231D] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {isFullscreen ? 'Tutup' : 'Penuh'}
+                  </span>
+                </button>
+              </div>
             </div>
 
-            {/* Bottom Stage Legend */}
-            <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2.5 rounded-full border border-white/75 bg-white/92 px-3 py-1 text-[11px] font-medium text-[#5E6D64] shadow-sm backdrop-blur-sm">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#A38F78]" />
-                Kosong
+            {/* Bottom Floating Bar inside 3D: Stage Legend (Left) + 3-Mode Switcher (Right) */}
+            <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-2">
+              <div className="hidden sm:inline-flex items-center gap-2.5 rounded-full border border-white/80 bg-white/92 px-3 py-1.5 text-[11px] font-medium text-[#5E6D64] shadow-sm backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#A38F78]" />
+                  Kosong
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#5CC968]" />
+                  Bibit
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#FACC15]" />
+                  Bunga
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#7BC244]" />
+                  Buah
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#D93829]" />
+                  Panen
+                </span>
+              </div>
+
+              <div className="pointer-events-auto inline-flex rounded-full border border-white/80 bg-white/95 p-1 shadow-md backdrop-blur-sm">
+                {(
+                  [
+                    {
+                      id: 'select',
+                      label: 'Pilih Petak',
+                      icon: MousePointerClick,
+                    },
+                    {
+                      id: 'plant',
+                      label: 'Tanam Cepat',
+                      icon: Sprout,
+                    },
+                    {
+                      id: 'disease',
+                      label: 'Tandai Cepat',
+                      icon: Paintbrush,
+                    },
+                  ] as const
+                ).map((m) => {
+                  const Icon = m.icon;
+                  const active = toolMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setToolMode(m.id)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                        active
+                          ? 'bg-[#174C38] text-white'
+                          : 'text-[#5E6D64] hover:text-[#18231D]'
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Slim Quick-Brush Strip ONLY when Tanam Cepat or Tandai Cepat is active */}
+          {toolMode === 'plant' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#BFE4CE] bg-[#ECFDF5]/75 px-3.5 py-2">
+              <span className="text-xs font-semibold text-[#174C38]">
+                Kuas Tanam Cepat:
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#5CC968]" />
-                Bibit
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Pilih varietas tanam cepat"
+                  value={plantVariety}
+                  onChange={(e) =>
+                    setPlantVariety(e.target.value as TomatoVarietyId)
+                  }
+                  className="h-8 rounded-full border border-[#BFE4CE] bg-white px-3 text-xs font-semibold text-[#18231D] focus:outline-none cursor-pointer"
+                >
+                  {TOMATO_VARIETY_LIST.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} (Buah ~{v.fruitSetDays} HST)
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="date"
+                  aria-label="Tanggal tanam cepat"
+                  value={plantDate}
+                  max={todayIso}
+                  onChange={(e) => setPlantDate(e.target.value || todayIso)}
+                  className="h-8 rounded-full border border-[#BFE4CE] bg-white px-3 text-xs font-medium text-[#18231D] focus:outline-none cursor-pointer"
+                />
+              </div>
+            </div>
+          )}
+
+          {toolMode === 'disease' && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#DCE5DA] bg-[#F7F9F6] px-3 py-2">
+              <span className="mr-1 text-xs font-semibold text-[#18231D]">
+                Kuas Penyakit:
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#FACC15]" />
-                Berbunga
+              {TOMATO_DISEASE_CLASSES.map((cls) => {
+                const vis = DISEASE_VISUALS[cls];
+                const active = brushDisease === cls;
+                return (
+                  <button
+                    key={cls}
+                    type="button"
+                    onClick={() => setBrushDisease(cls)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                      active
+                        ? 'border-[#174C38] bg-[#174C38] text-white'
+                        : 'border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC]'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full',
+                        active ? 'bg-[#B8E986]' : vis.dotClass
+                      )}
+                    />
+                    {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Clean Compact Time-Simulation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F8FAF7] px-3.5 py-2">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#174C38]" />
+              <span className="text-xs font-medium text-[#5E6D64]">
+                Simulasi Waktu Tumbuh:
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#7BC244]" />
-                Muncul Buah
+              <span className="text-xs font-semibold text-[#174C38] tabular-nums">
+                {previewDays === 0
+                  ? 'Hari Ini'
+                  : `+${previewDays} hari (${formatShortIdDate(offsetIsoDate(todayIso, previewDays))})`}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#D93829]" />
-                Siap Panen
-              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                aria-label="Geser hari ke depan untuk melihat pertumbuhan"
+                min={0}
+                max={75}
+                value={previewDays}
+                onChange={(e) => setPreviewDays(Number(e.target.value))}
+                className="w-36 sm:w-48 accent-[#174C38] cursor-pointer"
+              />
+              {previewDays > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewDays(0)}
+                  className="rounded-full border border-[#DCE3D9] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right Sidebar: Plant & Fruiting Prediction Inspector (4 Cols) */}
+        {/* RIGHT: Clean 2-Tab Control Panel (Detail Petak vs Atur Lahan) */}
         <div className="lg:col-span-4 flex flex-col gap-3">
-          <div className="rounded-2xl border border-[#E2E8DF] bg-[#F7F9F6] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-medium text-[#718078]">
-                  Petak Terpilih ({safeSelectedIndex + 1}/{gridMetrics.totalSlots})
-                </p>
-                <h3 className="text-base font-semibold text-[#18231D]">
-                  Lubang Tanam {selectedPlacement.label}
-                </h3>
-              </div>
+          {/* 2-Tab Switcher */}
+          <div className="grid grid-cols-2 rounded-2xl border border-[#DCE3D9] bg-[#F3F5F1] p-1">
+            <button
+              type="button"
+              onClick={() => setPanelTab('slot')}
+              className={cn(
+                'inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-all cursor-pointer',
+                panelTab === 'slot'
+                  ? 'bg-white text-[#18231D] shadow-xs'
+                  : 'text-[#5E6D64] hover:text-[#18231D]'
+              )}
+            >
+              <Sprout className="h-3.5 w-3.5 text-[#174C38]" />
+              Detail Petak ({selectedPlacement.label})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanelTab('setup')}
+              className={cn(
+                'inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-all cursor-pointer',
+                panelTab === 'setup'
+                  ? 'bg-white text-[#18231D] shadow-xs'
+                  : 'text-[#5E6D64] hover:text-[#18231D]'
+              )}
+            >
+              <Settings2 className="h-3.5 w-3.5 text-[#174C38]" />
+              Atur Lahan ({layout.bedCount} Bed)
+            </button>
+          </div>
 
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="Petak sebelumnya"
-                  onClick={() => {
-                    const prev =
-                      (safeSelectedIndex - 1 + gridMetrics.totalSlots) %
-                      gridMetrics.totalSlots;
-                    setSelectedIndex(prev);
-                    focusPlantRef.current?.(prev);
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Petak berikutnya"
-                  onClick={() => {
-                    const next =
-                      (safeSelectedIndex + 1) % gridMetrics.totalSlots;
-                    setSelectedIndex(next);
-                    focusPlantRef.current?.(next);
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {!selectedSlot || !selectedPhenology ? (
-              /* EMPTY HOLE INSPECTOR: Invite Farmer to Plant */
-              <div className="mt-4 rounded-2xl border border-dashed border-[#B8CABA] bg-white p-4 text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#ECFDF5] text-[#174C38]">
-                  <Sprout className="h-5 w-5" />
-                </div>
-                <p className="mt-2.5 text-sm font-semibold text-[#18231D]">
-                  Lubang Tanam Masih Kosong
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#66766D]">
-                  Tanam bibit tomat pada petak{' '}
-                  <strong>{selectedPlacement.label}</strong> (Bedengan{' '}
-                  {selectedPlacement.bedIndex + 1}) untuk menghitung prediksi
-                  muncul bunga, buah muda, hingga panen.
-                </p>
-
-                <div className="mt-3 space-y-2 text-left">
-                  <select
-                    value={plantVariety}
-                    onChange={(e) =>
-                      setPlantVariety(e.target.value as TomatoVarietyId)
-                    }
-                    className="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-semibold text-[#18231D]"
-                  >
-                    {TOMATO_VARIETY_LIST.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name} — {v.subtitle}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="date"
-                    value={plantDate}
-                    max={todayIso}
-                    onChange={(e) => setPlantDate(e.target.value || todayIso)}
-                    className="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-medium text-[#18231D]"
-                  />
-                </div>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  className="mt-3 w-full rounded-full"
-                  onClick={() =>
-                    plantAtSlot(safeSelectedIndex, plantVariety, plantDate)
-                  }
-                  leftIcon={<Sprout className="h-4 w-4" />}
-                >
-                  Tanam Bibit di {selectedPlacement.label}
-                </Button>
-              </div>
-            ) : (
-              /* PLANTED CROP INSPECTOR: Growth Stage, Fruiting Prediction & Disease Status */
-              <div className="mt-3 space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <Badge tone={DISEASE_VISUALS[selectedDisease].badgeTone}>
-                    {selectedGuide.indonesianName.split(' (')[0]}
-                  </Badge>
-                  <span className="rounded-full bg-[#174C38]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38] tabular-nums">
-                    {selectedPhenology.hst} HST · {selectedPhenology.stageLabel}
-                  </span>
-                </div>
-
-                {/* Variety & Planting Date Editor */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
-                      Varietas Tomat
-                    </label>
-                    <select
-                      value={selectedSlot.variety}
-                      onChange={(e) =>
-                        updateSlotPatch(safeSelectedIndex, {
-                          variety: e.target.value as TomatoVarietyId,
-                        })
-                      }
-                      className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                    >
-                      {TOMATO_VARIETY_LIST.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
-                      Tanggal Tanam
-                    </label>
-                    <input
-                      type="date"
-                      value={selectedSlot.plantedAt}
-                      max={todayIso}
-                      onChange={(e) =>
-                        updateSlotPatch(safeSelectedIndex, {
-                          plantedAt: e.target.value || todayIso,
-                        })
-                      }
-                      className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-medium text-[#18231D] focus:border-[#174C38] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Phenology & Fruiting Countdown Card */}
-                <div className="rounded-2xl border border-[#CBE4D2] bg-white p-3 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#174C38]">
-                      <Sparkles className="h-3.5 w-3.5 text-[#269B68]" />
-                      Prediksi Pertumbuhan & Buah
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#174C38] tabular-nums">
-                      {selectedPhenology.progressPct}%
-                    </span>
-                  </div>
-
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E8EFE9]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#4ADE80] via-[#269B68] to-[#174C38] transition-all duration-300"
-                      style={{ width: `${selectedPhenology.progressPct}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-2.5 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#5E6D64]">Muncul Bunga:</span>
-                      <span className="font-semibold text-[#18231D] tabular-nums">
-                        {selectedPhenology.daysToFlower === 0
-                          ? 'Sudah berbunga'
-                          : `${selectedPhenology.daysToFlower} hr lagi (${formatShortIdDate(selectedPhenology.flowerDate)})`}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between rounded-lg bg-[#ECFDF5] px-2 py-1">
-                      <span className="font-semibold text-[#14532D]">
-                        Muncul Buah:
-                      </span>
-                      <span className="font-semibold text-[#15803D] tabular-nums">
-                        {selectedPhenology.daysToFruitSet === 0
-                          ? 'Sudah muncul buah!'
-                          : `${selectedPhenology.daysToFruitSet} hr lagi (${formatShortIdDate(selectedPhenology.fruitSetDate)})`}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#5E6D64]">Panen Perdana:</span>
-                      <span className="font-semibold text-[#18231D] tabular-nums">
-                        {selectedPhenology.daysToHarvest === 0
-                          ? 'Siap dipanen!'
-                          : `${selectedPhenology.daysToHarvest} hr lagi (${formatShortIdDate(selectedPhenology.harvestDate)})`}
-                      </span>
-                    </div>
-                  </div>
-
-                  {selectedPhenology.stressDelayDays > 0 && (
-                    <p className="mt-2 border-t border-[#E6E8E3] pt-1.5 text-[11px] text-[#B45309]">
-                      Gejala penyakit berpotensi menunda muncul buah sekitar +
-                      {selectedPhenology.stressDelayDays} hari bila belum
-                      ditangani.
-                    </p>
-                  )}
-                </div>
-
-                {/* Disease Status Selector */}
+          {panelTab === 'slot' ? (
+            /* TAB 1: SELECTED PLANT / HOLE INSPECTOR */
+            <div className="rounded-2xl border border-[#E2E8DF] bg-[#F7F9F6] p-4">
+              <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
-                    Tandai Kondisi / Penyakit
+                  <p className="text-[11px] font-medium text-[#718078]">
+                    Bedengan {selectedPlacement.bedIndex + 1} · Petak{' '}
+                    {safeSelectedIndex + 1}/{gridMetrics.totalSlots}
                   </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {TOMATO_DISEASE_CLASSES.map((cls) => {
-                      const vis = DISEASE_VISUALS[cls];
-                      const active = selectedDisease === cls;
-                      return (
-                        <button
-                          key={cls}
-                          type="button"
-                          onClick={() =>
-                            updateSlotPatch(safeSelectedIndex, { disease: cls })
-                          }
-                          className={cn(
-                            'flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all cursor-pointer',
-                            active
-                              ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
-                              : 'border-[#DCE3D9] bg-white text-[#18231D] hover:border-[#B8CABA]'
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'h-2 w-2 shrink-0 rounded-full',
-                              active ? 'bg-[#B8E986]' : vis.dotClass
-                            )}
-                          />
-                          <span className="truncate">
-                            {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <h3 className="text-base font-semibold text-[#18231D]">
+                    Petak {selectedPlacement.label}
+                  </h3>
                 </div>
 
-                {/* Note + Uproot */}
-                <div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Petak sebelumnya"
+                    onClick={() => {
+                      const prev =
+                        (safeSelectedIndex - 1 + gridMetrics.totalSlots) %
+                        gridMetrics.totalSlots;
+                      setSelectedIndex(prev);
+                      focusPlantRef.current?.(prev);
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Petak berikutnya"
+                    onClick={() => {
+                      const next =
+                        (safeSelectedIndex + 1) % gridMetrics.totalSlots;
+                      setSelectedIndex(next);
+                      focusPlantRef.current?.(next);
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3D9] bg-white text-[#18231D] hover:bg-[#EFF2EC] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {!selectedSlot || !selectedPhenology ? (
+                /* EMPTY HOLE STATE */
+                <div className="mt-3.5 rounded-2xl border border-[#DCE5DA] bg-white p-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] text-[#174C38]">
+                      <Sprout className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#18231D]">
+                        Lubang Belum Ditanami
+                      </p>
+                      <p className="text-xs text-[#66766D]">
+                        Pilih bibit & tanggal tanam untuk petak ini.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3.5 space-y-2.5">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
+                        Varietas Bibit Tomat
+                      </label>
+                      <select
+                        value={plantVariety}
+                        onChange={(e) =>
+                          setPlantVariety(e.target.value as TomatoVarietyId)
+                        }
+                        className="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                      >
+                        {TOMATO_VARIETY_LIST.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name} (Buah ~{v.fruitSetDays} HST)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
+                        Tanggal Tanam Pindah
+                      </label>
+                      <input
+                        type="date"
+                        value={plantDate}
+                        max={todayIso}
+                        onChange={(e) =>
+                          setPlantDate(e.target.value || todayIso)
+                        }
+                        className="h-9 w-full rounded-xl border border-[#DCE3D9] bg-[#F7F9F6] px-3 text-xs font-medium text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="mt-4 w-full rounded-full"
+                    onClick={() =>
+                      plantAtSlot(safeSelectedIndex, plantVariety, plantDate)
+                    }
+                    leftIcon={<Sprout className="h-4 w-4" />}
+                  >
+                    Tanam Bibit di {selectedPlacement.label}
+                  </Button>
+                </div>
+              ) : (
+                /* PLANTED STATE */
+                <div className="mt-3 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <Badge tone={DISEASE_VISUALS[selectedDisease].badgeTone}>
+                      {selectedGuide.indonesianName.split(' (')[0]}
+                    </Badge>
+                    <span className="rounded-full bg-[#174C38]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#174C38] tabular-nums">
+                      {selectedPhenology.hst} HST ·{' '}
+                      {selectedPhenology.stageLabel}
+                    </span>
+                  </div>
+
+                  {/* Fruiting & Harvest Prediction Box */}
+                  <div className="rounded-2xl border border-[#CBE4D2] bg-white p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#174C38]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#269B68]" />
+                        Estimasi Muncul Buah & Panen
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#174C38] tabular-nums">
+                        {selectedPhenology.progressPct}%
+                      </span>
+                    </div>
+
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E8EFE9]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#4ADE80] via-[#269B68] to-[#174C38] transition-all duration-300"
+                        style={{ width: `${selectedPhenology.progressPct}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-3 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#5E6D64]">Muncul Bunga</span>
+                        <span className="font-semibold text-[#18231D] tabular-nums">
+                          {selectedPhenology.daysToFlower === 0
+                            ? 'Sudah berbunga'
+                            : `${selectedPhenology.daysToFlower} hr lagi (${formatShortIdDate(selectedPhenology.flowerDate)})`}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between rounded-lg bg-[#ECFDF5] px-2 py-1">
+                        <span className="font-semibold text-[#14532D]">
+                          Muncul Buah
+                        </span>
+                        <span className="font-semibold text-[#15803D] tabular-nums">
+                          {selectedPhenology.daysToFruitSet === 0
+                            ? 'Sudah muncul buah!'
+                            : `${selectedPhenology.daysToFruitSet} hr lagi (${formatShortIdDate(selectedPhenology.fruitSetDate)})`}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#5E6D64]">Siap Panen</span>
+                        <span className="font-semibold text-[#18231D] tabular-nums">
+                          {selectedPhenology.daysToHarvest === 0
+                            ? 'Siap dipanen!'
+                            : `${selectedPhenology.daysToHarvest} hr lagi (${formatShortIdDate(selectedPhenology.harvestDate)})`}
+                        </span>
+                      </div>
+                    </div>
+
+                    {selectedPhenology.stressDelayDays > 0 && (
+                      <p className="mt-2 border-t border-[#E6E8E3] pt-1.5 text-[11px] text-[#B45309]">
+                        Gejala penyakit dapat menunda muncul buah sekitar +
+                        {selectedPhenology.stressDelayDays} hari.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Variety & Planting Date */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
+                        Varietas
+                      </label>
+                      <select
+                        value={selectedSlot.variety}
+                        onChange={(e) =>
+                          updateSlotPatch(safeSelectedIndex, {
+                            variety: e.target.value as TomatoVarietyId,
+                          })
+                        }
+                        className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                      >
+                        {TOMATO_VARIETY_LIST.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-[#5E6D64]">
+                        Tgl Tanam
+                      </label>
+                      <input
+                        type="date"
+                        value={selectedSlot.plantedAt}
+                        max={todayIso}
+                        onChange={(e) =>
+                          updateSlotPatch(safeSelectedIndex, {
+                            plantedAt: e.target.value || todayIso,
+                          })
+                        }
+                        className="h-8.5 w-full rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-medium text-[#18231D] focus:border-[#174C38] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Disease Status Selector */}
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
+                      Kondisi Daun Tanaman Ini
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {TOMATO_DISEASE_CLASSES.map((cls) => {
+                        const vis = DISEASE_VISUALS[cls];
+                        const active = selectedDisease === cls;
+                        return (
+                          <button
+                            key={cls}
+                            type="button"
+                            onClick={() =>
+                              updateSlotPatch(safeSelectedIndex, {
+                                disease: cls,
+                              })
+                            }
+                            className={cn(
+                              'flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all cursor-pointer',
+                              active
+                                ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                                : 'border-[#DCE3D9] bg-white text-[#18231D] hover:border-[#B8CABA]'
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'h-2 w-2 shrink-0 rounded-full',
+                                active ? 'bg-[#B8E986]' : vis.dotClass
+                              )}
+                            />
+                            <span className="truncate">
+                              {DISEASE_GUIDES[cls].indonesianName.split(' (')[0]}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <input
                     type="text"
-                    placeholder="Catatan perawatan tanaman ini..."
+                    placeholder="Catatan singkat tanaman ini..."
                     value={selectedSlot.note ?? ''}
                     onChange={(e) =>
                       updateSlotPatch(safeSelectedIndex, {
@@ -1910,50 +1815,199 @@ export function FarmPlot3DVisualizer({
                     }
                     className="w-full rounded-xl border border-[#DCE3D9] bg-white px-3 py-2 text-xs text-[#18231D] placeholder:text-[#9AA49D] focus:border-[#174C38] focus:outline-none"
                   />
-                </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <Link
-                    to="/diagnosis"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline"
-                  >
-                    <ScanLine className="h-3.5 w-3.5" />
-                    Scan Daun AI
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => clearSlot(safeSelectedIndex)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#F3C5C4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    Cabut Tanaman
-                  </button>
+                  <div className="flex items-center justify-between gap-2 border-t border-[#E6E8E3] pt-2.5">
+                    <Link
+                      to="/diagnosis"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline"
+                    >
+                      <ScanLine className="h-3.5 w-3.5" />
+                      Scan Daun AI
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => clearSlot(safeSelectedIndex)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#F3C5C4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Cabut Tanaman
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Quick Jump List for Diseased Plants */}
-          <div className="rounded-2xl border border-[#E2E8DF] bg-white p-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-[#18231D]">
-                Tanaman Bergejala ({summary.diseased})
-              </h4>
-              {summary.diseased > 0 && (
-                <span className="text-[11px] text-[#718078]">
-                  Klik untuk sorot 3D
-                </span>
               )}
             </div>
+          ) : (
+            /* TAB 2: GARDEN SETUP & BULK ACTIONS */
+            <div className="space-y-3">
+              {/* Step 1: Customize Bed & Slot Count */}
+              <div className="rounded-2xl border border-[#E2E8DF] bg-[#F7F9F6] p-4 space-y-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#18231D]">
+                    1. Atur Ukuran Bedengan
+                  </p>
+                  <p className="text-[11px] text-[#66766D]">
+                    Sesuaikan jumlah bedengan dan lubang tanam kebun Anda.
+                  </p>
+                </div>
 
-            {summary.diseasedIndices.length === 0 ? (
-              <p className="mt-1.5 text-xs text-[#718078]">
-                {summary.planted === 0
-                  ? 'Belum ada bibit yang ditanam pada lahan ini.'
-                  : `Seluruh ${summary.planted} tanaman yang ditanam dalam kondisi sehat.`}
-              </p>
-            ) : (
-              <div className="mt-2.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between rounded-xl border border-[#DCE3D9] bg-white px-3 py-2">
+                    <span className="text-xs font-medium text-[#18231D]">
+                      Jumlah Bedengan
+                    </span>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={layout.bedCount <= MIN_BEDS}
+                        onClick={() =>
+                          updateGridDimensions(
+                            layout.bedCount - 1,
+                            layout.rowsPerBed
+                          )
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE3D9] text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-6 text-center text-xs font-semibold tabular-nums">
+                        {layout.bedCount}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={layout.bedCount >= MAX_BEDS}
+                        onClick={() =>
+                          updateGridDimensions(
+                            layout.bedCount + 1,
+                            layout.rowsPerBed
+                          )
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE3D9] text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-[#DCE3D9] bg-white px-3 py-2">
+                    <span className="text-xs font-medium text-[#18231D]">
+                      Lubang per Bedengan
+                    </span>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={layout.rowsPerBed <= MIN_ROWS_PER_BED}
+                        onClick={() =>
+                          updateGridDimensions(
+                            layout.bedCount,
+                            layout.rowsPerBed - 1
+                          )
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE3D9] text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-6 text-center text-xs font-semibold tabular-nums">
+                        {layout.rowsPerBed * 2}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={layout.rowsPerBed >= MAX_ROWS_PER_BED}
+                        onClick={() =>
+                          updateGridDimensions(
+                            layout.bedCount,
+                            layout.rowsPerBed + 1
+                          )
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE3D9] text-[#18231D] hover:bg-[#EFF2EC] disabled:opacity-35 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 2: Bulk Plant / Reset */}
+              <div className="rounded-2xl border border-[#E2E8DF] bg-[#F7F9F6] p-4 space-y-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#18231D]">
+                    2. Tanam Serentak / Reset Lahan
+                  </p>
+                  <p className="text-[11px] text-[#66766D]">
+                    Isi seluruh petak kosong sekaligus dengan varietas pilihan.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={plantVariety}
+                    onChange={(e) =>
+                      setPlantVariety(e.target.value as TomatoVarietyId)
+                    }
+                    className="h-9 rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-semibold text-[#18231D]"
+                  >
+                    {TOMATO_VARIETY_LIST.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="date"
+                    value={plantDate}
+                    max={todayIso}
+                    onChange={(e) => setPlantDate(e.target.value || todayIso)}
+                    className="h-9 rounded-xl border border-[#DCE3D9] bg-white px-2.5 text-xs font-medium text-[#18231D]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={summary.empty === 0}
+                    className="w-full rounded-full"
+                    onClick={plantAllEmptySlots}
+                    leftIcon={<Sprout className="h-3.5 w-3.5" />}
+                  >
+                    {summary.empty > 0
+                      ? `Tanam Semua Petak Kosong (${summary.empty})`
+                      : 'Semua Petak Sudah Terisi'}
+                  </Button>
+
+                  {summary.planted > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearEntirePlot}
+                      className="inline-flex h-8.5 w-full items-center justify-center gap-1.5 rounded-full border border-[#F3C5C4] bg-white text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Kosongkan Seluruh Lahan
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Compact Diseased Quick-Jump Card (only shown when diseased > 0, or subtle status) */}
+          {summary.diseased > 0 && (
+            <div className="rounded-2xl border border-[#F3C5C4] bg-[#FEF2F2]/60 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-[#991B1B]">
+                  Tanaman Bergejala ({summary.diseased})
+                </h4>
+                <button
+                  type="button"
+                  onClick={cureAllDiseased}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#174C38] hover:underline cursor-pointer"
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  Pulihkan Semua
+                </button>
+              </div>
+
+              <div className="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
                 {summary.diseasedIndices.map((idx) => {
                   const p = getPlantPlacement(
                     idx,
@@ -1969,13 +2023,14 @@ export function FarmPlot3DVisualizer({
                       type="button"
                       onClick={() => {
                         setSelectedIndex(idx);
+                        setPanelTab('slot');
                         focusPlantRef.current?.(idx);
                       }}
                       className={cn(
                         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer',
                         active
                           ? 'border-[#174C38] bg-[#174C38] text-white'
-                          : 'border-[#E2E8DF] bg-[#F7F9F6] text-[#18231D] hover:bg-[#EFF2EC]'
+                          : 'border-[#E2E8DF] bg-white text-[#18231D] hover:bg-[#EFF2EC]'
                       )}
                     >
                       <span
@@ -1992,8 +2047,8 @@ export function FarmPlot3DVisualizer({
                   );
                 })}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </Card>
