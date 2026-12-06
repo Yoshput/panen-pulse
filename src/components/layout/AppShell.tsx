@@ -24,6 +24,8 @@ import {
 import { BrandLogo } from './BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { DashboardTourOverlay } from '@/components/dashboard/DashboardTourOverlay';
+import { APP_TOUR_START_EVENT } from '@/lib/appTour';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -129,9 +131,21 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [appTourOpen, setAppTourOpen] = useState(false);
   const [pressedBottomBtn, setPressedBottomBtn] = useState<
     'expand' | 'auth' | null
   >(null);
+
+  useEffect(() => {
+    const handleStartTour = () => {
+      setMobileMenuOpen(false);
+      setAppTourOpen(true);
+    };
+    window.addEventListener(APP_TOUR_START_EVENT, handleStartTour);
+    return () => {
+      window.removeEventListener(APP_TOUR_START_EVENT, handleStartTour);
+    };
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -269,6 +283,7 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
           <div className="border-t border-[#E6E8E3] px-3 py-3 space-y-1.5">
             <Link
               to="/settings"
+              data-tour="nav-settings"
               title="Pengaturan"
               aria-label="Pengaturan"
               aria-current={isSettingsActive ? 'page' : undefined}
@@ -438,6 +453,9 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
               <Link
                 key={tab.to}
                 to={tab.to}
+                data-tour={
+                  tab.to === '/weather' ? 'mobile-weather' : 'mobile-dashboard'
+                }
                 className={cn(
                   'relative flex flex-1 min-w-0 min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] font-semibold transition-colors duration-200',
                   active ? tab.activeText : 'text-[#7C867F]'
@@ -657,6 +675,11 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </ResponsiveModal>
+
+        <DashboardTourOverlay
+          open={appTourOpen}
+          onClose={() => setAppTourOpen(false)}
+        />
       </div>
     </LayoutGroup>
   );

@@ -17,8 +17,8 @@ import { HumidityForecastCard } from '@/components/dashboard/HumidityForecastCar
 import { HealthyRatioCard } from '@/components/dashboard/HealthyRatioCard';
 import {
   DASHBOARD_TOUR_STORAGE_KEY,
-  DashboardTourOverlay,
-} from '@/components/dashboard/DashboardTourOverlay';
+  triggerAppTour,
+} from '@/lib/appTour';
 import { useAuth } from '@/hooks/useAuth';
 import { useBentoReveal } from '@/hooks/useBentoReveal';
 import {
@@ -37,12 +37,11 @@ export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
   useBentoReveal(containerRef);
-  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     const requestedTour = searchParams.get('tour') === '1';
     if (requestedTour) {
-      setTourOpen(true);
+      triggerAppTour();
       const next = new URLSearchParams(searchParams);
       next.delete('tour');
       setSearchParams(next, { replace: true });
@@ -52,7 +51,7 @@ export function DashboardPage() {
     try {
       const done = window.localStorage.getItem(DASHBOARD_TOUR_STORAGE_KEY);
       if (!done) {
-        const timer = window.setTimeout(() => setTourOpen(true), 700);
+        const timer = window.setTimeout(() => triggerAppTour(), 700);
         return () => window.clearTimeout(timer);
       }
     } catch {
@@ -192,7 +191,7 @@ export function DashboardPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setTourOpen(true)}
+            onClick={() => triggerAppTour()}
             className="h-10 rounded-full bg-white px-3.5 text-xs font-medium"
             leftIcon={<Compass className="h-3.5 w-3.5 text-[#1D9A5C]" />}
           >
@@ -623,8 +622,6 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
-
-      <DashboardTourOverlay open={tourOpen} onClose={() => setTourOpen(false)} />
     </AppShell>
   );
 }
