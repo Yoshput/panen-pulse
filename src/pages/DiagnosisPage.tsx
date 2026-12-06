@@ -961,21 +961,82 @@ export function DiagnosisPage() {
                           </div>
                         )}
 
-                        {selectedSlotIndex !== null ? (
-                          <p className="text-[11px] font-medium text-[#174C38]">
-                            Petak{' '}
-                            <strong>
-                              {
-                                getPlantPlacement(
-                                  selectedSlotIndex,
-                                  farmPlotLayout.bedCount,
-                                  farmPlotLayout.rowsPerBed
-                                ).label
-                              }
-                            </strong>{' '}
-                            dipilih · Status daun di Peta 3D akan otomatis
-                            diperbarui saat disimpan.
-                          </p>
+                        {selectedSlotIndex !== null && result ? (
+                          (() => {
+                            const slotLabel = getPlantPlacement(
+                              selectedSlotIndex,
+                              farmPlotLayout.bedCount,
+                              farmPlotLayout.rowsPerBed
+                            ).label;
+                            const existingSlot =
+                              farmPlotLayout.slots[selectedSlotIndex] ?? null;
+                            const existingDiseaseName = existingSlot
+                              ? (DISEASE_GUIDES[
+                                  existingSlot.disease
+                                ]?.indonesianName.split(' (')[0] ??
+                                existingSlot.disease)
+                              : null;
+                            const nextDiseaseName =
+                              DISEASE_GUIDES[
+                                result.predictedClass
+                              ]?.indonesianName.split(' (')[0] ??
+                              result.predictedClass;
+                            const isDifferentStatus =
+                              existingSlot !== null &&
+                              existingSlot.disease !== result.predictedClass;
+                            const isAlreadyDiseasedSame =
+                              existingSlot !== null &&
+                              existingSlot.disease !== 'Healthy' &&
+                              existingSlot.disease === result.predictedClass;
+
+                            if (isDifferentStatus) {
+                              return (
+                                <div className="flex items-start gap-2 rounded-xl border border-[#F2DDB6] bg-[#FFFBF2] px-3 py-2 text-[11.5px] leading-relaxed text-[#7A6338]">
+                                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+                                  <p>
+                                    <strong className="text-[#92400E]">
+                                      Perhatian: Petak {slotLabel} saat ini sudah
+                                      berstatus {existingDiseaseName}.
+                                    </strong>{' '}
+                                    Menyimpan akan memperbarui status di Peta 3D
+                                    menjadi{' '}
+                                    <strong className="text-[#18231D]">
+                                      {nextDiseaseName}
+                                    </strong>{' '}
+                                    (riwayat scan lama tetap tersimpan aman).
+                                  </p>
+                                </div>
+                              );
+                            }
+
+                            if (isAlreadyDiseasedSame) {
+                              return (
+                                <div className="flex items-start gap-2 rounded-xl border border-[#F2DDB6] bg-[#FFFBF2] px-3 py-2 text-[11.5px] leading-relaxed text-[#7A6338]">
+                                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+                                  <p>
+                                    Petak{' '}
+                                    <strong className="text-[#92400E]">
+                                      {slotLabel}
+                                    </strong>{' '}
+                                    sudah ditandai{' '}
+                                    <strong className="text-[#92400E]">
+                                      {existingDiseaseName}
+                                    </strong>{' '}
+                                    sebelumnya. Menyimpan akan menambah catatan
+                                    pemindaian ulang terbaru ke Riwayat.
+                                  </p>
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <p className="text-[11px] font-medium text-[#174C38]">
+                                Petak <strong>{slotLabel}</strong> dipilih ·
+                                Status daun di Peta 3D akan otomatis ditandai{' '}
+                                <strong>{nextDiseaseName}</strong> saat disimpan.
+                              </p>
+                            );
+                          })()
                         ) : (
                           <p className="text-[11px] text-[#718078]">
                             Klik langsung tanaman atau petak pada kebun 3D di atas
@@ -994,13 +1055,25 @@ export function DiagnosisPage() {
                       leftIcon={<Save className="h-3.5 w-3.5" />}
                     >
                       {selectedSlotIndex !== null && farmPlotLayout
-                        ? `Simpan & Tandai Petak ${
-                            getPlantPlacement(
+                        ? (() => {
+                            const slotLabel = getPlantPlacement(
                               selectedSlotIndex,
                               farmPlotLayout.bedCount,
                               farmPlotLayout.rowsPerBed
-                            ).label
-                          }`
+                            ).label;
+                            const existingSlot =
+                              farmPlotLayout.slots[selectedSlotIndex] ?? null;
+                            const isUpdatingExisting = Boolean(
+                              existingSlot &&
+                                (existingSlot.disease !== 'Healthy' ||
+                                  (result &&
+                                    existingSlot.disease !==
+                                      result.predictedClass))
+                            );
+                            return isUpdatingExisting
+                              ? `Perbarui Status Petak ${slotLabel}`
+                              : `Simpan & Tandai Petak ${slotLabel}`;
+                          })()
                         : 'Simpan Diagnosis'}
                     </Button>
                     {saveMessage && (
