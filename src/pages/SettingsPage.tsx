@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronRight,
   CloudSun,
+  Compass,
   Crosshair,
   Database,
   Download,
@@ -65,6 +66,7 @@ type SettingsCategoryId =
   | 'weather'
   | 'data'
   | 'app'
+  | 'guide'
   | 'help';
 
 const SETTINGS_CATEGORIES: Array<{
@@ -104,10 +106,59 @@ const SETTINGS_CATEGORIES: Array<{
     icon: Smartphone,
   },
   {
+    id: 'guide',
+    label: 'Cara Menggunakan',
+    desc: 'Panduan langkah demi langkah',
+    icon: Compass,
+  },
+  {
     id: 'help',
     label: 'Bantuan & Tentang',
     desc: 'Panduan kebun & info versi',
     icon: HelpCircle,
+  },
+];
+
+const USAGE_GUIDE_STEPS = [
+  {
+    step: '01',
+    title: 'Buat Kebun & Petakan Tanaman 3D',
+    description:
+      'Masuk ke menu Kebun Saya lalu tambah nama serta lokasi kebun Anda. Ketuk kartu kebun untuk membuka denah 3D, atur jumlah bedengan, pilih varietas & tanggal tanam, serta pantau estimasi panen.',
+    actionLabel: 'Buka Kebun Saya',
+    to: '/farms',
+  },
+  {
+    step: '02',
+    title: 'Pindai Daun Tomat dengan AI',
+    description:
+      'Buka menu AI Diagnosis (atau tombol hijau di tengah navbar mobile). Foto daun tomat dari jarak 15–25 cm dengan cahaya merata, atau unggah foto dari galeri untuk mendeteksi 6 kondisi daun secara cepat.',
+    actionLabel: 'Mulai AI Diagnosis',
+    to: '/diagnosis',
+  },
+  {
+    step: '03',
+    title: 'Simpan Hasil & Tandai Posisi Tanaman',
+    description:
+      'Setelah hasil diagnosis muncul, pilih kebun dan posisi petak tanamannya (opsional), lalu klik Simpan. Status tanaman di denah kebun 3D otomatis terbarui lengkap dengan badge penyakitnya.',
+    actionLabel: 'Lihat Riwayat',
+    to: '/history',
+  },
+  {
+    step: '04',
+    title: 'Pantau Cuaca & Risiko Penyakit',
+    description:
+      'Buka menu Cuaca untuk memantau suhu, kelembapan udara, curah hujan, dan tingkat risiko jamur seperti Late Blight. Anda dapat menyimpan log cuaca untuk dianalisis pada halaman Analitik.',
+    actionLabel: 'Pantau Cuaca',
+    to: '/weather',
+  },
+  {
+    step: '05',
+    title: 'Unduh Laporan PDF & Simulasi Edukasi',
+    description:
+      'Di halaman Riwayat, tekan Cetak Laporan PDF untuk menyimpan laporan pemindaian akun dalam format A4 rapi. Pelajari teknik perawatan melalui simulasi 3D di menu Edukasi dan Info Penyakit.',
+    actionLabel: 'Buka Edukasi',
+    to: '/education',
   },
 ];
 
@@ -937,6 +988,64 @@ export function SettingsPage() {
                       }`}
                     />
                   </button>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {activeCategory === 'guide' && (
+            <Card>
+              <CardHeader
+                title="Cara Menggunakan PANENPULSE"
+                description="Ikuti 5 langkah singkat berikut untuk memantau kesehatan daun tomat dan kebun Anda secara optimal."
+              />
+              <div className="space-y-3">
+                {USAGE_GUIDE_STEPS.map((item) => (
+                  <div
+                    key={item.step}
+                    className="rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] p-4 transition-colors hover:border-[#C5D5C4] hover:bg-white"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#174C38] font-display text-xs font-bold text-[#B8E986] tabular-nums">
+                        {item.step}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-display text-sm font-semibold text-[#18231D]">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[#5E6D64]">
+                          {item.description}
+                        </p>
+                        <Link
+                          to={item.to}
+                          className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#174C38] hover:underline"
+                        >
+                          {item.actionLabel}
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                <div className="rounded-2xl border border-[#BFE4CE] bg-[#ECFDF5] p-4">
+                  <p className="text-xs font-semibold text-[#14532D]">
+                    Tips Agar Hasil Scan Daun Paling Akurat
+                  </p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#166534]">
+                    <li>
+                      Jaga jarak kamera sekitar <strong>15–25 cm</strong>{' '}
+                      sehingga satu helai daun mengisi sebagian besar bingkai.
+                    </li>
+                    <li>
+                      Gunakan cahaya alami yang merata dan hindari memotret
+                      melawan arah matahari langsung (<em>backlight</em>).
+                    </li>
+                    <li>
+                      Fokuskan pada daun yang memiliki bercak atau perubahan
+                      warna paling jelas agar model mudah mengenali gejalanya.
+                    </li>
+                  </ul>
                 </div>
               </div>
             </Card>
