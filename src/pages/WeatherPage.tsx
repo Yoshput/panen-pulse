@@ -43,12 +43,15 @@ import {
 } from '@/services/weatherService';
 import type { Farm, WeatherRecord, WeatherSnapshot } from '@/types/domain';
 import { formatIndonesianDate } from '@/lib/utils';
+import { loadUserPreferences } from '@/services/userPreferences';
 
 type WeatherProviderMode = 'open-meteo' | 'bmkg';
 
 export function WeatherPage() {
   const { user, isConfigured } = useAuth();
-  const [provider, setProvider] = useState<WeatherProviderMode>('open-meteo');
+  const [provider, setProvider] = useState<WeatherProviderMode>(
+    () => loadUserPreferences().weatherProvider
+  );
   const [adm4Input, setAdm4Input] = useState(DEFAULT_BMKG_ADM4);
   const [locationQuery, setLocationQuery] = useState('');
   const [farms, setFarms] = useState<Farm[]>([]);

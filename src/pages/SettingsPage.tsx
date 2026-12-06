@@ -1,24 +1,72 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, KeyRound, LogOut, Save } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowUpRight,
+  BookOpen,
+  CloudSun,
+  Crosshair,
+  Download,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  KeyRound,
+  LogOut,
+  Printer,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
-import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { Badge } from '@/components/ui/Badge';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/services/supabase';
 import { getUserProfile, upsertUserProfile } from '@/services/profileService';
+import { listDiagnoses } from '@/services/diagnosisService';
+import {
+  clearDeviceCoordsCache,
+  reverseGeocodeCoordinates,
+} from '@/services/weatherService';
+import {
+  clearRememberedCredentials,
+  readRememberedEmailSync,
+} from '@/services/rememberedLoginStorage';
+import {
+  loadUserPreferences,
+  resetLocalPreferencesCache,
+  saveUserPreferences,
+  type PreferredWeatherProvider,
+  type UserPreferences,
+} from '@/services/userPreferences';
+import { DISEASE_GUIDES } from '@/data/diseases';
+import { downloadCsv } from '@/lib/utils';
+import { printDiagnosisReportPdf } from '@/lib/diagnosisReportPdf';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 export function SettingsPage() {
   const { user, isConfigured, signOut } = useAuth();
   const navigate = useNavigate();
+
+  // Profile & password state
   const [fullName, setFullName] = useState('');
   const [defaultLocation, setDefaultLocation] = useState('');
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -26,6 +74,33 @@ export function SettingsPage() {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  // Preferences & weather state
+  const [prefs, setPrefs] = useState<UserPreferences>(() => loadUserPreferences());
+  const [prefMessage, setPrefMessage] = useState<string | null>(null);
+
+  // Remembered login device vault state
+  const [rememberedState, setRememberedState] = useState(() =>
+    readRememberedEmailSync()
+  );
+  const [clearRememberConfirmOpen, setClearRememberConfirmOpen] =
+    useState(false);
+  const [rememberMessage, setRememberMessage] = useState<string | null>(null);
+
+  // Data export & cache reset state
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
+  const [dataMessage, setDataMessage] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [resetCacheConfirmOpen, setResetCacheConfirmOpen] = useState(false);
+
+  // PWA install prompt state
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalledPwa, setIsInstalledPwa] = useState(false);
+  const [pwaMessage, setPwaMessage] = useState<string | null>(null);
+
+  // Logout confirmation modal
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
@@ -45,6 +120,69 @@ export function SettingsPage() {
         // Ignore silent fetch errors until user saves
       });
   }, [user, isConfigured]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+        true;
+    setIsInstalledPwa(standalone);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setIsInstalledPwa(true);
+      setInstallPrompt(null);
+      setPwaMessage('PANENPULSE berhasil dipasang di perangkat Anda.');
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleDetectGpsLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setSaveError('Browser Anda tidak mendukung deteksi lokasi GPS.');
+      return;
+    }
+    setIsDetectingGps(true);
+    setSaveError(null);
+    setSaveMessage(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const label = await reverseGeocodeCoordinates(
+            Number(pos.coords.latitude.toFixed(4)),
+            Number(pos.coords.longitude.toFixed(4))
+          );
+          setDefaultLocation(label);
+          setSaveMessage(
+            `Lokasi GPS terdeteksi (${label}). Tekan "Simpan Profil" untuk menyimpan.`
+          );
+        } catch {
+          setSaveError('Gagal menerjemahkan koordinat GPS menjadi nama lokasi.');
+        } finally {
+          setIsDetectingGps(false);
+        }
+      },
+      () => {
+        setSaveError(
+          'Izin lokasi GPS ditolak atau tidak tersedia. Pastikan izin lokasi aktif di browser.'
+        );
+        setIsDetectingGps(false);
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 60_000 }
+    );
+  };
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -102,193 +240,641 @@ export function SettingsPage() {
     }
   };
 
+  const updatePreference = (patch: Partial<UserPreferences>, note?: string) => {
+    const next = saveUserPreferences(patch);
+    setPrefs(next);
+    if (note) {
+      setPrefMessage(note);
+    }
+  };
+
+  const handleClearRememberedLogin = async () => {
+    await clearRememberedCredentials();
+    try {
+      await navigator.credentials?.preventSilentAccess?.();
+    } catch {
+      // Ignore unsupported browser API
+    }
+    setRememberedState(readRememberedEmailSync());
+    setClearRememberConfirmOpen(false);
+    setRememberMessage(
+      'Data login "Ingat Saya" berhasil dihapus dari perangkat ini.'
+    );
+  };
+
+  const handleExportPdf = async () => {
+    if (!user || !isConfigured) {
+      setDataError('Masuk ke akun terlebih dahulu untuk mengunduh laporan PDF.');
+      return;
+    }
+    setIsExportingPdf(true);
+    setDataError(null);
+    setDataMessage(null);
+    try {
+      const records = await listDiagnoses(100);
+      if (records.length === 0) {
+        setDataError('Belum ada riwayat pemindaian daun di akun Anda.');
+        return;
+      }
+      const accountName =
+        fullName.trim() ||
+        (user.user_metadata?.full_name as string | undefined) ||
+        user.email?.split('@')[0] ||
+        'Petani PANENPULSE';
+      await printDiagnosisReportPdf({
+        records,
+        accountName,
+        accountEmail: user.email,
+        filterSummary: 'Seluruh Riwayat Akun',
+      });
+      setDataMessage('Dialog cetak / simpan Laporan PDF berhasil dibuka.');
+    } catch (err) {
+      setDataError(
+        err instanceof Error ? err.message : 'Gagal menyiapkan laporan PDF.'
+      );
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (!user || !isConfigured) {
+      setDataError('Masuk ke akun terlebih dahulu untuk mengekspor CSV.');
+      return;
+    }
+    setIsExportingCsv(true);
+    setDataError(null);
+    setDataMessage(null);
+    try {
+      const records = await listDiagnoses(100);
+      if (records.length === 0) {
+        setDataError('Belum ada riwayat pemindaian untuk diekspor.');
+        return;
+      }
+      downloadCsv(
+        `panenpulse-riwayat-${new Date().toISOString().slice(0, 10)}.csv`,
+        [
+          'Tanggal',
+          'Kebun',
+          'Kelas Prediksi',
+          'Nama Indonesia',
+          'Keyakinan (%)',
+          'Keyakinan Rendah',
+          'Versi Model',
+          'Catatan',
+        ],
+        records.map((item) => [
+          item.createdAt,
+          item.farmName ?? 'Tanpa kebun',
+          item.predictedClass,
+          DISEASE_GUIDES[item.predictedClass]?.indonesianName ??
+            item.predictedClass,
+          (item.confidence * 100).toFixed(1),
+          item.isUncertain ? 'Ya' : 'Tidak',
+          item.modelVersion,
+          item.notes ?? '',
+        ])
+      );
+      setDataMessage(`Berhasil mengekspor ${records.length} catatan ke CSV.`);
+    } catch (err) {
+      setDataError(
+        err instanceof Error ? err.message : 'Gagal mengekspor data CSV.'
+      );
+    } finally {
+      setIsExportingCsv(false);
+    }
+  };
+
+  const handleResetLocalCache = () => {
+    clearDeviceCoordsCache();
+    resetLocalPreferencesCache();
+    setPrefs(loadUserPreferences());
+    setResetCacheConfirmOpen(false);
+    setDataMessage(
+      'Cache lokasi dan preferensi lokal berhasil disegarkan ke setelan awal.'
+    );
+  };
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) {
+      setPwaMessage(
+        'Untuk memasang aplikasi, buka menu browser (⋮ atau Bagikan) lalu pilih "Install App" / "Tambahkan ke Layar Utama".'
+      );
+      return;
+    }
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setPwaMessage('Pemasangan PANENPULSE dimulai...');
+      setInstallPrompt(null);
+    }
+  };
+
   return (
     <AppShell
       title="Pengaturan Akun"
-      subtitle="Kelola profil petani, lokasi kebun default, dan keamanan kata sandi Anda."
+      subtitle="Kelola profil petani, preferensi cuaca, keamanan perangkat, pencadangan data, dan tampilan aplikasi."
     >
-      <div className="max-w-2xl">
-        <Card>
-          <CardHeader
-            title="Informasi Akun"
-            description="Kelola profil pengguna, lokasi kebun default, dan detail akun Anda."
-          />
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
-              <span className="text-xs text-[#718078]">Pengguna Saat Ini</span>
-              <span className="text-xs font-semibold text-[#18231D]">
-                {user?.email ?? 'Belum Masuk'}
-              </span>
+      <div className="grid gap-5 lg:grid-cols-12 items-start">
+        {/* LEFT COLUMN: Account, Password & Device Security */}
+        <div className="lg:col-span-6 space-y-5">
+          <Card>
+            <CardHeader
+              title="Informasi Akun"
+              description="Kelola profil petani, lokasi kebun default, dan kata sandi Anda."
+            />
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center justify-between rounded-2xl bg-[#F6F7F4] px-4 py-3">
+                <span className="text-xs text-[#718078]">
+                  Pengguna Saat Ini
+                </span>
+                <span className="text-xs font-semibold text-[#18231D]">
+                  {user?.email ?? 'Belum Masuk'}
+                </span>
+              </div>
+
+              {user && isConfigured ? (
+                <>
+                  <form onSubmit={handleSaveProfile} className="space-y-3 pt-2">
+                    {saveMessage && <Alert tone="healthy">{saveMessage}</Alert>}
+                    {saveError && <Alert tone="danger">{saveError}</Alert>}
+                    <Input
+                      label="Nama Lengkap"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Nama Anda"
+                    />
+                    <div className="space-y-1.5">
+                      <Input
+                        label="Lokasi Kebun Default"
+                        value={defaultLocation}
+                        onChange={(e) => setDefaultLocation(e.target.value)}
+                        placeholder="Contoh: Cilacap, Jawa Tengah"
+                      />
+                      <button
+                        type="button"
+                        disabled={isDetectingGps}
+                        onClick={handleDetectGpsLocation}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DA] bg-[#F7FAF6] px-3 py-1 text-[11px] font-semibold text-[#174C38] hover:bg-[#ECFDF5] disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <Crosshair className="h-3.5 w-3.5 text-[#1D9A5C]" />
+                        {isDetectingGps
+                          ? 'Mendeteksi lokasi GPS...'
+                          : 'Gunakan Lokasi GPS Saat Ini'}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        type="submit"
+                        size="sm"
+                        className="rounded-full px-5"
+                        isLoading={isSaving}
+                        leftIcon={<Save className="h-3.5 w-3.5" />}
+                      >
+                        Simpan Profil
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full"
+                        onClick={() => setLogoutConfirmOpen(true)}
+                      >
+                        Keluar
+                      </Button>
+                    </div>
+                  </form>
+
+                  <form
+                    onSubmit={handleUpdatePassword}
+                    className="space-y-3 border-t border-[#E6E8E3] pt-5 mt-5"
+                  >
+                    <div>
+                      <h3 className="font-display text-sm font-semibold text-[#18231D]">
+                        Ganti Kata Sandi
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[#718078]">
+                        Perbarui kata sandi akun Anda secara berkala.
+                      </p>
+                    </div>
+                    {passwordMessage && (
+                      <Alert tone="healthy">{passwordMessage}</Alert>
+                    )}
+                    {passwordError && (
+                      <Alert tone="danger">{passwordError}</Alert>
+                    )}
+                    <Input
+                      label="Kata Sandi Baru"
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      placeholder="Minimal 6 karakter"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      rightElement={
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword((prev) => !prev)}
+                          aria-label={
+                            showNewPassword
+                              ? 'Sembunyikan kata sandi baru'
+                              : 'Tampilkan kata sandi baru'
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#718078] hover:bg-[#EFF1EC] hover:text-[#18231D] transition-colors cursor-pointer"
+                        >
+                          {showNewPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      }
+                    />
+                    <Input
+                      label="Konfirmasi Kata Sandi Baru"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      placeholder="Ulangi kata sandi baru"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      rightElement={
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowConfirmPassword((prev) => !prev)
+                          }
+                          aria-label={
+                            showConfirmPassword
+                              ? 'Sembunyikan konfirmasi kata sandi'
+                              : 'Tampilkan konfirmasi kata sandi'
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#718078] hover:bg-[#EFF1EC] hover:text-[#18231D] transition-colors cursor-pointer"
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      }
+                    />
+                    <div className="pt-1">
+                      <Button
+                        type="submit"
+                        size="sm"
+                        variant="outline"
+                        className="rounded-full px-5"
+                        isLoading={isUpdatingPassword}
+                        leftIcon={<KeyRound className="h-3.5 w-3.5" />}
+                      >
+                        Ubah Kata Sandi
+                      </Button>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <div className="pt-1">
+                  <Link to="/login">
+                    <Button size="sm" className="rounded-full px-5">
+                      Masuk ke Akun
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
+          </Card>
 
-            {user && isConfigured && (
-              <>
-                <form onSubmit={handleSaveProfile} className="space-y-3 pt-2">
-                  {saveMessage && <Alert tone="healthy">{saveMessage}</Alert>}
-                  {saveError && <Alert tone="danger">{saveError}</Alert>}
-                  <Input
-                    label="Nama Lengkap"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Nama Anda"
-                  />
-                  <Input
-                    label="Lokasi Kebun Default"
-                    value={defaultLocation}
-                    onChange={(e) => setDefaultLocation(e.target.value)}
-                    placeholder="Contoh: Lembang, Jawa Barat"
-                  />
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Button
-                      type="submit"
-                      size="sm"
-                      className="rounded-full px-5"
-                      isLoading={isSaving}
-                      leftIcon={<Save className="h-3.5 w-3.5" />}
-                    >
-                      Simpan Profil
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="rounded-full"
-                      onClick={() => setLogoutConfirmOpen(true)}
-                    >
-                      Keluar
-                    </Button>
-                  </div>
-                </form>
-
-                <form
-                  onSubmit={handleUpdatePassword}
-                  className="space-y-3 border-t border-[#E6E8E3] pt-5 mt-5"
-                >
-                  <div>
-                    <h3 className="font-display text-sm font-semibold text-[#18231D]">
-                      Ganti Kata Sandi
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#718078]">
-                      Perbarui kata sandi akun Anda secara berkala.
+          {/* 2. Keamanan & Login Perangkat (Ingat Saya) */}
+          <Card>
+            <CardHeader
+              title="Keamanan & Login Perangkat"
+              description='Kelola kredensial terenkripsi fitur "Ingat Saya" pada browser ini.'
+            />
+            <div className="space-y-3">
+              {rememberMessage && (
+                <Alert tone="healthy">{rememberMessage}</Alert>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#18231D]">
+                      Status Ingat Saya
+                    </p>
+                    <p className="text-[11px] text-[#5E6D64] truncate">
+                      {rememberedState.rememberMe && rememberedState.email
+                        ? `Tersimpan untuk ${rememberedState.email}`
+                        : 'Tidak ada kredensial login tersimpan di browser ini'}
                     </p>
                   </div>
-                  {passwordMessage && (
-                    <Alert tone="healthy">{passwordMessage}</Alert>
-                  )}
-                  {passwordError && (
-                    <Alert tone="danger">{passwordError}</Alert>
-                  )}
-                  <Input
-                    label="Kata Sandi Baru"
-                    type={showNewPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    autoComplete="new-password"
-                    placeholder="Minimal 6 karakter"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    rightElement={
+                </div>
+                <Badge tone={rememberedState.rememberMe ? 'healthy' : 'neutral'}>
+                  {rememberedState.rememberMe ? 'Aktif' : 'Nonaktif'}
+                </Badge>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!rememberedState.rememberMe && !rememberedState.email}
+                className="rounded-full text-[#B91C1C] border-[#F3C5C4] hover:bg-[#FEF2F2]"
+                onClick={() => setClearRememberConfirmOpen(true)}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+              >
+                Hapus Login Tersimpan di Perangkat Ini
+              </Button>
+            </div>
+          </Card>
+        </div>
+
+        {/* RIGHT COLUMN: Weather Preferences, Data Backup, PWA & Help */}
+        <div className="lg:col-span-6 space-y-5">
+          {/* 3. Preferensi Cuaca & Peringatan Risiko */}
+          <Card>
+            <CardHeader
+              title="Preferensi Cuaca & Risiko Jamur"
+              description="Atur sumber data cuaca default serta ambang batas kewaspadaan kelembapan."
+            />
+            <div className="space-y-4">
+              {prefMessage && <Alert tone="healthy">{prefMessage}</Alert>}
+
+              <div>
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#18231D]">
+                  <CloudSun className="h-3.5 w-3.5 text-[#1D9A5C]" />
+                  Sumber Cuaca Default
+                </label>
+                <SelectDropdown
+                  ariaLabel="Sumber Cuaca Default"
+                  value={prefs.weatherProvider}
+                  onChange={(next) =>
+                    updatePreference(
+                      { weatherProvider: next as PreferredWeatherProvider },
+                      `Sumber cuaca default diubah ke ${next === 'bmkg' ? 'BMKG Open Data' : 'Open-Meteo'}.`
+                    )
+                  }
+                  className="w-full"
+                  options={[
+                    {
+                      value: 'open-meteo',
+                      label: 'Open-Meteo (Otomatis & Cepat)',
+                    },
+                    {
+                      value: 'bmkg',
+                      label: 'BMKG Open Data (Resmi Indonesia)',
+                    },
+                  ]}
+                  triggerClassName="h-10 w-full rounded-xl border border-[#E3E7DF] bg-[#F7F9F6] px-3 text-xs font-medium text-[#18231D]"
+                />
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-[#18231D]">
+                  Ambang Peringatan Kelembapan (Risiko Jamur)
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { value: 75, label: '75% · Ketat' },
+                    { value: 80, label: '80% · Ideal' },
+                    { value: 85, label: '85% · Tinggi' },
+                  ].map((opt) => {
+                    const active = prefs.humidityAlertThreshold === opt.value;
+                    return (
                       <button
+                        key={opt.value}
                         type="button"
-                        onClick={() => setShowNewPassword((prev) => !prev)}
-                        aria-label={
-                          showNewPassword
-                            ? 'Sembunyikan kata sandi baru'
-                            : 'Tampilkan kata sandi baru'
+                        onClick={() =>
+                          updatePreference(
+                            { humidityAlertThreshold: opt.value },
+                            `Batas peringatan kelembapan diatur ke ${opt.value}%.`
+                          )
                         }
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-[#718078] hover:bg-[#EFF1EC] hover:text-[#18231D] transition-colors cursor-pointer"
+                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'border-[#174C38] bg-[#174C38] text-white shadow-xs'
+                            : 'border-[#DCE5DA] bg-[#F7FAF6] text-[#5E6D64] hover:text-[#18231D]'
+                        }`}
                       >
-                        {showNewPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
+                        {opt.label}
                       </button>
-                    }
-                  />
-                  <Input
-                    label="Konfirmasi Kata Sandi Baru"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    autoComplete="new-password"
-                    placeholder="Ulangi kata sandi baru"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    rightElement={
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword((prev) => !prev)}
-                        aria-label={
-                          showConfirmPassword
-                            ? 'Sembunyikan konfirmasi kata sandi'
-                            : 'Tampilkan konfirmasi kata sandi'
-                        }
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-[#718078] hover:bg-[#EFF1EC] hover:text-[#18231D] transition-colors cursor-pointer"
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
-                    }
-                  />
-                  <div className="pt-1">
-                    <Button
-                      type="submit"
-                      size="sm"
-                      variant="outline"
-                      className="rounded-full px-5"
-                      isLoading={isUpdatingPassword}
-                      leftIcon={<KeyRound className="h-3.5 w-3.5" />}
-                    >
-                      Ubah Kata Sandi
-                    </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* 4. Data & Pencadangan Pribadi */}
+          <Card>
+            <CardHeader
+              title="Data & Pencadangan Pribadi"
+              description="Unduh laporan riwayat pemindaian akun atau segarkan cache lokal browser."
+            />
+            <div className="space-y-3">
+              {dataMessage && <Alert tone="healthy">{dataMessage}</Alert>}
+              {dataError && <Alert tone="danger">{dataError}</Alert>}
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full bg-white px-4"
+                  isLoading={isExportingPdf}
+                  onClick={() => void handleExportPdf()}
+                  leftIcon={<Printer className="h-3.5 w-3.5 text-[#174C38]" />}
+                >
+                  Unduh Laporan PDF
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full bg-white px-4"
+                  isLoading={isExportingCsv}
+                  onClick={() => void handleExportCsv()}
+                  leftIcon={<Download className="h-3.5 w-3.5 text-[#174C38]" />}
+                >
+                  Ekspor Riwayat (CSV)
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full border-[#F3C5C4] text-[#B91C1C] hover:bg-[#FEF2F2] px-4"
+                  onClick={() => setResetCacheConfirmOpen(true)}
+                  leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                >
+                  Reset Cache Lokal
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          {/* 5. Tampilan & Aplikasi (PWA) */}
+          <Card>
+            <CardHeader
+              title="Tampilan & Aplikasi (PWA)"
+              description="Pasang PANENPULSE ke layar utama perangkat atau aktifkan mode hemat baterai."
+            />
+            <div className="space-y-3">
+              {pwaMessage && <Alert tone="info">{pwaMessage}</Alert>}
+
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Smartphone className="h-4 w-4 shrink-0 text-[#174C38]" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#18231D]">
+                      Aplikasi Perangkat (PWA)
+                    </p>
+                    <p className="text-[11px] text-[#5E6D64]">
+                      {isInstalledPwa
+                        ? 'PANENPULSE sudah terpasang di perangkat ini.'
+                        : 'Akses lebih cepat langsung dari layar utama.'}
+                    </p>
                   </div>
-                </form>
-              </>
-            )}
-          </div>
-        </Card>
+                </div>
+                {isInstalledPwa ? (
+                  <Badge tone="healthy">Terpasang</Badge>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="rounded-full px-4 shrink-0"
+                    onClick={() => void handleInstallPwa()}
+                  >
+                    Pasang App
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#18231D]">
+                      Mode Hemat Baterai / Kurangi Animasi
+                    </p>
+                    <p className="text-[11px] text-[#5E6D64]">
+                      Meminimalkan transisi & animasi untuk perangkat ringan.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={prefs.reducedMotion}
+                  aria-label="Aktifkan mode hemat baterai / kurangi animasi"
+                  onClick={() =>
+                    updatePreference(
+                      { reducedMotion: !prefs.reducedMotion },
+                      !prefs.reducedMotion
+                        ? 'Mode hemat baterai / kurangi animasi diaktifkan.'
+                        : 'Animasi penuh diaktifkan kembali.'
+                    )
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    prefs.reducedMotion ? 'bg-[#174C38]' : 'bg-[#CBD5CE]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                      prefs.reducedMotion ? 'translate-x-5.5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          {/* 6. Bantuan & Tentang Aplikasi */}
+          <Card>
+            <CardHeader
+              title="Bantuan & Tentang PANENPULSE"
+              description="Akses panduan perawatan kebun, referensi penyakit, dan informasi aplikasi."
+            />
+            <div className="space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Link
+                  to="/education"
+                  className="flex items-center justify-between rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-semibold text-[#18231D] hover:border-[#174C38]/35 hover:bg-white transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-[#1D9A5C]" />
+                    Edukasi Kebun
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#718078]" />
+                </Link>
+                <Link
+                  to="/diseases"
+                  className="flex items-center justify-between rounded-2xl border border-[#E6E8E3] bg-[#F7FAF6] px-3.5 py-2.5 text-xs font-semibold text-[#18231D] hover:border-[#174C38]/35 hover:bg-white transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-[#1D9A5C]" />
+                    Info 6 Penyakit Daun
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#718078]" />
+                </Link>
+              </div>
+
+              <div className="rounded-2xl bg-[#F6F7F4] p-3.5 text-[11px] leading-relaxed text-[#5E6D64]">
+                <p className="font-semibold text-[#18231D]">
+                  PANENPULSE v1.0.0 · Grow Smarter. Harvest Better.
+                </p>
+                <p className="mt-1">
+                  Hasil analisis AI merupakan alat bantu skrining awal untuk
+                  membantu petani mengenali gejala penyakit daun tomat lebih
+                  dini. Selalu padukan dengan pengamatan langsung di lapangan
+                  atau konsultasi penyuluh pertanian setempat.
+                </p>
+              </div>
+            </div>
+          </Card>
+        </div>
       </div>
 
-      <ResponsiveModal
+      {/* Confirm Dialogs */}
+      <ConfirmDialog
         open={logoutConfirmOpen}
         onClose={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          navigate('/', { replace: true });
+          void signOut();
+        }}
         title="Yakin ingin Logout?"
-        subtitle={
+        subtitle="Keluar dari Akun"
+        description={
           user?.email
-            ? `Anda akan keluar dari akun ${user.email}.`
+            ? `Anda akan keluar dari akun ${user.email} pada perangkat ini.`
             : 'Sesi akun Anda akan diakhiri dari perangkat ini.'
         }
-      >
-        <div className="mt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            className="rounded-full px-5"
-            onClick={() => setLogoutConfirmOpen(false)}
-          >
-            Batal
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            size="md"
-            className="rounded-full px-5"
-            onClick={() => {
-              setLogoutConfirmOpen(false);
-              navigate('/', { replace: true });
-              void signOut();
-            }}
-            leftIcon={<LogOut className="h-4 w-4" />}
-          >
-            Ya, Logout
-          </Button>
-        </div>
-      </ResponsiveModal>
+        confirmLabel="Ya, Logout"
+        icon={<LogOut className="h-5 w-5" />}
+      />
+
+      <ConfirmDialog
+        open={clearRememberConfirmOpen}
+        onClose={() => setClearRememberConfirmOpen(false)}
+        onConfirm={handleClearRememberedLogin}
+        title="Hapus Login Tersimpan?"
+        subtitle="Keamanan Perangkat"
+        description='Email dan kata sandi terenkripsi yang disimpan oleh fitur "Ingat Saya" akan dihapus dari browser ini. Anda perlu mengetik ulang saat login berikutnya.'
+        confirmLabel="Ya, Hapus dari Perangkat"
+      />
+
+      <ConfirmDialog
+        open={resetCacheConfirmOpen}
+        onClose={() => setResetCacheConfirmOpen(false)}
+        onConfirm={handleResetLocalCache}
+        title="Reset Cache Lokal?"
+        subtitle="Segarkan Data Lokal"
+        description="Cache koordinat lokasi GPS dan preferensi lokal (sumber cuaca, ambang kelembapan, dan mode hemat animasi) akan dikembalikan ke setelan awal. Data kebun dan riwayat di akun Supabase Anda tetap aman."
+        confirmLabel="Ya, Reset Cache"
+      />
     </AppShell>
   );
 }
