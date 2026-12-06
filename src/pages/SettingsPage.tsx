@@ -15,7 +15,7 @@ export function SettingsPage() {
   const { user, isConfigured, signOut } = useAuth();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
-  const [defaultLocation, setDefaultLocation] = useState('Lembang, Jawa Barat');
+  const [defaultLocation, setDefaultLocation] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -34,9 +34,11 @@ export function SettingsPage() {
       .then((profile) => {
         if (profile) {
           setFullName(profile.fullName);
-          if (profile.defaultLocation) {
-            setDefaultLocation(profile.defaultLocation);
-          }
+          setDefaultLocation(
+            profile.defaultLocation.trim().toLowerCase() === 'lembang, jawa barat'
+              ? ''
+              : profile.defaultLocation
+          );
         }
       })
       .catch(() => {

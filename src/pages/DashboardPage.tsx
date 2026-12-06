@@ -78,8 +78,12 @@ export function DashboardPage() {
 
     let active = true;
     const selectedFarm = farms.find((f) => f.id === selectedFarmId);
+    const normalizedProfileLoc =
+      profileLocation.trim().toLowerCase() === 'lembang, jawa barat'
+        ? ''
+        : profileLocation.trim();
     const targetLocation =
-      selectedFarm?.location || profileLocation || farms[0]?.location || '';
+      selectedFarm?.location || farms[0]?.location || normalizedProfileLoc || '';
 
     setWeatherLoading(true);
     const request = targetLocation

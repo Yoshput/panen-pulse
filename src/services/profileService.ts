@@ -43,7 +43,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   return {
     id: row.id,
     fullName: row.full_name ?? '',
-    defaultLocation: row.default_location ?? 'Lembang, Jawa Barat',
+    defaultLocation: row.default_location ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -66,7 +66,7 @@ export async function ensureFarmerProfile(
       {
         id: userId,
         full_name: fallbackFullName?.trim() || null,
-        default_location: 'Lembang, Jawa Barat',
+        default_location: null,
       },
       { onConflict: 'id', ignoreDuplicates: true }
     )
@@ -78,7 +78,7 @@ export async function ensureFarmerProfile(
   return {
     id: row.id,
     fullName: row.full_name ?? '',
-    defaultLocation: row.default_location ?? 'Lembang, Jawa Barat',
+    defaultLocation: row.default_location ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
