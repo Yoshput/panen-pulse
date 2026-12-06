@@ -956,31 +956,41 @@ export function LandingPage() {
                     <ScanLine className="h-5 w-5 text-[#B8E986]" />
                   </div>
                   <span className="text-sm font-semibold text-[#B8E986]">
-                    Skrining Visual Daun
+                    Cek Kesehatan Daun
                   </span>
                 </div>
 
                 <h3 className="mt-5 font-display text-2xl sm:text-[28px] font-semibold leading-snug">
-                  Deteksi Dini Gejala Daun Langsung dari Kamera Ponsel
+                  Deteksi Dini Penyakit Daun Tomat dalam Hitungan Detik
                 </h3>
 
                 <p className="mt-3 text-sm sm:text-base leading-relaxed text-white/80">
-                  Klasifikasi 6 kondisi daun tomat pada resolusi 224×224 RGB
-                  tanpa mengunggah foto mentah ke server inferensi eksternal.
+                  Cukup foto satu helai daun tomat dari ponsel Anda untuk
+                  mengenali 6 kondisi daun secara cepat dan praktis langsung di
+                  kebun.
                 </p>
 
                 <ul className="mt-6 space-y-3 text-sm sm:text-[15px] text-white/90">
                   <li data-solusi-check className="flex items-center gap-2.5">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
-                    <span>Eksekusi WebGPU cepat dengan fallback WASM</span>
+                    <span>
+                      Scan Daun — Foto langsung dari kamera atau unggah dari
+                      galeri
+                    </span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
-                    <span>Peringatan jujur saat keyakinan model rendah</span>
+                    <span>
+                      Analisis &amp; Pencegahan — Ketahui gejala penyakit beserta
+                      langkah penanganan awal
+                    </span>
                   </li>
                   <li data-solusi-check className="flex items-center gap-2.5">
                     <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#B8E986]" />
-                    <span>Panduan pencegahan & penanganan awal terstruktur</span>
+                    <span>
+                      Simpan ke Kebun — Catat riwayat dan tandai posisi tanaman
+                      di peta kebun Anda
+                    </span>
                   </li>
                 </ul>
               </div>
@@ -993,7 +1003,7 @@ export function LandingPage() {
                       className="rounded-full bg-[#B8E986] text-[#0C1C14] hover:bg-[#c8f29d] font-semibold px-5"
                       rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
                     >
-                      Buka AI Diagnosis
+                      Mulai Scan Daun
                     </Button>
                   </Link>
                 </div>
