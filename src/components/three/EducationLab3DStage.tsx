@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { AlertTriangle, Rotate3d } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { createCurvedTomatoLeafGeometry } from './buildFarmPlotEnvironment';
 import {
   buildAirflowStreams,
@@ -57,12 +57,6 @@ function StageHud({
           </span>
         </div>
       )}
-      <div className="pointer-events-none absolute bottom-2.5 left-2.5">
-        <span className="inline-flex items-center gap-1 rounded-full border border-white/75 bg-white/82 px-2 py-0.5 text-[10px] font-medium text-[#5E6D64] backdrop-blur-md">
-          <Rotate3d className="h-3 w-3 text-[#174C38]" />
-          3D Interaktif
-        </span>
-      </div>
     </>
   );
 }

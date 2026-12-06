@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { AlertTriangle, Rotate3d } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import {
   buildAirflowStreams,
   buildDetailedTomatoPlant,
@@ -288,13 +288,6 @@ export function EducationShowcase3DScene({
           </span>
         </div>
       )}
-
-      <div className="pointer-events-none absolute bottom-3 left-3">
-        <span className="inline-flex items-center gap-1 rounded-full border border-white/75 bg-white/80 px-2.5 py-1 text-[10px] font-medium text-[#5E6D64] backdrop-blur-md">
-          <Rotate3d className="h-3 w-3 text-[#174C38]" />
-          Seret untuk putar 3D
-        </span>
-      </div>
     </div>
   );
 }
