@@ -36,6 +36,7 @@ import {
   formatConfidencePercent,
   formatIndonesianDate,
 } from '@/lib/utils';
+import { printDiagnosisReportPdf } from '@/lib/diagnosisReportPdf';
 
 type DateRangeFilter = 'all' | '7d' | '30d';
 
@@ -57,6 +58,7 @@ export function HistoryPage() {
     null
   );
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isPrintingReport, setIsPrintingReport] = useState(false);
 
   const fetchHistory = useCallback(async () => {
     if (!user || !isConfigured) return;
@@ -141,6 +143,42 @@ export function HistoryPage() {
     );
   };
 
+  const handlePrintReport = async () => {
+    if (filtered.length === 0) return;
+    setIsPrintingReport(true);
+    try {
+      const farmLabel =
+        farmFilter === 'all'
+          ? 'Semua Kebun'
+          : farmFilter === 'none'
+            ? 'Tanpa Kebun'
+            : (farms.find((f) => f.id === farmFilter)?.name ?? 'Kebun Terpilih');
+      const classLabel =
+        classFilter === 'all'
+          ? 'Semua Kelas'
+          : (DISEASE_GUIDES[classFilter]?.indonesianName ?? classFilter);
+      const dateLabel =
+        dateFilter === 'all'
+          ? 'Semua Waktu'
+          : dateFilter === '7d'
+            ? '7 Hari Terakhir'
+            : '30 Hari Terakhir';
+      const accountName =
+        (user?.user_metadata?.full_name as string | undefined) ||
+        user?.email?.split('@')[0] ||
+        'Petani PANENPULSE';
+
+      await printDiagnosisReportPdf({
+        records: filtered,
+        accountName,
+        accountEmail: user?.email,
+        filterSummary: `${classLabel} · ${farmLabel} · ${dateLabel}`,
+      });
+    } finally {
+      setIsPrintingReport(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!recordToDelete) return;
     setIsDeleting(true);
@@ -181,10 +219,11 @@ export function HistoryPage() {
                 variant="outline"
                 size="sm"
                 className="h-10 rounded-full bg-white px-4"
-                onClick={() => window.print()}
+                isLoading={isPrintingReport}
+                onClick={() => void handlePrintReport()}
                 leftIcon={<Printer className="h-3.5 w-3.5" />}
               >
-                Cetak
+                Cetak Laporan PDF
               </Button>
             </>
           )}
