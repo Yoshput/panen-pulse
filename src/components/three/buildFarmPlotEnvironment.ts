@@ -89,7 +89,7 @@ function createWeedmatTexture(): THREE.CanvasTexture {
 /**
  * Generates warm timber plank grain texture for raised bed frames.
  */
-function createWoodGrainTexture(): THREE.CanvasTexture {
+export function createWoodGrainTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -118,7 +118,7 @@ function createWoodGrainTexture(): THREE.CanvasTexture {
 /**
  * Generates dark volcanic humus soil texture (Andosol) for cultivation beds.
  */
-function createSoilTexture(): THREE.CanvasTexture {
+export function createSoilTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -1112,7 +1112,7 @@ export function buildPlantingTent(
  * Generates an alpha-cutout serrated tomato leaflet texture with neutral-bright lamina
  * shading so per-instance color multiplication preserves disease & chlorophyll hues cleanly.
  */
-function createTomatoLeafletTexture(): THREE.CanvasTexture {
+export function createTomatoLeafletTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 160;
