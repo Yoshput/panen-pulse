@@ -29,7 +29,6 @@ import {
   Minimize2,
   Minus,
   Plus,
-  RotateCcw,
   ScanLine,
   Settings2,
   Sparkles,
@@ -543,8 +542,8 @@ export function FarmPlot3DVisualizer({
     ((beds: number, rows: number) => void) | null
   >(null);
   const syncVisualsRef = useRef<(() => void) | null>(null);
-  const resetCameraRef = useRef<(() => void) | null>(null);
   const focusPlantRef = useRef<((idx: number) => void) | null>(null);
+  const viewportStageRef = useRef<HTMLDivElement>(null);
 
   const selectedPlacement = useMemo(
     () =>
@@ -1389,11 +1388,6 @@ export function FarmPlot3DVisualizer({
 
     rebuildPlotRef.current = rebuildPlot;
     syncVisualsRef.current = syncSlotVisuals;
-    resetCameraRef.current = () =>
-      resetCameraForGrid(
-        layoutRef.current.bedCount,
-        layoutRef.current.rowsPerBed
-      );
     focusPlantRef.current = (idx: number) => {
       const p = activeLayers?.placements[idx];
       if (!p) return;
@@ -1553,7 +1547,6 @@ export function FarmPlot3DVisualizer({
       cancelAnimationFrame(rafId);
       rebuildPlotRef.current = null;
       syncVisualsRef.current = null;
-      resetCameraRef.current = null;
       focusPlantRef.current = null;
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -1600,27 +1593,77 @@ export function FarmPlot3DVisualizer({
     }
   }, [initialSlotIndex, gridMetrics.totalSlots]);
 
+  const handleToggleFullscreen = useCallback(() => {
+    setIsFullscreen((prev) => {
+      const next = !prev;
+      if (next) {
+        const el = viewportStageRef.current;
+        if (el && typeof el.requestFullscreen === 'function') {
+          void el.requestFullscreen().catch(() => {
+            // Fall back cleanly to fixed viewport fullscreen
+          });
+        }
+      } else if (
+        typeof document !== 'undefined' &&
+        document.fullscreenElement &&
+        typeof document.exitFullscreen === 'function'
+      ) {
+        void document.exitFullscreen().catch(() => {
+          // Ignore exit errors
+        });
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+    };
+  }, []);
+
   useEffect(() => {
     if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsFullscreen(false);
+      if (e.key === 'Escape') {
+        if (
+          document.fullscreenElement &&
+          typeof document.exitFullscreen === 'function'
+        ) {
+          void document.exitFullscreen().catch(() => {});
+        }
+        setIsFullscreen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isFullscreen]);
 
   const todayIso = getTodayIsoDate();
 
   return (
     <Card
+      padded={!isFullscreen}
       className={cn(
-        'p-4 sm:p-5',
-        isFullscreen &&
-          'fixed inset-3 z-50 flex flex-col overflow-y-auto shadow-2xl'
+        isFullscreen
+          ? 'fixed inset-0 z-[110] flex h-[100dvh] w-[100vw] flex-col overflow-hidden rounded-none border-0 bg-[#E4EFE6] p-0 shadow-none backdrop-blur-none'
+          : 'p-4 sm:p-5'
       )}
     >
       {/* 1. Compact 4-Metric Summary Strip */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {!isFullscreen && (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-2xl border border-[#E6E8E3] bg-[#F7F9F6] px-3.5 py-2.5">
           <p className="text-[11px] font-medium text-[#718078]">
             Petak Ditanami
@@ -1682,12 +1725,31 @@ export function FarmPlot3DVisualizer({
           </p>
         </div>
       </div>
+      )}
 
       {/* 2. Main 12-Col Workspace: 3D Garden Left (8 Cols) + Guided Panel Right (4 Cols) */}
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-12">
+      <div
+        className={cn(
+          isFullscreen
+            ? 'flex-1 h-full w-full'
+            : 'mt-4 grid items-start gap-4 lg:grid-cols-12'
+        )}
+      >
         {/* LEFT: 3D Viewport + Floating Controls + Time Slider */}
-        <div className="lg:col-span-8 space-y-2.5">
-          <div className="relative h-[400px] sm:h-[490px] w-full overflow-hidden rounded-2xl border border-[#DCE3D9] bg-[#E4EFE6]">
+        <div
+          className={cn(
+            isFullscreen ? 'h-full w-full' : 'lg:col-span-8 space-y-2.5'
+          )}
+        >
+          <div
+            ref={viewportStageRef}
+            className={cn(
+              'relative w-full overflow-hidden bg-[#E4EFE6]',
+              isFullscreen
+                ? 'h-full rounded-none border-0'
+                : 'h-[400px] sm:h-[490px] rounded-2xl border border-[#DCE3D9]'
+            )}
+          >
             {webglUnsupported ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                 <AlertTriangle className="h-8 w-8 text-[#D99A35]" />
@@ -1748,17 +1810,8 @@ export function FarmPlot3DVisualizer({
               <div className="pointer-events-auto flex items-center gap-1.5">
                 <button
                   type="button"
-                  title="Reset sudut pandang kamera"
-                  onClick={() => resetCameraRef.current?.()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/92 px-3 text-xs font-medium text-[#18231D] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Reset</span>
-                </button>
-                <button
-                  type="button"
                   title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
-                  onClick={() => setIsFullscreen((prev) => !prev)}
+                  onClick={handleToggleFullscreen}
                   className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/92 px-3 text-xs font-medium text-[#18231D] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
                 >
                   {isFullscreen ? (
@@ -1805,7 +1858,8 @@ export function FarmPlot3DVisualizer({
           </div>
 
           {/* Clean Compact Time-Simulation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F8FAF7] px-3.5 py-2">
+          {!isFullscreen && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6E8E3] bg-[#F8FAF7] px-3.5 py-2">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#174C38]" />
               <span className="text-xs font-medium text-[#5E6D64]">
@@ -1839,10 +1893,12 @@ export function FarmPlot3DVisualizer({
               )}
             </div>
           </div>
+          )}
         </div>
 
         {/* RIGHT: Clean 2-Tab Control Panel (Detail Petak vs Atur Lahan) */}
-        <div className="lg:col-span-4 flex flex-col gap-3">
+        {!isFullscreen && (
+          <div className="lg:col-span-4 flex flex-col gap-3">
           {/* 2-Tab Switcher */}
           <div className="grid grid-cols-2 rounded-2xl border border-[#DCE3D9] bg-[#F3F5F1] p-1">
             <button
@@ -2388,6 +2444,7 @@ export function FarmPlot3DVisualizer({
             </div>
           )}
         </div>
+        )}
       </div>
 
       <ConfirmDialog
