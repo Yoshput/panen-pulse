@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
 
 interface HeroBotanicalBackdropProps {
   paused?: boolean;
+  pauseControllerRef?: MutableRefObject<((paused: boolean) => void) | null>;
 }
 
 export function HeroBotanicalBackdrop({
   paused = false,
+  pauseControllerRef,
 }: HeroBotanicalBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
@@ -15,6 +17,18 @@ export function HeroBotanicalBackdrop({
     pausedRef.current = paused;
     syncLoopRef.current?.();
   }, [paused]);
+
+  useEffect(() => {
+    if (!pauseControllerRef) return;
+    pauseControllerRef.current = (nextPaused: boolean) => {
+      if (pausedRef.current === nextPaused) return;
+      pausedRef.current = nextPaused;
+      syncLoopRef.current?.();
+    };
+    return () => {
+      pauseControllerRef.current = null;
+    };
+  }, [pauseControllerRef]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

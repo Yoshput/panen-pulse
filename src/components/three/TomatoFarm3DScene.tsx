@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -81,12 +87,14 @@ export function TomatoFarm3DScene({
   allowFullscreen = true,
   inlineFullscreen = false,
   active = true,
+  activeControllerRef,
   continueHref,
   className,
 }: {
   allowFullscreen?: boolean;
   inlineFullscreen?: boolean;
   active?: boolean;
+  activeControllerRef?: MutableRefObject<((active: boolean) => void) | null>;
   continueHref?: string;
   className?: string;
 }) {
@@ -94,6 +102,7 @@ export function TomatoFarm3DScene({
   const inlineFullscreenRef = useRef<boolean>(inlineFullscreen);
   inlineFullscreenRef.current = inlineFullscreen;
   const activeRef = useRef<boolean>(active || false);
+  const isFullscreenRef = useRef<boolean>(false);
   const syncLoopRef = useRef<(() => void) | null>(null);
 
   const modeRef = useRef<TourControlMode>('auto');
@@ -125,9 +134,21 @@ export function TomatoFarm3DScene({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
+    isFullscreenRef.current = isFullscreen;
     activeRef.current = active || isFullscreen;
     syncLoopRef.current?.();
   }, [active, isFullscreen]);
+
+  useEffect(() => {
+    if (!activeControllerRef) return;
+    activeControllerRef.current = (nextActive: boolean) => {
+      activeRef.current = nextActive || isFullscreenRef.current;
+      syncLoopRef.current?.();
+    };
+    return () => {
+      activeControllerRef.current = null;
+    };
+  }, [activeControllerRef]);
   const [showAnalog, setShowAnalog] = useState(false);
   const [hoveredStation, setHoveredStation] = useState<number | null>(null);
   const [nearbyStationIdx, setNearbyStationIdx] = useState<number | null>(null);
@@ -286,10 +307,13 @@ export function TomatoFarm3DScene({
     const container = mountRef.current;
     if (!container) return;
 
+    const isMobileViewport =
+      typeof window !== 'undefined' && window.innerWidth < 768;
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobileViewport,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -297,13 +321,11 @@ export function TomatoFarm3DScene({
       return;
     }
 
-    const isMobileViewport =
-      typeof window !== 'undefined' && window.innerWidth < 768;
     const maxDpr = isMobileViewport
-      ? 1.25
+      ? 1.0
       : inlineFullscreenRef.current
-        ? 1.35
-        : 1.5;
+        ? 1.2
+        : 1.35;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(
       container.clientWidth,
@@ -501,6 +523,10 @@ export function TomatoFarm3DScene({
     const phoneCamPos = new THREE.Vector3();
     const leafAimVec = new THREE.Vector3();
     const phoneSide = new THREE.Vector3();
+    const posOnTrail = new THREE.Vector3();
+    const tangentOnTrail = new THREE.Vector3();
+    const outwardVec = new THREE.Vector3();
+    const toLeafVec = new THREE.Vector3();
 
     const setCaptionSafe = (text: string) => {
       if (text !== lastCaption) {
@@ -519,7 +545,7 @@ export function TomatoFarm3DScene({
       const activePovMode = povModeRef.current;
       const phaseChanged =
         nextPhase !== lastHudPhase || activePovMode !== lastHudPovMode;
-      const intervalElapsed = nowTime - lastHudSync > 0.07;
+      const intervalElapsed = nowTime - lastHudSync > 0.15;
 
       if (!phaseChanged && (nextPhase === 'idle' || !intervalElapsed)) {
         return;
@@ -623,14 +649,8 @@ export function TomatoFarm3DScene({
         );
       });
 
-      const posAttr = garden.dustParticles.geometry.getAttribute(
-        'position'
-      ) as THREE.BufferAttribute;
-      for (let i = 0; i < posAttr.count; i++) {
-        const y = posAttr.getY(i) + Math.sin(elapsed * 0.6 + i) * 0.0008;
-        posAttr.setY(i, y > 3.1 ? 0.5 : y);
-      }
-      posAttr.needsUpdate = true;
+      garden.dustParticles.position.y = Math.sin(elapsed * 0.55) * 0.09;
+      garden.dustParticles.rotation.y = elapsed * 0.025;
 
       // Read WASD / Arrow Keys + Virtual Analog Input
       const keys = keysPressedRef.current;
@@ -752,8 +772,8 @@ export function TomatoFarm3DScene({
           scanTimerRef.current = 0;
         }
 
-        const posOnTrail = garden.trailCurve.getPointAt(currentTRef.current);
-        const tangentOnTrail = garden.trailCurve.getTangentAt(currentTRef.current);
+        garden.trailCurve.getPointAt(currentTRef.current, posOnTrail);
+        garden.trailCurve.getTangentAt(currentTRef.current, tangentOnTrail);
         freePosRef.current.copy(posOnTrail);
         farmer.root.position.copy(posOnTrail);
 
@@ -793,21 +813,22 @@ export function TomatoFarm3DScene({
           );
           syncScanHudSafe(nowTime, 'idle', 0, null);
 
-          const outward = new THREE.Vector3(posOnTrail.x, 0, posOnTrail.z)
+          outwardVec
+            .set(posOnTrail.x, 0, posOnTrail.z)
             .normalize()
             .multiplyScalar(isPortrait ? 3.2 : 2.6);
           desiredCamPos.set(
-            posOnTrail.x + outward.x - tangentOnTrail.x * 1.8,
+            posOnTrail.x + outwardVec.x - tangentOnTrail.x * 1.8,
             isPortrait ? 2.45 : 2.25,
-            posOnTrail.z + outward.z - tangentOnTrail.z * 1.8
+            posOnTrail.z + outwardVec.z - tangentOnTrail.z * 1.8
           );
           desiredTarget.set(posOnTrail.x * 0.55, 0.95, posOnTrail.z * 0.55);
         } else {
           // Arrived at plant station: raise smartphone realistically -> switch into Phone POV
           scanTimerRef.current += dt;
           const leafPos = targetStation.leafWorldPos;
-          const toLeaf = leafPos.clone().sub(posOnTrail).setY(0).normalize();
-          const faceYaw = Math.atan2(toLeaf.x, toLeaf.z);
+          toLeafVec.copy(leafPos).sub(posOnTrail).setY(0).normalize();
+          const faceYaw = Math.atan2(toLeafVec.x, toLeafVec.z);
           freeYawRef.current = lerpAngle(freeYawRef.current, faceYaw, 0.16);
           farmer.root.rotation.y = freeYawRef.current;
 
@@ -931,16 +952,16 @@ export function TomatoFarm3DScene({
             }
           }
 
-          phoneSide.set(toLeaf.z, 0, -toLeaf.x);
+          phoneSide.set(toLeafVec.z, 0, -toLeafVec.x);
           shoulderCamPos
             .copy(posOnTrail)
-            .addScaledVector(toLeaf, -0.58)
+            .addScaledVector(toLeafVec, -0.58)
             .addScaledVector(phoneSide, 0.56);
           shoulderCamPos.y = 1.46;
 
           // Optical camera sits cleanly ahead of the raised phone lens targeting the 3D leaf
           farmer.phoneCameraLens.getWorldPosition(lensWorldPos);
-          phoneCamPos.copy(lensWorldPos).addScaledVector(toLeaf, 0.22);
+          phoneCamPos.copy(lensWorldPos).addScaledVector(toLeafVec, 0.22);
           phoneCamPos.x += Math.sin(elapsed * 1.9) * 0.004;
           phoneCamPos.y += 0.02 + Math.cos(elapsed * 1.5) * 0.003;
 
@@ -949,7 +970,7 @@ export function TomatoFarm3DScene({
             phoneCamPos,
             povBlendRef.current
           );
-          desiredTarget.copy(leafPos).add(new THREE.Vector3(0, 0.015, 0));
+          desiredTarget.set(leafPos.x, leafPos.y + 0.015, leafPos.z);
           desiredFov = THREE.MathUtils.lerp(baseFov, phoneFov, povBlendRef.current);
         }
       }
@@ -1117,7 +1138,7 @@ export function TomatoFarm3DScene({
       {/* Top HUD Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 sm:top-5 sm:left-5 sm:right-5">
         <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-2">
-          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-white/65 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_rgba(16,36,26,0.1)] backdrop-blur-xl">
+          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-white/65 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_rgba(16,36,26,0.1)] backdrop-blur-sm">
             <span className="truncate">{phaseCaption}</span>
           </div>
 
@@ -1126,7 +1147,7 @@ export function TomatoFarm3DScene({
               type="button"
               onClick={toggleAtmosphere}
               title="Ganti suasana Cerah / Cuaca Nyata Open-Meteo"
-              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-white/60 bg-white/78 px-3 py-1 text-[11px] sm:text-xs font-medium text-[#5E6D64] hover:text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_16px_rgba(16,36,26,0.08)] backdrop-blur-xl cursor-pointer"
+              className="inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-white/60 bg-white/90 px-3 py-1 text-[11px] sm:text-xs font-medium text-[#5E6D64] hover:text-[#18231D] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_16px_rgba(16,36,26,0.08)] backdrop-blur-sm cursor-pointer"
             >
               {atmosphere === 'live-weather' ? (
                 <CloudRain className="h-3.5 w-3.5 shrink-0 text-[#5588C8]" />
@@ -1151,10 +1172,10 @@ export function TomatoFarm3DScene({
                 title="Ganti POV Handphone / Kamera Eksternal [V]"
                 aria-label="Ganti POV Pemindaian"
                 className={cn(
-                  'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium cursor-pointer transition-all backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.1)]',
+                  'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium cursor-pointer transition-all backdrop-blur-sm shadow-[0_6px_18px_rgba(16,36,26,0.1)]',
                   povMode === 'phone'
                     ? 'border-[#27A666]/60 bg-[#174C38]/92 text-white'
-                    : 'border-white/65 bg-white/80 text-[#18231D]'
+                    : 'border-white/65 bg-white/90 text-[#18231D]'
                 )}
               >
                 {povMode === 'phone' ? (
@@ -1174,10 +1195,10 @@ export function TomatoFarm3DScene({
               title="Tampilkan / Sembunyikan Analog 3D"
               aria-label="Toggle Analog Kontrol"
               className={cn(
-                'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium cursor-pointer transition-all backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.1)]',
+                'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium cursor-pointer transition-all backdrop-blur-sm shadow-[0_6px_18px_rgba(16,36,26,0.1)]',
                 showAnalog
                   ? 'border-[#27A666]/60 bg-[#174C38]/92 text-white'
-                  : 'border-white/65 bg-white/80 text-[#18231D]'
+                  : 'border-white/65 bg-white/90 text-[#18231D]'
               )}
             >
               <Gamepad2 className="h-3.5 w-3.5" />
@@ -1187,7 +1208,7 @@ export function TomatoFarm3DScene({
             {continueHref && !isFullscreen && (
               <a
                 href={continueHref}
-                className="inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#10241A]/90 px-3 text-xs font-medium text-white hover:bg-[#174C38] transition-colors backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.18)]"
+                className="inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#10241A]/92 px-3 text-xs font-medium text-white hover:bg-[#174C38] transition-colors backdrop-blur-sm shadow-[0_6px_18px_rgba(16,36,26,0.18)]"
               >
                 <span className="hidden sm:inline">Lanjut Gulir</span>
                 <span className="sm:hidden">Lanjut</span>
@@ -1199,7 +1220,7 @@ export function TomatoFarm3DScene({
               <button
                 type="button"
                 onClick={() => setIsFullscreen((prev) => !prev)}
-                className="inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#10241A]/90 px-3 text-xs font-medium text-white hover:bg-[#174C38] transition-colors cursor-pointer backdrop-blur-xl shadow-[0_6px_18px_rgba(16,36,26,0.18)]"
+                className="inline-flex h-8.5 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#10241A]/92 px-3 text-xs font-medium text-white hover:bg-[#174C38] transition-colors cursor-pointer backdrop-blur-sm shadow-[0_6px_18px_rgba(16,36,26,0.18)]"
               >
                 {isFullscreen ? (
                   <>
@@ -1262,7 +1283,7 @@ export function TomatoFarm3DScene({
 
       {/* Bottom Interactive Dock */}
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex items-center justify-center sm:justify-start sm:bottom-5 sm:left-5 sm:right-5">
-        <div className="pointer-events-auto inline-flex rounded-full border border-white/65 bg-white/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_28px_rgba(16,36,26,0.14)] backdrop-blur-xl">
+        <div className="pointer-events-auto inline-flex rounded-full border border-white/65 bg-white/90 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_28px_rgba(16,36,26,0.14)] backdrop-blur-sm">
           <button
             type="button"
             onClick={() => handleModeSwitch('auto')}

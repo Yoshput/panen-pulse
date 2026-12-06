@@ -46,12 +46,12 @@ function createMeadowTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 256, 256);
 
     const tones = ['#355f31', '#487b41', '#538749', '#2e542b', '#619451'];
-    for (let i = 0; i < 2400; i++) {
+    for (let i = 0; i < 950; i++) {
       ctx.fillStyle = tones[i % tones.length]!;
       const x = (i * 73) % 256;
       const y = (i * 137 + Math.sin(i) * 40 + 256) % 256;
-      const w = 2 + (i % 4);
-      const h = 4 + (i % 6);
+      const w = 3 + (i % 5);
+      const h = 6 + (i % 7);
       ctx.fillRect(x, y, w, h);
     }
   }
@@ -76,11 +76,11 @@ function createSoilTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 256, 256);
 
     const tones = ['#2b1c13', '#463022', '#523929', '#23160f', '#6b5341'];
-    for (let i = 0; i < 2800; i++) {
+    for (let i = 0; i < 1050; i++) {
       ctx.fillStyle = tones[i % tones.length]!;
       const x = (i * 97) % 256;
       const y = (i * 53) % 256;
-      const r = 1 + (i % 3);
+      const r = 2 + (i % 4);
       ctx.fillRect(x, y, r, r);
     }
     // Subtle organic compost / perlite specks
@@ -186,12 +186,12 @@ function createCanopyFoliageTexture(): THREE.CanvasTexture {
       '#539452',
       '#193d21',
     ];
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 650; i++) {
       ctx.fillStyle = leafShades[i % leafShades.length]!;
       const cx = (i * 79) % 256;
       const cy = (i * 113) % 256;
-      const rx = 3 + (i % 5);
-      const ry = 2 + (i % 4);
+      const rx = 4 + (i % 6);
+      const ry = 3 + (i % 5);
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, (i % 7) * 0.45, 0, Math.PI * 2);
       ctx.fill();
@@ -579,7 +579,7 @@ function createRealisticSkyDome(): {
       float fbm(vec2 p) {
         float v = 0.0;
         float a = 0.5;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
           v += a * noise(p);
           p *= 2.03;
           a *= 0.5;
@@ -798,7 +798,7 @@ function buildSurroundingFarmWorld(
 
   // Sculpted organic outdoor tomato bushes + crossed A-frame bamboo stakes + fruit clusters
   const bushCount = outdoorPlantSpots.length;
-  const bushGeo = createOrganicCrownGeometry(0.28, 0.42, 0.28, 2, 1.7);
+  const bushGeo = createOrganicCrownGeometry(0.28, 0.42, 0.28, 1, 1.7);
   const foliageSharedMat = new THREE.MeshStandardMaterial({
     map: canopyTex,
     bumpMap: canopyTex,
@@ -807,7 +807,6 @@ function buildSurroundingFarmWorld(
     roughness: 0.78,
   });
   const bushInst = new THREE.InstancedMesh(bushGeo, foliageSharedMat, bushCount);
-  bushInst.castShadow = true;
   bushInst.receiveShadow = true;
 
   const stakeGeo = new THREE.CylinderGeometry(0.016, 0.022, 1.48, 7);
@@ -978,7 +977,6 @@ function buildSurroundingFarmWorld(
     })
   );
   tank.position.y = 2.98;
-  tank.castShadow = true;
   towerGroup.add(tank);
   const tankCap = new THREE.Mesh(
     new THREE.ConeGeometry(0.83, 0.3, 24),
@@ -992,14 +990,10 @@ function buildSurroundingFarmWorld(
   // Completely replaces geometric cones with bark-textured trunks, wooden limbs, and sculpted organic foliage!
   const barkMat = new THREE.MeshStandardMaterial({
     map: barkTex,
-    bumpMap: barkTex,
-    bumpScale: 0.03,
     roughness: 0.92,
   });
   const treeFoliageMat = new THREE.MeshStandardMaterial({
     map: canopyTex,
-    bumpMap: canopyTex,
-    bumpScale: 0.032,
     vertexColors: true,
     roughness: 0.82,
   });
@@ -1013,8 +1007,8 @@ function buildSurroundingFarmWorld(
   const branchLimbGeo = new THREE.CylinderGeometry(0.035, 0.075, 1.15, 7);
 
   // Layered cloud-like Pinus merkusii bough pads & billowing broadleaf canopy domes
-  const pinePadGeo = createOrganicCrownGeometry(1.42, 0.62, 1.36, 3, 0.6);
-  const broadleafCrownGeo = createOrganicCrownGeometry(1.48, 1.12, 1.42, 3, 2.4);
+  const pinePadGeo = createOrganicCrownGeometry(1.42, 0.62, 1.36, 2, 0.6);
+  const broadleafCrownGeo = createOrganicCrownGeometry(1.48, 1.12, 1.42, 2, 2.4);
 
   const trunkInst = new THREE.InstancedMesh(trunkGeo, barkMat, totalTrees);
   const flareInst = new THREE.InstancedMesh(rootFlareGeo, barkMat, totalTrees);
@@ -1026,10 +1020,7 @@ function buildSurroundingFarmWorld(
     broadleafCount * 4
   );
 
-  trunkInst.castShadow = true;
-  pinePadInst.castShadow = true;
   pinePadInst.receiveShadow = true;
-  broadleafInst.castShadow = true;
   broadleafInst.receiveShadow = true;
 
   let pineIdx = 0;
@@ -1324,6 +1315,12 @@ function buildSurroundingFarmWorld(
     [3.68, -4.15, -0.3],
     [3.72, 4.05, 0.18],
   ];
+  const crateTomInst = new THREE.InstancedMesh(
+    berryGeo,
+    berryMat,
+    crateSpots.length * 6
+  );
+  let crateTomIdx = 0;
   crateSpots.forEach(([cx, cz, rot]) => {
     const crate = new THREE.Mesh(
       new THREE.BoxGeometry(0.62, 0.34, 0.44),
@@ -1336,21 +1333,26 @@ function buildSurroundingFarmWorld(
     parent.add(crate);
 
     for (let k = 0; k < 6; k++) {
-      const tom = new THREE.Mesh(berryGeo, berryMat);
-      tom.position.set(
+      dummy.position.set(
         cx + ((k % 3) - 1) * 0.14,
         0.36,
         cz + (Math.floor(k / 3) - 0.5) * 0.12
       );
-      parent.add(tom);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      crateTomInst.setMatrixAt(crateTomIdx++, dummy.matrix);
     }
   });
+  crateTomInst.instanceMatrix.needsUpdate = true;
+  parent.add(crateTomInst);
 
   disposables.push(
     holeInst,
     bushInst,
     stakeInst,
     berryInst,
+    crateTomInst,
     postInst,
     trunkInst,
     flareInst,
@@ -1420,19 +1422,29 @@ function createTomatoPlantStation(
   stake.castShadow = true;
   plant.add(stake);
 
+  const parentTmp = new THREE.Object3D();
+  const childTmp = new THREE.Object3D();
+  parentTmp.add(childTmp);
+
   const bambooNodeMat = new THREE.MeshStandardMaterial({
     color: 0x937648,
     roughness: 0.85,
   });
-  [0.32, 0.68, 1.04, 1.4].forEach((ny) => {
-    const nodeRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.024, 0.0045, 6, 12),
-      bambooNodeMat
-    );
-    nodeRing.position.set(-0.075, ny, -0.045);
-    nodeRing.rotation.x = Math.PI / 2;
-    plant.add(nodeRing);
+  const nodeRingY = [0.32, 0.68, 1.04, 1.4];
+  const nodeRingInst = new THREE.InstancedMesh(
+    new THREE.TorusGeometry(0.024, 0.0045, 6, 12),
+    bambooNodeMat,
+    nodeRingY.length
+  );
+  nodeRingY.forEach((ny, idx) => {
+    childTmp.position.set(-0.075, ny, -0.045);
+    childTmp.rotation.set(Math.PI / 2, 0, 0);
+    childTmp.scale.setScalar(1);
+    childTmp.updateMatrix();
+    nodeRingInst.setMatrixAt(idx, childTmp.matrix);
   });
+  nodeRingInst.instanceMatrix.needsUpdate = true;
+  plant.add(nodeRingInst);
 
   // Taut white greenhouse trellis twine ascending to the overhead high-wire (y = 2.23 local -> 2.52m world)
   const twineMat = new THREE.MeshStandardMaterial({
@@ -1451,23 +1463,31 @@ function createTomatoPlantStation(
     color: 0xf4f5f0,
     roughness: 0.4,
   });
-  [0.45, 0.85, 1.22].forEach((ty) => {
-    const clip = new THREE.Mesh(
-      new THREE.TorusGeometry(0.036, 0.007, 6, 12),
-      clipMat
-    );
-    clip.position.set(0.004, ty, 0.004);
-    clip.rotation.x = Math.PI / 2;
-    plant.add(clip);
+  const clipY = [0.45, 0.85, 1.22];
+  const clipInst = new THREE.InstancedMesh(
+    new THREE.TorusGeometry(0.036, 0.007, 6, 12),
+    clipMat,
+    clipY.length
+  );
+  const tieInst = new THREE.InstancedMesh(
+    new THREE.TorusGeometry(0.05, 0.006, 6, 12),
+    tieMat,
+    clipY.length
+  );
+  clipY.forEach((ty, idx) => {
+    childTmp.position.set(0.004, ty, 0.004);
+    childTmp.rotation.set(Math.PI / 2, 0, 0);
+    childTmp.scale.setScalar(1);
+    childTmp.updateMatrix();
+    clipInst.setMatrixAt(idx, childTmp.matrix);
 
-    const tie = new THREE.Mesh(
-      new THREE.TorusGeometry(0.05, 0.006, 6, 12),
-      tieMat
-    );
-    tie.position.set(-0.035, ty - 0.05, -0.02);
-    tie.rotation.x = Math.PI / 2;
-    plant.add(tie);
+    childTmp.position.set(-0.035, ty - 0.05, -0.02);
+    childTmp.updateMatrix();
+    tieInst.setMatrixAt(idx, childTmp.matrix);
   });
+  clipInst.instanceMatrix.needsUpdate = true;
+  tieInst.instanceMatrix.needsUpdate = true;
+  plant.add(clipInst, tieInst);
 
   // Slightly organic main vine stem
   const stemCurve = new THREE.CatmullRomCurve3([
@@ -1484,48 +1504,67 @@ function createTomatoPlantStation(
   stem.castShadow = true;
   plant.add(stem);
 
-  // Compound pinnate tomato branches (5 tiers, rich canopy)
+  // Compound pinnate tomato branches (5 tiers, rich canopy) batched into InstancedMeshes
   const branchLevels = [0.32, 0.54, 0.76, 1.02, 1.24];
+  const rachisInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.008, 0.013, 0.32, 6),
+    stemMat,
+    16
+  );
+  const darkLeafInst = new THREE.InstancedMesh(
+    foliageLeafGeo,
+    darkLeafMat,
+    64
+  );
+  const healthyLeafInst = new THREE.InstancedMesh(
+    foliageLeafGeo,
+    healthyLeafMat,
+    16
+  );
+
+  let rachisIdx = 0;
+  let darkLeafIdx = 0;
+  let healthyLeafIdx = 0;
+
+  const leaflets: Array<[number, number, number, number, number]> = [
+    [0.09, 0.03, 0.045, 1.05, 0.68],
+    [0.09, 0.03, -0.045, -1.05, 0.68],
+    [0.18, 0.055, 0.05, 0.78, 0.82],
+    [0.18, 0.055, -0.05, -0.78, 0.82],
+    [0.25, 0.072, 0, 0, 1.0],
+  ];
+
   branchLevels.forEach((y, levelIdx) => {
     const branchCount = levelIdx === 2 ? 4 : 3;
     for (let i = 0; i < branchCount; i++) {
       const angle = levelIdx * 1.24 + (i * Math.PI * 2) / branchCount + 0.35;
-      const branch = new THREE.Group();
-      branch.position.set(0, y, 0);
-      branch.rotation.y = angle;
+      parentTmp.position.set(0, y, 0);
+      parentTmp.rotation.set(0, angle, 0);
+      parentTmp.scale.setScalar(1);
 
-      const rachis = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.013, 0.32, 6),
-        stemMat
-      );
-      rachis.rotation.z = -Math.PI / 2.45;
-      rachis.position.set(0.14, 0.04, 0);
-      branch.add(rachis);
+      childTmp.position.set(0.14, 0.04, 0);
+      childTmp.rotation.set(0, 0, -Math.PI / 2.45);
+      childTmp.scale.setScalar(1);
+      parentTmp.updateMatrixWorld(true);
+      rachisInst.setMatrixAt(rachisIdx++, childTmp.matrixWorld);
 
-      // 5 compound leaflets per branch (2 pairs + 1 terminal leaflet)
-      const leaflets: Array<[number, number, number, number, number]> = [
-        [0.09, 0.03, 0.045, 1.05, 0.68],
-        [0.09, 0.03, -0.045, -1.05, 0.68],
-        [0.18, 0.055, 0.05, 0.78, 0.82],
-        [0.18, 0.055, -0.05, -0.78, 0.82],
-        [0.25, 0.072, 0, 0, 1.0],
-      ];
       leaflets.forEach(([lx, ly, lz, rotY, sc], idx) => {
-        const leaf = new THREE.Mesh(
-          foliageLeafGeo,
-          idx === 4 ? healthyLeafMat : darkLeafMat
-        );
-        leaf.position.set(lx, ly, lz);
-        leaf.rotation.x = -Math.PI / 2 + 0.22;
-        leaf.rotation.y = rotY;
-        leaf.scale.setScalar(sc * (1 - levelIdx * 0.04));
-        leaf.castShadow = true;
-        branch.add(leaf);
+        childTmp.position.set(lx, ly, lz);
+        childTmp.rotation.set(-Math.PI / 2 + 0.22, rotY, 0);
+        childTmp.scale.setScalar(sc * (1 - levelIdx * 0.04));
+        parentTmp.updateMatrixWorld(true);
+        if (idx === 4) {
+          healthyLeafInst.setMatrixAt(healthyLeafIdx++, childTmp.matrixWorld);
+        } else {
+          darkLeafInst.setMatrixAt(darkLeafIdx++, childTmp.matrixWorld);
+        }
       });
-
-      plant.add(branch);
     }
   });
+  rachisInst.instanceMatrix.needsUpdate = true;
+  darkLeafInst.instanceMatrix.needsUpdate = true;
+  healthyLeafInst.instanceMatrix.needsUpdate = true;
+  plant.add(rachisInst, darkLeafInst, healthyLeafInst);
 
   // Prominent Scannable Target Leaf Group facing outward toward the walkway
   const targetLeafGroup = new THREE.Group();
@@ -1617,6 +1656,13 @@ function createTomatoPlantStation(
   sepalGeo.rotateZ(Math.PI / 2.3);
   sepalGeo.translate(0.014, 0, 0);
 
+  const sepalInst = new THREE.InstancedMesh(
+    sepalGeo,
+    stemMat,
+    fruits.length * 5
+  );
+  let sepalIdx = 0;
+
   fruits.forEach(([fx, fy, fz, ripeness, sc]) => {
     const mat =
       ripeness === 'red'
@@ -1632,13 +1678,15 @@ function createTomatoPlantStation(
 
     // 5-pointed star botanical tomato calyx crown
     for (let sIdx = 0; sIdx < 5; sIdx++) {
-      const sepal = new THREE.Mesh(sepalGeo, stemMat);
-      sepal.position.set(fx, fy + 0.046 * sc, fz);
-      sepal.rotation.y = (sIdx * Math.PI * 2) / 5;
-      sepal.scale.setScalar(sc);
-      plant.add(sepal);
+      childTmp.position.set(fx, fy + 0.046 * sc, fz);
+      childTmp.rotation.set(0, (sIdx * Math.PI * 2) / 5, 0);
+      childTmp.scale.setScalar(sc);
+      childTmp.updateMatrix();
+      sepalInst.setMatrixAt(sepalIdx++, childTmp.matrix);
     }
   });
+  sepalInst.instanceMatrix.needsUpdate = true;
+  plant.add(sepalInst);
 
   // Realistic 5-petaled yellow tomato flowers (Solanum lycopersicum) near upper canopy
   const antherMat = new THREE.MeshStandardMaterial({
@@ -1654,24 +1702,40 @@ function createTomatoPlantStation(
     [-0.1, 1.26, -0.08],
     [0.08, 1.32, -0.06],
   ];
-  blossomSpots.forEach(([bx, by, bz]) => {
-    const flowerGroup = new THREE.Group();
-    flowerGroup.position.set(bx, by, bz);
-    flowerGroup.rotation.set(0.45, bx * 6, 0.25);
+  const petalInst = new THREE.InstancedMesh(
+    petalGeo,
+    flowerMat,
+    blossomSpots.length * 5
+  );
+  const antherInst = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(0.006, 0.018, 6),
+    antherMat,
+    blossomSpots.length
+  );
+  let petalIdx = 0;
+
+  blossomSpots.forEach(([bx, by, bz], fIdx) => {
+    parentTmp.position.set(bx, by, bz);
+    parentTmp.rotation.set(0.45, bx * 6, 0.25);
+    parentTmp.scale.setScalar(1);
+
     for (let pIdx = 0; pIdx < 5; pIdx++) {
-      const petal = new THREE.Mesh(petalGeo, flowerMat);
-      petal.rotation.y = (pIdx * Math.PI * 2) / 5;
-      flowerGroup.add(petal);
+      childTmp.position.set(0, 0, 0);
+      childTmp.rotation.set(0, (pIdx * Math.PI * 2) / 5, 0);
+      childTmp.scale.setScalar(1);
+      parentTmp.updateMatrixWorld(true);
+      petalInst.setMatrixAt(petalIdx++, childTmp.matrixWorld);
     }
-    const antherCone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.006, 0.018, 6),
-      antherMat
-    );
-    antherCone.position.y = -0.006;
-    antherCone.rotation.x = Math.PI;
-    flowerGroup.add(antherCone);
-    plant.add(flowerGroup);
+
+    childTmp.position.set(0, -0.006, 0);
+    childTmp.rotation.set(Math.PI, 0, 0);
+    childTmp.scale.setScalar(1);
+    parentTmp.updateMatrixWorld(true);
+    antherInst.setMatrixAt(fIdx, childTmp.matrixWorld);
   });
+  petalInst.instanceMatrix.needsUpdate = true;
+  antherInst.instanceMatrix.needsUpdate = true;
+  plant.add(petalInst, antherInst);
 
   const localLeafOffset = new THREE.Vector3(0.45, 0.98, 0);
   return {
@@ -1989,19 +2053,24 @@ export function buildGardenEnvironment(): GardenAssets {
     roughness: 0.85,
   });
   const paverCount = 28;
+  const paverInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.92, 0.026, 0.54),
+    paverMat,
+    paverCount
+  );
+  paverInst.receiveShadow = true;
+  const paverDummy = new THREE.Object3D();
   for (let i = 0; i < paverCount; i++) {
     const t = i / paverCount;
     const pt = trailCurve.getPointAt(t);
     const tangent = trailCurve.getTangentAt(t);
-    const paver = new THREE.Mesh(
-      new THREE.BoxGeometry(0.92, 0.026, 0.54),
-      paverMat
-    );
-    paver.position.set(pt.x, 0.022, pt.z);
-    paver.rotation.y = Math.atan2(tangent.x, tangent.z);
-    paver.receiveShadow = true;
-    group.add(paver);
+    paverDummy.position.set(pt.x, 0.022, pt.z);
+    paverDummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
+    paverDummy.updateMatrix();
+    paverInst.setMatrixAt(i, paverDummy.matrix);
   }
+  paverInst.instanceMatrix.needsUpdate = true;
+  group.add(paverInst);
 
   // 5. Realistic Curved Barrel-Vault Galvanized Steel Greenhouse
   const steelMat = new THREE.MeshStandardMaterial({
@@ -2351,12 +2420,28 @@ export function buildGardenEnvironment(): GardenAssets {
   };
 
   const dispose = () => {
+    const disposedGeos = new Set<THREE.BufferGeometry>();
+    const disposedMats = new Set<THREE.Material>();
+    group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        if (!disposedGeos.has(obj.geometry)) {
+          disposedGeos.add(obj.geometry);
+          obj.geometry.dispose();
+        }
+        const mats = Array.isArray(obj.material)
+          ? obj.material
+          : [obj.material];
+        mats.forEach((m) => {
+          if (m && !disposedMats.has(m)) {
+            disposedMats.add(m);
+            m.dispose();
+          }
+        });
+      }
+    });
     generatedTextures.forEach((t) => t.dispose());
     foliageLeafGeo.dispose();
     heroLeafGeo.dispose();
-    sky.mesh.geometry.dispose();
-    sky.material.dispose();
-    mountains.geometry.dispose();
   };
 
   return {

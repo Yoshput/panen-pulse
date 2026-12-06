@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  startTransition,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -84,21 +92,22 @@ export function LandingPage() {
   const stepsListRef = useRef<HTMLDivElement>(null);
   const stepsBeamRef = useRef<HTMLDivElement>(null);
   const [mount3D, setMount3D] = useState(false);
-  const [is3DActive, setIs3DActive] = useState(false);
-  const [backdropPaused, setBackdropPaused] = useState(false);
+  const threeActiveCtrlRef = useRef<((active: boolean) => void) | null>(null);
+  const backdropPauseCtrlRef = useRef<((paused: boolean) => void) | null>(null);
+  const desired3DActiveRef = useRef(false);
+  const mount3DTriggeredRef = useRef(false);
   const [activeStep, setActiveStep] = useState<string | null>(null);
   const [activeDisease, setActiveDisease] = useState<TomatoDiseaseClass | null>(null);
 
-  // Defer heavy Three.js WebGL initialization until Hero entrance settles, browser idle, or user scrolls
-  useEffect(() => {
-    let triggered = false;
-    let idleId: number | null = null;
-    const activate = () => {
-      if (triggered) return;
-      triggered = true;
-      setMount3D(true);
-    };
+  const triggerMount3D = useCallback(() => {
+    if (mount3DTriggeredRef.current) return;
+    mount3DTriggeredRef.current = true;
+    startTransition(() => setMount3D(true));
+  }, []);
 
+  // Quietly preload 3D JS chunk early and defer WebGL mount until Hero settles or user scrolls
+  useEffect(() => {
+    let idleId: number | null = null;
     const win = window as Window & {
       requestIdleCallback?: (
         cb: () => void,
@@ -107,31 +116,26 @@ export function LandingPage() {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    const timer = window.setTimeout(() => {
-      if (typeof win.requestIdleCallback === 'function') {
-        idleId = win.requestIdleCallback(activate, { timeout: 1200 });
-      } else {
-        activate();
-      }
-    }, 1500);
+    const preloadTimer = window.setTimeout(() => {
+      void import('@/components/three/TomatoFarm3DScene');
+    }, 350);
 
-    window.addEventListener('scroll', activate, { passive: true, once: true });
-    window.addEventListener('wheel', activate, { passive: true, once: true });
-    window.addEventListener('touchstart', activate, {
-      passive: true,
-      once: true,
-    });
+    const mountTimer = window.setTimeout(() => {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(triggerMount3D, { timeout: 1000 });
+      } else {
+        triggerMount3D();
+      }
+    }, 1250);
 
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(preloadTimer);
+      window.clearTimeout(mountTimer);
       if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
         win.cancelIdleCallback(idleId);
       }
-      window.removeEventListener('scroll', activate);
-      window.removeEventListener('wheel', activate);
-      window.removeEventListener('touchstart', activate);
     };
-  }, []);
+  }, [triggerMount3D]);
 
   useEffect(() => {
     const root = pageRef.current;
@@ -143,6 +147,9 @@ export function LandingPage() {
 
     const splits: SplitText[] = [];
     const magneticCleanups: Array<() => void> = [];
+
+    ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
+    gsap.ticker.lagSmoothing(500, 33);
 
     // Smooth GSAP ScrollToPlugin handler for all in-page hash links (#simulasi-3d, #solusi, #cara-kerja)
     const onAnchorClick = (e: MouseEvent) => {
@@ -196,7 +203,7 @@ export function LandingPage() {
               trigger: root,
               start: 'top top',
               end: 'bottom bottom',
-              scrub: 0.15,
+              scrub: 0.35,
             },
           }
         );
@@ -264,14 +271,15 @@ export function LandingPage() {
         const set3DActiveSafe = (next: boolean) => {
           if (prev3DActive === next) return;
           prev3DActive = next;
-          setIs3DActive(next);
+          desired3DActiveRef.current = next;
+          threeActiveCtrlRef.current?.(next);
         };
 
         let prevBackdropPaused = false;
         const setBackdropPausedSafe = (next: boolean) => {
           if (prevBackdropPaused === next) return;
           prevBackdropPaused = next;
-          setBackdropPaused(next);
+          backdropPauseCtrlRef.current?.(next);
         };
 
         let heroExited = false;
@@ -282,17 +290,20 @@ export function LandingPage() {
             trigger: heroStageRef.current,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.14,
+            scrub: 0.55,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               const p = self.progress;
+              if (p >= 0.06) {
+                triggerMount3D();
+              }
               if (heroLayerRef.current) {
                 heroLayerRef.current.style.pointerEvents =
                   p > 0.45 ? 'none' : 'auto';
               }
               syncNavbarVisibility(p > 0.08 && !exitedBelow);
-              set3DActiveSafe(p >= 0.14 && !exitedBelow);
-              setBackdropPausedSafe(p >= 0.38 || exitedBelow);
+              set3DActiveSafe(p >= 0.4 && !exitedBelow);
+              setBackdropPausedSafe(p >= 0.04 || exitedBelow);
 
               // Replay staggered Hero word & CTA reveal when scrolling back up after Hero exited
               if (p > 0.34) {
@@ -389,6 +400,7 @@ export function LandingPage() {
             scale: 1.36,
             duration: 0.54,
             ease: 'power2.in',
+            force3D: true,
           },
           0
         );
@@ -401,6 +413,7 @@ export function LandingPage() {
             y: -28,
             duration: 0.24,
             ease: 'power2.in',
+            force3D: true,
           },
           0
         );
@@ -424,6 +437,7 @@ export function LandingPage() {
             scale: 1,
             duration: 0.3,
             ease: 'power2.out',
+            force3D: true,
           },
           0.24
         );
@@ -481,6 +495,7 @@ export function LandingPage() {
                 endTrigger: endTriggerEl,
                 start,
                 end,
+                fastScrollEnd: true,
                 onEnter: () => {
                   gsap.to(targets, {
                     opacity: 1,
@@ -491,6 +506,7 @@ export function LandingPage() {
                     stagger: stagger ? { each: stagger, from: 'start' } : 0,
                     ease: 'expo.out',
                     overwrite: 'auto',
+                    force3D: true,
                   });
                 },
                 onLeave: () => {
@@ -503,6 +519,7 @@ export function LandingPage() {
                     stagger: stagger ? { each: stagger * 0.5, from: 'start' } : 0,
                     ease: 'power2.in',
                     overwrite: 'auto',
+                    force3D: true,
                   });
                 },
                 onEnterBack: () => {
@@ -518,6 +535,7 @@ export function LandingPage() {
                       stagger: stagger ? { each: stagger, from: 'end' } : 0,
                       ease: 'expo.out',
                       overwrite: 'auto',
+                      force3D: true,
                     }
                   );
                 },
@@ -531,6 +549,7 @@ export function LandingPage() {
                     stagger: stagger ? { each: stagger * 0.5, from: 'end' } : 0,
                     ease: 'power2.out',
                     overwrite: 'auto',
+                    force3D: true,
                   });
                 },
               });
@@ -558,6 +577,7 @@ export function LandingPage() {
                 endTrigger: parentSection,
                 start: 'top 88%',
                 end: 'bottom 8%',
+                fastScrollEnd: true,
                 onEnter: () => {
                   gsap.to(split.words, {
                     yPercent: 0,
@@ -566,6 +586,7 @@ export function LandingPage() {
                     stagger: 0.038,
                     ease: 'expo.out',
                     overwrite: 'auto',
+                    force3D: true,
                   });
                 },
                 onLeave: () => {
@@ -576,6 +597,7 @@ export function LandingPage() {
                     stagger: 0.018,
                     ease: 'power2.in',
                     overwrite: 'auto',
+                    force3D: true,
                   });
                 },
                 onEnterBack: () => {
@@ -589,6 +611,7 @@ export function LandingPage() {
                       stagger: 0.035,
                       ease: 'expo.out',
                       overwrite: 'auto',
+                      force3D: true,
                     }
                   );
                 },
@@ -600,6 +623,7 @@ export function LandingPage() {
                     stagger: 0.02,
                     ease: 'power2.out',
                     overwrite: 'auto',
+                    force3D: true,
                   });
                 },
               });
@@ -654,7 +678,7 @@ export function LandingPage() {
                     trigger: stepsListRef.current,
                     start: 'top 72%',
                     end: 'bottom 62%',
-                    scrub: 0.35,
+                    scrub: 0.5,
                   },
                 }
               );
@@ -684,6 +708,7 @@ export function LandingPage() {
                       trigger: card,
                       start: 'top 68%',
                       end: 'bottom 42%',
+                      fastScrollEnd: true,
                       toggleActions: 'play reverse play reverse',
                     },
                   }
@@ -767,7 +792,7 @@ export function LandingPage() {
       splits.forEach((s) => s.revert());
       ctx.revert();
     };
-  }, []);
+  }, [triggerMount3D]);
 
   return (
     <div ref={pageRef} className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
@@ -795,11 +820,11 @@ export function LandingPage() {
 
         <div className="sticky top-0 h-dvh w-full overflow-hidden bg-[#F3F4F1]">
           {/* Animated Botanical & PanenPulse Bio-Wave Backdrop on the Outer White/Stone Canvas */}
-          <HeroBotanicalBackdrop paused={backdropPaused} />
+          <HeroBotanicalBackdrop pauseControllerRef={backdropPauseCtrlRef} />
 
           <div
             ref={morphFrameRef}
-            className="relative z-10 h-full w-full overflow-hidden bg-[#0B1711] will-change-[clip-path]"
+            className="relative z-10 h-full w-full overflow-hidden bg-[#0B1711] transform-gpu will-change-[clip-path]"
           >
             {/* Full-Screen 3D Tomato Farm Layer */}
             <div
@@ -810,7 +835,8 @@ export function LandingPage() {
                 <Suspense fallback={<div className="h-full w-full bg-[#F1F3EE]" />}>
                   <TomatoFarm3DScene
                     inlineFullscreen
-                    active={is3DActive}
+                    active={desired3DActiveRef.current}
+                    activeControllerRef={threeActiveCtrlRef}
                     allowFullscreen={false}
                     continueHref="#solusi"
                     className="h-full w-full rounded-none"
@@ -883,7 +909,7 @@ export function LandingPage() {
                           <Button
                             variant="outline"
                             size="lg"
-                            className="w-full sm:w-auto rounded-full border-white/40 bg-white/14 text-white hover:bg-white/22 backdrop-blur-xl px-7"
+                            className="w-full sm:w-auto rounded-full border-white/40 bg-white/14 text-white hover:bg-white/22 backdrop-blur-sm px-7"
                           >
                             Pelajari PANENPULSE
                           </Button>
