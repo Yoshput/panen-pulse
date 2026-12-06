@@ -39,78 +39,98 @@ interface NavItem {
   mobileAccent: string;
 }
 
-const PRIMARY_NAV: NavItem[] = [
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
   {
-    to: '/dashboard',
-    label: 'Dashboard',
-    icon: LayoutGrid,
-    activeBadge: 'bg-[#1D9A5C]/25 text-[#B8E986]',
-    activeText: 'text-[#B8E986]',
-    mobileBg: 'bg-[#EAF4EE]',
-    mobileAccent: 'text-[#174C38]',
+    title: 'Menu Utama',
+    items: [
+      {
+        to: '/dashboard',
+        label: 'Dashboard',
+        icon: LayoutGrid,
+        activeBadge: 'bg-[#1D9A5C]/25 text-[#B8E986]',
+        activeText: 'text-[#B8E986]',
+        mobileBg: 'bg-[#EAF4EE]',
+        mobileAccent: 'text-[#174C38]',
+      },
+      {
+        to: '/diagnosis',
+        label: 'AI Diagnosis',
+        icon: ScanLine,
+        activeBadge: 'bg-[#10B981]/25 text-[#6EE7B7]',
+        activeText: 'text-[#6EE7B7]',
+        mobileBg: 'bg-[#E6F7EE]',
+        mobileAccent: 'text-[#1D9A5C]',
+      },
+      {
+        to: '/farms',
+        label: 'Kebun Saya',
+        icon: Sprout,
+        activeBadge: 'bg-[#14B8A6]/25 text-[#5EEAD4]',
+        activeText: 'text-[#5EEAD4]',
+        mobileBg: 'bg-[#E7F6F5]',
+        mobileAccent: 'text-[#0D9488]',
+      },
+    ],
   },
   {
-    to: '/diagnosis',
-    label: 'AI Diagnosis',
-    icon: ScanLine,
-    activeBadge: 'bg-[#10B981]/25 text-[#6EE7B7]',
-    activeText: 'text-[#6EE7B7]',
-    mobileBg: 'bg-[#E6F7EE]',
-    mobileAccent: 'text-[#1D9A5C]',
+    title: 'Pantau & Data',
+    items: [
+      {
+        to: '/weather',
+        label: 'Cuaca',
+        icon: CloudSun,
+        activeBadge: 'bg-[#3B82F6]/28 text-[#93C5FD]',
+        activeText: 'text-[#93C5FD]',
+        mobileBg: 'bg-[#EBF4FD]',
+        mobileAccent: 'text-[#2563EB]',
+      },
+      {
+        to: '/history',
+        label: 'Riwayat',
+        icon: History,
+        activeBadge: 'bg-[#6366F1]/28 text-[#A5B4FC]',
+        activeText: 'text-[#A5B4FC]',
+        mobileBg: 'bg-[#EEF0FD]',
+        mobileAccent: 'text-[#4F46E5]',
+      },
+      {
+        to: '/insights',
+        label: 'Analitik',
+        icon: BarChart3,
+        activeBadge: 'bg-[#F59E0B]/28 text-[#FCD34D]',
+        activeText: 'text-[#FCD34D]',
+        mobileBg: 'bg-[#FEF5E6]',
+        mobileAccent: 'text-[#D97706]',
+      },
+    ],
   },
   {
-    to: '/farms',
-    label: 'Kebun Saya',
-    icon: Sprout,
-    activeBadge: 'bg-[#14B8A6]/25 text-[#5EEAD4]',
-    activeText: 'text-[#5EEAD4]',
-    mobileBg: 'bg-[#E7F6F5]',
-    mobileAccent: 'text-[#0D9488]',
-  },
-  {
-    to: '/weather',
-    label: 'Cuaca',
-    icon: CloudSun,
-    activeBadge: 'bg-[#3B82F6]/28 text-[#93C5FD]',
-    activeText: 'text-[#93C5FD]',
-    mobileBg: 'bg-[#EBF4FD]',
-    mobileAccent: 'text-[#2563EB]',
-  },
-  {
-    to: '/history',
-    label: 'Riwayat',
-    icon: History,
-    activeBadge: 'bg-[#6366F1]/28 text-[#A5B4FC]',
-    activeText: 'text-[#A5B4FC]',
-    mobileBg: 'bg-[#EEF0FD]',
-    mobileAccent: 'text-[#4F46E5]',
-  },
-  {
-    to: '/insights',
-    label: 'Analitik',
-    icon: BarChart3,
-    activeBadge: 'bg-[#F59E0B]/28 text-[#FCD34D]',
-    activeText: 'text-[#FCD34D]',
-    mobileBg: 'bg-[#FEF5E6]',
-    mobileAccent: 'text-[#D97706]',
-  },
-  {
-    to: '/diseases',
-    label: 'Info Penyakit',
-    icon: BookOpen,
-    activeBadge: 'bg-[#EF4444]/28 text-[#FCA5A5]',
-    activeText: 'text-[#FCA5A5]',
-    mobileBg: 'bg-[#FDECEC]',
-    mobileAccent: 'text-[#DC2626]',
-  },
-  {
-    to: '/education',
-    label: 'Edukasi',
-    icon: GraduationCap,
-    activeBadge: 'bg-[#10B981]/28 text-[#6EE7B7]',
-    activeText: 'text-[#6EE7B7]',
-    mobileBg: 'bg-[#E6F7EE]',
-    mobileAccent: 'text-[#15803D]',
+    title: 'Panduan & Edukasi',
+    items: [
+      {
+        to: '/diseases',
+        label: 'Info Penyakit',
+        icon: BookOpen,
+        activeBadge: 'bg-[#EF4444]/28 text-[#FCA5A5]',
+        activeText: 'text-[#FCA5A5]',
+        mobileBg: 'bg-[#FDECEC]',
+        mobileAccent: 'text-[#DC2626]',
+      },
+      {
+        to: '/education',
+        label: 'Edukasi',
+        icon: GraduationCap,
+        activeBadge: 'bg-[#10B981]/28 text-[#6EE7B7]',
+        activeText: 'text-[#6EE7B7]',
+        mobileBg: 'bg-[#E6F7EE]',
+        mobileAccent: 'text-[#15803D]',
+      },
+    ],
   },
 ];
 
@@ -223,64 +243,88 @@ function SidebarChromeFrame({ children }: { children: ReactNode }) {
 
           <nav
             aria-label="Navigasi Utama"
-            className="flex-1 flex flex-col gap-1.5 px-3 py-3 overflow-y-auto"
+            className="flex-1 flex flex-col gap-2.5 px-3 py-3 overflow-y-auto"
           >
-            {PRIMARY_NAV.map((item) => {
-              const Icon = item.icon;
-              const isActive = isRouteMatch(pathname, item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  data-tour={`nav-${item.to.replace('/', '')}`}
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'group relative flex items-center rounded-[14px] transition-colors duration-200',
-                    expanded
-                      ? 'gap-3 px-3 py-2 text-[13px] font-medium'
-                      : 'h-11 w-11 mx-auto justify-center',
-                    isActive
-                      ? 'text-white'
-                      : 'text-[#7C867F] hover:bg-[#EAECE7]/80 hover:text-[#3C4640]'
-                  )}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="desktop-sidebar-active-pill"
-                      transition={SPRING_SLIDE}
-                      className="absolute inset-0 rounded-[14px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
+            {NAV_SECTIONS.map((section, sectionIdx) => (
+              <div key={section.title} className="flex flex-col gap-1">
+                {expanded ? (
+                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A968E] select-none">
+                    {section.title}
+                  </p>
+                ) : (
+                  sectionIdx > 0 && (
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto my-0.5 h-px w-7 bg-[#E2E6DF]"
                     />
-                  )}
-                  <motion.span
-                    animate={{ scale: isActive ? 1.05 : 1 }}
-                    whileTap={{ scale: 0.92 }}
-                    transition={SPRING_SLIDE}
-                    className={cn(
-                      'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
-                      isActive ? item.activeBadge : 'bg-transparent'
-                    )}
-                  >
-                    <Icon
+                  )
+                )}
+
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isRouteMatch(pathname, item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      data-tour={`nav-${item.to.replace('/', '')}`}
+                      title={item.label}
+                      aria-label={item.label}
+                      aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'h-[17px] w-[17px] transition-colors duration-200',
+                        'group relative flex items-center rounded-[14px] transition-colors duration-200',
+                        expanded
+                          ? 'gap-3 px-3 py-2 text-[13px] font-medium'
+                          : 'h-11 w-11 mx-auto justify-center',
                         isActive
-                          ? item.activeText
-                          : 'text-[#7C867F] group-hover:text-[#3C4640]'
+                          ? 'text-white'
+                          : 'text-[#7C867F] hover:bg-[#EAECE7]/80 hover:text-[#3C4640]'
                       )}
-                    />
-                  </motion.span>
-                  {expanded && (
-                    <span className="relative z-10 truncate">{item.label}</span>
-                  )}
-                </Link>
-              );
-            })}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="desktop-sidebar-active-pill"
+                          transition={SPRING_SLIDE}
+                          className="absolute inset-0 rounded-[14px] bg-[#18231D] shadow-[0_4px_12px_rgba(24,35,29,0.2)]"
+                        />
+                      )}
+                      <motion.span
+                        animate={{ scale: isActive ? 1.05 : 1 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={SPRING_SLIDE}
+                        className={cn(
+                          'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                          isActive ? item.activeBadge : 'bg-transparent'
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            'h-[17px] w-[17px] transition-colors duration-200',
+                            isActive
+                              ? item.activeText
+                              : 'text-[#7C867F] group-hover:text-[#3C4640]'
+                          )}
+                        />
+                      </motion.span>
+                      {expanded && (
+                        <span className="relative z-10 truncate">
+                          {item.label}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           {/* Bottom Sidebar Controls — Pure Grey at Rest, Colored + Animated When Clicked/Active */}
           <div className="border-t border-[#E6E8E3] px-3 py-3 space-y-1.5">
+            {expanded && (
+              <p className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A968E] select-none">
+                Akun &amp; Sistem
+              </p>
+            )}
             <Link
               to="/settings"
               data-tour="nav-settings"
