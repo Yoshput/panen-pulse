@@ -488,7 +488,7 @@ export function SettingsPage() {
         {/* SUB-MENU KATEGORI: Horizontal pills di mobile, Vertical sidebar card di desktop */}
         <nav
           aria-label="Kategori Pengaturan"
-          className="lg:col-span-4 lg:sticky lg:top-24"
+          className="lg:col-span-4"
         >
           {/* Mobile horizontal tabs */}
           <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
