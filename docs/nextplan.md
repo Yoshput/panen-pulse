@@ -145,3 +145,39 @@ Saat petani menandai atau mengubah kondisi penyakit tanaman **secara manual** pa
 - [ ] Apakah angka **Kondisi Sehat & Dugaan Gejala** di Dashboard disepakati mengikuti **Kondisi Live Kebun 3D** (dan fallback ke Scan AI jika lahan 3D kosong)?
 - [ ] Apakah penandaan penyakit **manual** di Kebun 3D cukup tampil di grafik **Kondisi Live Kebun 3D**, atau juga perlu dicatat ke log riwayat tersendiri (terpisah dari riwayat Scan AI)?
 - [ ] Apakah penyimpanan denah Kebun 3D ke **Supabase (sinkron antar perangkat)** masuk ke sprint berikutnya?
+
+---
+
+## Rencana 3: Backlog Fitur Pengembangan Lanjutan (Prioritas Produk)
+
+Berikut daftar rekomendasi fitur lanjutan yang disusun berdasarkan dampak langsung ke petani dan kekuatan produk PANENPULSE untuk sprint berikutnya:
+
+### Prioritas 1: Fondasi Data & Operasional Utama
+1. **Sinkronisasi Kebun 3D & Data Tanaman ke Supabase (Lintas Perangkat)**
+   - Memindahkan penyimpanan denah & status tanaman 3D dari `localStorage` lokal ke tabel Supabase (dengan RLS per `user_id`) agar data konsisten saat diakses dari HP di lahan maupun laptop.
+2. **Jadwal Perawatan, Log Penyemprotan & Pelacak Rotasi Obat (FRAC/IRAC)**
+   - Petani dapat mencatat aksi penyemprotan/pemupukan per petak/bedengan (produk, bahan aktif, dosis, tanggal) beserta pengingat jadwal perawatan ulang sesuai fase HST.
+   - Memberikan peringatan otomatis bila bahan aktif yang sama digunakan berulang tanpa rotasi golongan FRAC/IRAC untuk mencegah resistensi patogen.
+3. **Catatan Panen Aktual vs Estimasi Panen (*Harvest Log*)**
+   - Menambahkan aksi **Catat Panen** pada tanaman fase `Siap Panen` (berat aktual `kg`, grade buah, catatan/harga opsional) dan membandingkannya dengan proyeksi estimasi panen di halaman **Analitik**.
+
+### Prioritas 2: Pengalaman Harian Petani di Lapangan
+4. **Peringatan Dini Cuaca & Risiko Wabah (*Early Warning Alert*)**
+   - Menggabungkan prakiraan cuaca kebun (kelembapan tinggi, suhu sejuk, hujan berturut-turut) menjadi banner/peringatan proaktif untuk risiko penyakit kritis seperti *Late Blight* atau *Bacterial Spot*.
+5. **Mode Offline-First / Antrean Scan AI Tanpa Sinyal**
+   - Memanfaatkan model ONNX yang sudah berjalan 100% lokal di perangkat agar petani tetap bisa memindai daun saat sinyal lemah; hasil & foto disimpan di antrean `IndexedDB` lalu tersinkron otomatis ke Supabase ketika kembali online.
+6. **Ekspor Laporan Kebun Bulanan (PDF / CSV) & Bagikan ke WhatsApp**
+   - Menambahkan rekap laporan bulanan per kebun untuk kebutuhan kelompok tani atau penyuluh pertanian (PPL), plus tombol berbagi ringkasan diagnosis/kebun ke WhatsApp.
+
+### Prioritas 3: Penguatan AI & Skala Lanjut
+7. **Perbandingan Perkembangan Daun (*Before vs After Treatment*)**
+   - Memungkinkan pemindaian ulang pada petak yang sama 5–7 hari setelah perawatan dan menampilkan timeline foto sebelum vs sesudah penanganan.
+8. **Dukungan Multi-Bahasa (ID / EN / Bahasa Daerah)**
+   - Mengaktifkan arsitektur multi-bahasa sesuai `docs/PRD.md` untuk memperluas jangkauan pengguna dan kesiapan kompetisi internasional.
+9. **Integrasi Sensor IoT Greenhouse (Opsional / Jangka Panjang)**
+   - Menyediakan endpoint webhook sederhana agar sensor suhu/kelembapan tanah atau greenhouse (mis. ESP32) dapat mengirim pembacaan langsung ke kartu Kebun.
+
+### Usulan Urutan Eksekusi Terdekat
+- [ ] **Sprint A:** Sinkronisasi Kebun 3D + Data Tanaman ke Supabase (lintas perangkat) & penyelarasan Dashboard/Analitik.
+- [ ] **Sprint B:** Log Perawatan, Jadwal Penyemprotan & Pelacak Rotasi Bahan Aktif + Catatan Panen Aktual (*Harvest Log*).
+- [ ] **Sprint C:** Mode Antrean Offline Scan AI, Early Warning Cuaca, dan Umpan Balik Petani (*Human-in-the-Loop* Tahap 1).
