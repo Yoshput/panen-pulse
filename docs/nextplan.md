@@ -181,3 +181,32 @@ Berikut daftar rekomendasi fitur lanjutan yang disusun berdasarkan dampak langsu
 - [ ] **Sprint A:** Sinkronisasi Kebun 3D + Data Tanaman ke Supabase (lintas perangkat) & penyelarasan Dashboard/Analitik.
 - [ ] **Sprint B:** Log Perawatan, Jadwal Penyemprotan & Pelacak Rotasi Bahan Aktif + Catatan Panen Aktual (*Harvest Log*).
 - [ ] **Sprint C:** Mode Antrean Offline Scan AI, Early Warning Cuaca, dan Umpan Balik Petani (*Human-in-the-Loop* Tahap 1).
+
+---
+
+## Rencana 4: Ide Fitur Unggulan Lomba / *Wow-Factor* (Differentiator untuk Juri & Audiens)
+
+Bagian ini dipisahkan khusus untuk fitur-fitur pembeda (*plot twist*) yang menaikkan posisi PANENPULSE di panggung lomba dari sekadar aplikasi *"scan daun tomat"* menjadi **Platform Digital Twin & Pengambil Keputusan Agronomi Cerdas**, tanpa mengorbankan kejujuran data ataupun biaya infrastruktur.
+
+### Daftar Ide Fitur *Judge-Stopper*
+1. **Simulasi Penyebaran Wabah 3D (*Outbreak Time-Lapse* + Estimasi Kerugian Rp)**
+   - Menambahkan kontrol simulasi **"+3 / +7 / +14 Hari Jika Tidak Ditangani"** di **Kebun 3D** untuk memvisualisasikan potensi penularan penyakit (seperti *Late Blight*) ke petak tetangga berdasarkan jarak bedengan dan kondisi cuaca (kelembapan/suhu).
+   - Menampilkan estimasi dampak ekonomi transparan: potensi kerugian panen (`kg` & `Rp`) jika dibiarkan vs potensi hasil yang diselamatkan jika ditangani hari ini.
+2. **Jendela Semprot Pintar (*Smart Spray Window*) Berbasis Cuaca Per Jam**
+   - Mengolah prakiraan cuaca per jam Open-Meteo (kecepatan angin, peluang hujan 4 jam ke depan, suhu) menjadi timeline kelayakan penyemprotan (**Hijau: Ideal**, **Kuning: Waspada**, **Merah: Jangan Semprot / Rawan Tercuci Hujan**).
+   - Menerjemahkan data cuaca pasif menjadi keputusan aksi langsung bagi petani di lapangan.
+3. **Analisis Luas Bercak & Keparahan Daun (*Visual Lesion Overlay*)**
+   - Menampilkan overlay sorotan visual area bercak/kerusakan langsung pada foto daun saat hasil **AI Diagnosis** muncul, lengkap dengan estimasi persentase luas daun terdampak (**Ringan `<15%`**, **Sedang `15–40%`**, **Berat `>40%`**) untuk menentukan urgensi penanganan.
+   - Menghilangkan kesan AI *"black box"* saat demo di depan juri teknis maupun agronomi.
+4. **Kalkulator Tangki Semprot & Penjaga Batas Aman Residu Panen (*PHI Guard*)**
+   - Menghitung otomatis kebutuhan liter larutan, jumlah isi tangki punggung (mis. 14 L / 16 L), serta takaran praktis bahan aktif per tangki sesuai jumlah tanaman terdampak.
+   - **PHI Guard (*Pre-Harvest Interval*):** Terhubung dengan umur tanaman (HST) & estimasi panen untuk memperingatkan petani agar menunda panen jika jeda aman residu pestisida belum terpenuhi (*food safety*).
+5. **Mode Suara Hands-Free "Tanya Panen" (*Voice Assistant* Bahasa Indonesia)**
+   - Memanfaatkan **Web Speech API** gratis bawaan browser agar petani yang tangannya kotor di kebun dapat bertanya lewat suara (kondisi kebun, jadwal semprot aman, langkah penanganan) dan mendengar jawaban suara Bahasa Indonesia secara langsung.
+6. **QR Code "Paspor Panen Sehat" (*Traceability Passport* Interaktif untuk Juri)**
+   - Setiap kebun dapat menghasilkan QR Code paspor kesehatan tanaman yang bisa langsung di-scan oleh juri dari layar presentasi, menampilkan ringkasan riwayat kesehatan kebun, varietas, usia HST, status aman residu, dan estimasi panen untuk mendukung transparansi ke pembeli/*offtaker*.
+
+### Rekomendasi "Kombo Juara" untuk Demo Panggung (5–7 Menit)
+- [ ] **Kombo 1 (Upgrade AI):** *Visual Lesion Overlay* + estimasi `%` keparahan daun pada halaman AI Diagnosis.
+- [ ] **Kombo 2 (Bintang Panggung 3D):** Simulasi Penyebaran Wabah 3D (+3/+7/+14 hari) + perbandingan estimasi kerugian vs penyelamatan (`kg` & `Rp`).
+- [ ] **Kombo 3 (Nilai Bisnis & Food Safety):** *Smart Spray Window* berbasis cuaca per jam + Kalkulator Tangki Semprot & *PHI Guard*.
