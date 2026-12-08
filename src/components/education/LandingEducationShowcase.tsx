@@ -1,10 +1,14 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { MetricIllustration, type MetricIllustrationKind } from '@/components/ui/MetricIllustration';
 import type { EducationLessonId } from '@/components/three/EducationShowcase3DScene';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const EducationShowcase3DScene = lazy(() =>
   import('@/components/three/EducationShowcase3DScene').then((mod) => ({
@@ -49,16 +53,78 @@ const LESSONS: Array<{
  */
 export function LandingEducationShowcase() {
   const [activeId, setActiveId] = useState<LessonId>('photo');
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.dataset.reduceMotion === 'true');
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      const header = el.querySelector<HTMLElement>('[data-edu-header]');
+      const items = gsap.utils.toArray<HTMLElement>('[data-edu-item]', el);
+      const stage = el.querySelector<HTMLElement>('[data-edu-stage]');
+      const targets = [header, ...items, stage].filter(Boolean) as HTMLElement[];
+      if (targets.length === 0) return;
+
+      gsap.set(targets, { opacity: 0, y: 26, force3D: true });
+
+      const playIn = () => {
+        gsap.to(targets, {
+          opacity: 1,
+          y: 0,
+          duration: 0.85,
+          stagger: 0.08,
+          ease: 'power3.out',
+          overwrite: 'auto',
+          force3D: true,
+          clearProps: 'transform',
+        });
+      };
+
+      const st = ScrollTrigger.create({
+        trigger: el,
+        start: 'top 86%',
+        fastScrollEnd: true,
+        onEnter: playIn,
+        onLeaveBack: () => {
+          gsap.to(targets, {
+            opacity: 0,
+            y: 22,
+            duration: 0.4,
+            stagger: { each: 0.03, from: 'end' },
+            ease: 'power2.out',
+            overwrite: 'auto',
+            force3D: true,
+          });
+        },
+      });
+
+      if (st.progress > 0 || el.getBoundingClientRect().top < window.innerHeight * 0.9) {
+        playIn();
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <section className="border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24">
+    <section
+      ref={sectionRef}
+      className="border-t border-[#E4E7E0] bg-white py-16 sm:py-20 lg:py-24"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div
+          data-edu-header
+          className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        >
           <div className="max-w-2xl">
-            <h2
-              data-gsap-heading
-              className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]"
-            >
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231D]">
               Pahami Perawatan Kebun Lewat Simulasi Visual
             </h2>
             <p className="mt-2.5 text-sm sm:text-base text-[#5E6D64]">
@@ -85,6 +151,7 @@ export function LandingEducationShowcase() {
               return (
                 <button
                   key={lesson.id}
+                  data-edu-item
                   type="button"
                   onClick={() => setActiveId(lesson.id)}
                   onMouseEnter={() => setActiveId(lesson.id)}
@@ -115,7 +182,7 @@ export function LandingEducationShowcase() {
             })}
           </div>
 
-          <div className="lg:col-span-7">
+          <div data-edu-stage className="lg:col-span-7">
             <div className="overflow-hidden rounded-[26px] border border-[#DCE5DA] bg-gradient-to-b from-[#FFFFFF] to-[#F3F7F2] p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_18px_46px_-12px_rgba(20,38,28,0.1)]">
               <Suspense
                 fallback={

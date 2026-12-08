@@ -104,6 +104,10 @@ export function LandingPage() {
   const mount3DTriggeredRef = useRef(false);
   const [activeStep, setActiveStep] = useState<string | null>(null);
   const [activeDisease, setActiveDisease] = useState<TomatoDiseaseClass | null>(null);
+  const [sectionRevealTick, setSectionRevealTick] = useState(0);
+  const dynamicContextsRef = useRef<gsap.Context[]>([]);
+  const dynamicSplitsRef = useRef<SplitText[]>([]);
+  const dynamicCleanupsRef = useRef<Array<() => void>>([]);
 
   const triggerMount3D = useCallback(() => {
     if (mount3DTriggeredRef.current) return;
@@ -111,9 +115,9 @@ export function LandingPage() {
     startTransition(() => setMount3D(true));
   }, []);
 
-  // Quietly preload 3D JS chunk early and defer WebGL mount until Hero settles or user scrolls
+  // Re-bind newly mounted LazySection GSAP triggers and refresh ScrollTrigger geometry
   const refreshScrollTrigger = useCallback(() => {
-    ScrollTrigger.refresh();
+    setSectionRevealTick((tick) => tick + 1);
   }, []);
 
   // Load 3D hero farm progressively only once the user starts scrolling or opens #simulasi-3d
@@ -142,10 +146,10 @@ export function LandingPage() {
 
     const prefersReduced =
       typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.dataset.reduceMotion === 'true');
 
-    const splits: SplitText[] = [];
-    const magneticCleanups: Array<() => void> = [];
+    const heroSplits: SplitText[] = [];
 
     ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
     gsap.ticker.lagSmoothing(500, 33);
@@ -207,7 +211,7 @@ export function LandingPage() {
           el.style.paddingBottom = '0.18em';
           el.style.marginBottom = '-0.18em';
         });
-        splits.push(heroSplit);
+        heroSplits.push(heroSplit);
         heroSplitInstance = heroSplit;
 
         const introTl = gsap.timeline({ defaults: { ease: 'expo.out' } });
@@ -432,353 +436,321 @@ export function LandingPage() {
       }
     }, root);
 
-    // Defer below-the-fold SplitText and ScrollTrigger wiring by 2 frames so initial paint & Hero entrance stay 60fps
-    let raf1 = 0;
-    let raf2 = 0;
-    let deferredCtx: gsap.Context | null = null;
-
-    if (!prefersReduced) {
-      raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          deferredCtx = gsap.context(() => {
-            // Bidirectional Scroll Reveal Helper:
-            // Plays in when scrolling down, exits cleanly when leaving top/bottom, and animates back in when scrolling up!
-            const bindBidirectionalGroup = (
-              targets: HTMLElement | HTMLElement[],
-              triggerEl: Element,
-              endTriggerEl: Element,
-              opts: {
-                yFrom?: number;
-                yExitTop?: number;
-                xFrom?: number;
-                scaleFrom?: number;
-                duration?: number;
-                stagger?: number;
-                start?: string;
-                end?: string;
-              } = {}
-            ) => {
-              const {
-                yFrom = 32,
-                yExitTop = -24,
-                xFrom = 0,
-                scaleFrom = 0.97,
-                duration = 0.78,
-                stagger = 0,
-                start = 'top 87%',
-                end = 'bottom 8%',
-              } = opts;
-
-              gsap.set(targets, {
-                opacity: 0,
-                y: yFrom,
-                x: xFrom,
-                scale: scaleFrom,
-              });
-
-              ScrollTrigger.create({
-                trigger: triggerEl,
-                endTrigger: endTriggerEl,
-                start,
-                end,
-                fastScrollEnd: true,
-                onEnter: () => {
-                  gsap.to(targets, {
-                    opacity: 1,
-                    y: 0,
-                    x: 0,
-                    scale: 1,
-                    duration,
-                    stagger: stagger ? { each: stagger, from: 'start' } : 0,
-                    ease: 'expo.out',
-                    overwrite: 'auto',
-                    force3D: true,
-                  });
-                },
-                onLeave: () => {
-                  gsap.to(targets, {
-                    opacity: 0,
-                    y: yExitTop,
-                    x: 0,
-                    scale: scaleFrom,
-                    duration: 0.42,
-                    stagger: stagger ? { each: stagger * 0.5, from: 'start' } : 0,
-                    ease: 'power2.in',
-                    overwrite: 'auto',
-                    force3D: true,
-                  });
-                },
-                onEnterBack: () => {
-                  gsap.fromTo(
-                    targets,
-                    { opacity: 0, y: yExitTop, x: 0, scale: scaleFrom },
-                    {
-                      opacity: 1,
-                      y: 0,
-                      x: 0,
-                      scale: 1,
-                      duration,
-                      stagger: stagger ? { each: stagger, from: 'end' } : 0,
-                      ease: 'expo.out',
-                      overwrite: 'auto',
-                      force3D: true,
-                    }
-                  );
-                },
-                onLeaveBack: () => {
-                  gsap.to(targets, {
-                    opacity: 0,
-                    y: yFrom,
-                    x: xFrom,
-                    scale: scaleFrom,
-                    duration: 0.45,
-                    stagger: stagger ? { each: stagger * 0.5, from: 'end' } : 0,
-                    ease: 'power2.out',
-                    overwrite: 'auto',
-                    force3D: true,
-                  });
-                },
-              });
-            };
-
-            // 4. Bidirectional SplitText Masked Word Reveals on Section Headings
-            const headings = gsap.utils.toArray<HTMLElement>('[data-gsap-heading]');
-            headings.forEach((heading) => {
-              const split = SplitText.create(heading, {
-                type: 'words',
-                mask: 'words',
-              });
-              split.masks.forEach((mask) => {
-                const el = mask as HTMLElement;
-                el.style.paddingBottom = '0.18em';
-                el.style.marginBottom = '-0.18em';
-              });
-              splits.push(split);
-
-              gsap.set(split.words, { yPercent: 110, opacity: 0 });
-              const parentSection = heading.closest('section') ?? heading;
-
-              ScrollTrigger.create({
-                trigger: heading,
-                endTrigger: parentSection,
-                start: 'top 88%',
-                end: 'bottom 8%',
-                fastScrollEnd: true,
-                onEnter: () => {
-                  gsap.to(split.words, {
-                    yPercent: 0,
-                    opacity: 1,
-                    duration: 0.8,
-                    stagger: 0.038,
-                    ease: 'expo.out',
-                    overwrite: 'auto',
-                    force3D: true,
-                  });
-                },
-                onLeave: () => {
-                  gsap.to(split.words, {
-                    yPercent: -110,
-                    opacity: 0,
-                    duration: 0.4,
-                    stagger: 0.018,
-                    ease: 'power2.in',
-                    overwrite: 'auto',
-                    force3D: true,
-                  });
-                },
-                onEnterBack: () => {
-                  gsap.fromTo(
-                    split.words,
-                    { yPercent: -110, opacity: 0 },
-                    {
-                      yPercent: 0,
-                      opacity: 1,
-                      duration: 0.78,
-                      stagger: 0.035,
-                      ease: 'expo.out',
-                      overwrite: 'auto',
-                      force3D: true,
-                    }
-                  );
-                },
-                onLeaveBack: () => {
-                  gsap.to(split.words, {
-                    yPercent: 110,
-                    opacity: 0,
-                    duration: 0.42,
-                    stagger: 0.02,
-                    ease: 'power2.out',
-                    overwrite: 'auto',
-                    force3D: true,
-                  });
-                },
-              });
-            });
-
-            // 5. Solution Pillar Cards + Checkmark Cascade (Bidirectional)
-            const solusiCards = gsap.utils.toArray<HTMLElement>('[data-solusi-card]');
-            if (solusiCards.length > 0 && solusiCards[0]) {
-              const solusiGrid = solusiCards[0].parentElement ?? solusiCards[0];
-              const solusiSection =
-                solusiCards[0].closest('section') ?? solusiGrid;
-              bindBidirectionalGroup(solusiCards, solusiGrid, solusiSection, {
-                yFrom: 40,
-                yExitTop: -26,
-                scaleFrom: 0.97,
-                duration: 0.85,
-                stagger: 0.12,
-                start: 'top 86%',
-              });
-            }
-
-            const solusiChecks =
-              gsap.utils.toArray<HTMLElement>('[data-solusi-check]');
-            if (solusiChecks.length > 0 && solusiChecks[0]) {
-              const solusiSection =
-                solusiChecks[0].closest('section') ?? solusiChecks[0];
-              bindBidirectionalGroup(
-                solusiChecks,
-                solusiChecks[0],
-                solusiSection,
-                {
-                  yFrom: 10,
-                  yExitTop: -10,
-                  xFrom: -14,
-                  scaleFrom: 1,
-                  duration: 0.58,
-                  stagger: 0.05,
-                  start: 'top 88%',
-                }
-              );
-            }
-
-            // 6. How It Works: Live Scrubbed Vertical Pulse Beam + Bidirectional Step Cards
-            if (stepsListRef.current && stepsBeamRef.current) {
-              gsap.fromTo(
-                stepsBeamRef.current,
-                { scaleY: 0 },
-                {
-                  scaleY: 1,
-                  ease: 'none',
-                  scrollTrigger: {
-                    trigger: stepsListRef.current,
-                    start: 'top 72%',
-                    end: 'bottom 62%',
-                    scrub: 0.5,
-                  },
-                }
-              );
-            }
-
-            const stepCards = gsap.utils.toArray<HTMLElement>('[data-step-card]');
-            stepCards.forEach((card) => {
-              const numBadge = card.querySelector<HTMLElement>('[data-step-num]');
-              bindBidirectionalGroup(card, card, card, {
-                yFrom: 22,
-                yExitTop: -22,
-                xFrom: 26,
-                scaleFrom: 0.98,
-                duration: 0.75,
-                start: 'top 86%',
-                end: 'bottom 10%',
-              });
-
-              if (numBadge) {
-                gsap.fromTo(
-                  numBadge,
-                  { color: '#D0D7CE' },
-                  {
-                    color: '#174C38',
-                    duration: 0.4,
-                    scrollTrigger: {
-                      trigger: card,
-                      start: 'top 68%',
-                      end: 'bottom 42%',
-                      fastScrollEnd: true,
-                      toggleActions: 'play reverse play reverse',
-                    },
-                  }
-                );
-              }
-            });
-
-            // 7. Bidirectional Staggered Grid Cascades (6 Tomato Classes)
-            const diseaseCards =
-              gsap.utils.toArray<HTMLElement>('[data-disease-card]');
-            if (diseaseCards.length > 0 && diseaseCards[0]) {
-              const diseaseGrid = diseaseCards[0].parentElement ?? diseaseCards[0];
-              bindBidirectionalGroup(diseaseCards, diseaseGrid, diseaseGrid, {
-                yFrom: 32,
-                yExitTop: -24,
-                scaleFrom: 0.97,
-                duration: 0.76,
-                stagger: 0.065,
-                start: 'top 87%',
-                end: 'bottom 8%',
-              });
-            }
-
-            // Bidirectional Generic Reveal Blocks (Pre-Footer CTA)
-            const blocks = gsap.utils.toArray<HTMLElement>('[data-scroll-reveal]');
-            blocks.forEach((el) => {
-              bindBidirectionalGroup(el, el, el, {
-                yFrom: 28,
-                yExitTop: -20,
-                scaleFrom: 0.985,
-                duration: 0.76,
-                start: 'top 88%',
-                end: 'bottom 6%',
-              });
-            });
-
-            // 8. Tactile GSAP quickTo Magnetic Hover on Primary CTA Wrappers
-            const magnetics = gsap.utils.toArray<HTMLElement>('[data-magnetic]');
-            magnetics.forEach((el) => {
-              const xTo = gsap.quickTo(el, 'x', {
-                duration: 0.45,
-                ease: 'power3.out',
-              });
-              const yTo = gsap.quickTo(el, 'y', {
-                duration: 0.45,
-                ease: 'power3.out',
-              });
-
-              const onMove = (e: MouseEvent) => {
-                const rect = el.getBoundingClientRect();
-                const relX = e.clientX - (rect.left + rect.width / 2);
-                const relY = e.clientY - (rect.top + rect.height / 2);
-                xTo(relX * 0.18);
-                yTo(relY * 0.22);
-              };
-              const onLeave = () => {
-                xTo(0);
-                yTo(0);
-              };
-
-              el.addEventListener('mousemove', onMove);
-              el.addEventListener('mouseleave', onLeave);
-              magneticCleanups.push(() => {
-                el.removeEventListener('mousemove', onMove);
-                el.removeEventListener('mouseleave', onLeave);
-              });
-            });
-          }, root);
-
-          ScrollTrigger.refresh();
-        });
-      });
-    }
-
     return () => {
-      if (raf1) window.cancelAnimationFrame(raf1);
-      if (raf2) window.cancelAnimationFrame(raf2);
       root.removeEventListener('click', onAnchorClick);
-      magneticCleanups.forEach((fn) => fn());
-      deferredCtx?.revert();
-      splits.forEach((s) => s.revert());
+      heroSplits.forEach((s) => s.revert());
       ctx.revert();
     };
   }, [triggerMount3D]);
+
+  // Clean up all dynamically bound below-the-fold GSAP contexts on unmount
+  useEffect(() => {
+    const contexts = dynamicContextsRef.current;
+    const splits = dynamicSplitsRef.current;
+    const cleanups = dynamicCleanupsRef.current;
+    return () => {
+      cleanups.forEach((fn) => fn());
+      cleanups.length = 0;
+      contexts.forEach((c) => c.revert());
+      contexts.length = 0;
+      splits.forEach((s) => s.revert());
+      splits.length = 0;
+    };
+  }, []);
+
+  // Wire smooth GSAP ScrollTrigger reveals idempotently whenever LazySection mounts a new section
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.dataset.reduceMotion === 'true');
+    if (prefersReduced) {
+      ScrollTrigger.refresh();
+      return;
+    }
+
+    const raf = window.requestAnimationFrame(() => {
+      const batchCtx = gsap.context(() => {
+        const bindSmoothGroup = (
+          targets: HTMLElement[],
+          triggerEl: Element,
+          opts: {
+            yFrom?: number;
+            xFrom?: number;
+            scaleFrom?: number;
+            duration?: number;
+            stagger?: number;
+            start?: string;
+          } = {}
+        ) => {
+          const freshTargets = targets.filter((el) => el.dataset.gsapBound !== '1');
+          if (freshTargets.length === 0) return;
+          freshTargets.forEach((el) => {
+            el.dataset.gsapBound = '1';
+          });
+
+          const {
+            yFrom = 28,
+            xFrom = 0,
+            scaleFrom = 0.985,
+            duration = 0.88,
+            stagger = 0,
+            start = 'top 86%',
+          } = opts;
+
+          gsap.set(freshTargets, {
+            opacity: 0,
+            y: yFrom,
+            x: xFrom,
+            scale: scaleFrom,
+            force3D: true,
+          });
+
+          const playIn = () => {
+            gsap.to(freshTargets, {
+              opacity: 1,
+              y: 0,
+              x: 0,
+              scale: 1,
+              duration,
+              stagger: stagger ? { each: stagger, from: 'start' } : 0,
+              ease: 'power3.out',
+              overwrite: 'auto',
+              force3D: true,
+              clearProps: 'transform',
+            });
+          };
+
+          const st = ScrollTrigger.create({
+            trigger: triggerEl,
+            start,
+            fastScrollEnd: true,
+            onEnter: playIn,
+            onLeaveBack: () => {
+              gsap.to(freshTargets, {
+                opacity: 0,
+                y: Math.round(yFrom * 0.8),
+                x: Math.round(xFrom * 0.6),
+                scale: scaleFrom,
+                duration: 0.42,
+                stagger: stagger ? { each: stagger * 0.45, from: 'end' } : 0,
+                ease: 'power2.out',
+                overwrite: 'auto',
+                force3D: true,
+              });
+            },
+          });
+
+          const rect = triggerEl.getBoundingClientRect();
+          if (st.progress > 0 || rect.top < window.innerHeight * 0.9) {
+            playIn();
+          }
+        };
+
+        // 1. SplitText Masked Word Reveals on Section Headings
+        const headings = gsap.utils
+          .toArray<HTMLElement>('[data-gsap-heading]')
+          .filter((el) => el.dataset.gsapBound !== '1');
+
+        headings.forEach((heading) => {
+          heading.dataset.gsapBound = '1';
+          const split = SplitText.create(heading, {
+            type: 'words',
+            mask: 'words',
+          });
+          split.masks.forEach((mask) => {
+            const el = mask as HTMLElement;
+            el.style.paddingBottom = '0.18em';
+            el.style.marginBottom = '-0.18em';
+          });
+          dynamicSplitsRef.current.push(split);
+
+          gsap.set(split.words, { yPercent: 105, opacity: 0, force3D: true });
+
+          const playWords = () => {
+            gsap.to(split.words, {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.84,
+              stagger: 0.036,
+              ease: 'power3.out',
+              overwrite: 'auto',
+              force3D: true,
+            });
+          };
+
+          const st = ScrollTrigger.create({
+            trigger: heading,
+            start: 'top 88%',
+            fastScrollEnd: true,
+            onEnter: playWords,
+            onLeaveBack: () => {
+              gsap.to(split.words, {
+                yPercent: 105,
+                opacity: 0,
+                duration: 0.4,
+                stagger: 0.015,
+                ease: 'power2.out',
+                overwrite: 'auto',
+                force3D: true,
+              });
+            },
+          });
+
+          if (st.progress > 0 || heading.getBoundingClientRect().top < window.innerHeight * 0.9) {
+            playWords();
+          }
+        });
+
+        // 2. Solution Pillar Cards + Checkmark Cascade
+        const solusiCards = gsap.utils.toArray<HTMLElement>('[data-solusi-card]');
+        if (solusiCards.length > 0 && solusiCards[0]) {
+          const solusiGrid = solusiCards[0].parentElement ?? solusiCards[0];
+          bindSmoothGroup(solusiCards, solusiGrid, {
+            yFrom: 34,
+            scaleFrom: 0.98,
+            duration: 0.9,
+            stagger: 0.12,
+            start: 'top 86%',
+          });
+        }
+
+        const solusiChecks = gsap.utils.toArray<HTMLElement>('[data-solusi-check]');
+        if (solusiChecks.length > 0 && solusiChecks[0]) {
+          bindSmoothGroup(solusiChecks, solusiChecks[0], {
+            yFrom: 12,
+            xFrom: -12,
+            scaleFrom: 1,
+            duration: 0.65,
+            stagger: 0.055,
+            start: 'top 88%',
+          });
+        }
+
+        // 3. How It Works: Live Scrubbed Vertical Pulse Beam + Step Cards
+        if (
+          stepsListRef.current &&
+          stepsBeamRef.current &&
+          stepsBeamRef.current.dataset.gsapBound !== '1'
+        ) {
+          stepsBeamRef.current.dataset.gsapBound = '1';
+          gsap.fromTo(
+            stepsBeamRef.current,
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: stepsListRef.current,
+                start: 'top 74%',
+                end: 'bottom 60%',
+                scrub: 0.6,
+              },
+            }
+          );
+        }
+
+        const stepCards = gsap.utils.toArray<HTMLElement>('[data-step-card]');
+        stepCards.forEach((card) => {
+          bindSmoothGroup([card], card, {
+            yFrom: 24,
+            xFrom: 20,
+            scaleFrom: 0.985,
+            duration: 0.82,
+            start: 'top 86%',
+          });
+
+          const numBadge = card.querySelector<HTMLElement>('[data-step-num]');
+          if (numBadge && numBadge.dataset.gsapBound !== '1') {
+            numBadge.dataset.gsapBound = '1';
+            gsap.fromTo(
+              numBadge,
+              { color: '#D0D7CE' },
+              {
+                color: '#174C38',
+                duration: 0.45,
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top 68%',
+                  end: 'bottom 42%',
+                  fastScrollEnd: true,
+                  toggleActions: 'play reverse play reverse',
+                },
+              }
+            );
+          }
+        });
+
+        // 4. Staggered Grid Cascade (6 Tomato Classes)
+        const diseaseCards = gsap.utils.toArray<HTMLElement>('[data-disease-card]');
+        if (diseaseCards.length > 0 && diseaseCards[0]) {
+          const diseaseGrid = diseaseCards[0].parentElement ?? diseaseCards[0];
+          bindSmoothGroup(diseaseCards, diseaseGrid, {
+            yFrom: 30,
+            scaleFrom: 0.98,
+            duration: 0.85,
+            stagger: 0.075,
+            start: 'top 86%',
+          });
+        }
+
+        // 5. Generic Smooth Scroll Reveal Blocks (Pre-Footer CTA, Section Subtitles)
+        const blocks = gsap.utils.toArray<HTMLElement>('[data-scroll-reveal]');
+        blocks.forEach((el) => {
+          bindSmoothGroup([el], el, {
+            yFrom: 28,
+            scaleFrom: 0.99,
+            duration: 0.88,
+            start: 'top 88%',
+          });
+        });
+
+        // 6. Tactile GSAP quickTo Magnetic Hover on Primary CTA Wrappers
+        const magnetics = gsap.utils
+          .toArray<HTMLElement>('[data-magnetic]')
+          .filter((el) => el.dataset.gsapBound !== '1');
+
+        magnetics.forEach((el) => {
+          el.dataset.gsapBound = '1';
+          const xTo = gsap.quickTo(el, 'x', {
+            duration: 0.45,
+            ease: 'power3.out',
+          });
+          const yTo = gsap.quickTo(el, 'y', {
+            duration: 0.45,
+            ease: 'power3.out',
+          });
+
+          const onMove = (e: MouseEvent) => {
+            const rect = el.getBoundingClientRect();
+            const relX = e.clientX - (rect.left + rect.width / 2);
+            const relY = e.clientY - (rect.top + rect.height / 2);
+            xTo(relX * 0.18);
+            yTo(relY * 0.22);
+          };
+          const onLeave = () => {
+            xTo(0);
+            yTo(0);
+          };
+
+          el.addEventListener('mousemove', onMove);
+          el.addEventListener('mouseleave', onLeave);
+          dynamicCleanupsRef.current.push(() => {
+            el.removeEventListener('mousemove', onMove);
+            el.removeEventListener('mouseleave', onLeave);
+          });
+        });
+      }, root);
+
+      dynamicContextsRef.current.push(batchCtx);
+      ScrollTrigger.refresh();
+    });
+
+    return () => window.cancelAnimationFrame(raf);
+  }, [sectionRevealTick]);
 
   return (
     <div ref={pageRef} className="min-h-screen bg-[#F3F4F1] text-[#18231D]">
@@ -920,7 +892,10 @@ export function LandingPage() {
             >
               Dua Pendekatan untuk Menjaga Produktivitas Kebun
             </h2>
-            <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#5E6D64]">
+            <p
+              data-scroll-reveal
+              className="mt-3 text-base sm:text-lg leading-relaxed text-[#5E6D64]"
+            >
               Menggabungkan pengenalan gejala visual daun di tingkat tanaman
               dengan kewaspadaan mikroklimat di tingkat lahan.
             </p>
@@ -1070,7 +1045,10 @@ export function LandingPage() {
               >
                 Dari Foto Daun ke Keputusan Lapangan yang Lebih Terarah
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-[#5E6D64]">
+              <p
+                data-scroll-reveal
+                className="mt-4 text-base leading-relaxed text-[#5E6D64]"
+              >
                 Alur tiga langkah yang dirancang agar ringkas digunakan langsung
                 di tengah kebun, baik melalui ponsel maupun desktop.
               </p>
@@ -1204,7 +1182,10 @@ export function LandingPage() {
               >
                 6 Kondisi Daun Tomat yang Didukung
               </h2>
-              <p className="mt-2.5 text-base text-[#5E6D64]">
+              <p
+                data-scroll-reveal
+                className="mt-2.5 text-base text-[#5E6D64]"
+              >
                 Klik kartu untuk melihat ringkasan gejala tiap kelas.
               </p>
             </div>
@@ -1354,7 +1335,10 @@ export function LandingPage() {
 
         {/* Structured Multi-Column Dark Footer */}
         <footer className="border-t border-white/10 mt-6 py-12 sm:py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div
+            data-scroll-reveal
+            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+          >
             <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <BrandLogo to="/" inverted />
