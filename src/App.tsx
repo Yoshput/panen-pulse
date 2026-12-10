@@ -3,6 +3,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   type ReactNode,
 } from 'react';
 import {
@@ -16,6 +17,11 @@ import { motion } from 'framer-motion';
 import { AuthProvider } from '@/hooks/AuthProvider';
 import { PersistentAppChrome } from '@/components/layout/AppShell';
 import { LandingPage } from '@/pages/LandingPage';
+import {
+  applyDashboardThemeToDocument,
+  loadUserPreferences,
+  USER_PREFERENCES_CHANGE_EVENT,
+} from '@/services/userPreferences';
 
 /**
  * Retries lazy chunk imports once and recovers cleanly from stale hashed chunks after deploys.
@@ -213,6 +219,21 @@ function AppRoutes() {
       location.pathname === prefix ||
       location.pathname.startsWith(`${prefix}/`)
   );
+
+  useLayoutEffect(() => {
+    const syncTheme = () => {
+      const wantsDark = loadUserPreferences().dashboardTheme === 'dark';
+      applyDashboardThemeToDocument(isChromeRoute && wantsDark);
+    };
+
+    syncTheme();
+    window.addEventListener(USER_PREFERENCES_CHANGE_EVENT, syncTheme);
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      window.removeEventListener(USER_PREFERENCES_CHANGE_EVENT, syncTheme);
+      window.removeEventListener('storage', syncTheme);
+    };
+  }, [isChromeRoute]);
 
   useEffect(() => {
     if (!location.hash) {

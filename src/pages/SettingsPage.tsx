@@ -15,12 +15,14 @@ import {
   HelpCircle,
   KeyRound,
   LogOut,
+  Moon,
   Printer,
   RotateCcw,
   Save,
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Sun,
   Trash2,
   User,
 } from 'lucide-react';
@@ -49,6 +51,7 @@ import {
   loadUserPreferences,
   resetLocalPreferencesCache,
   saveUserPreferences,
+  type DashboardTheme,
   type PreferredWeatherProvider,
   type UserPreferences,
 } from '@/services/userPreferences';
@@ -103,7 +106,7 @@ const SETTINGS_CATEGORIES: Array<{
   {
     id: 'app',
     label: 'Tampilan & Aplikasi',
-    desc: 'Pasang PWA & mode hemat baterai',
+    desc: 'Tema gelap dashboard, PWA & animasi',
     icon: Smartphone,
   },
   {
@@ -922,10 +925,157 @@ export function SettingsPage() {
             <Card>
               <CardHeader
                 title="Tampilan & Aplikasi (PWA)"
-                description="Pasang PANENPULSE ke layar utama perangkat atau aktifkan mode hemat baterai."
+                description="Atur tema gelap dashboard admin, pasang PANENPULSE ke layar utama, atau aktifkan mode hemat baterai."
               />
-              <div className="space-y-3">
+              <div className="space-y-3.5">
+                {prefMessage && <Alert tone="healthy">{prefMessage}</Alert>}
                 {pwaMessage && <Alert tone="info">{pwaMessage}</Alert>}
+
+                {/* Tema Dashboard Admin Selector */}
+                <div className="rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {prefs.dashboardTheme === 'dark' ? (
+                        <Moon className="h-4 w-4 shrink-0 text-[#1D9A5C]" />
+                      ) : (
+                        <Sun className="h-4 w-4 shrink-0 text-[#D99A35]" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#18231D]">
+                          Tema Dashboard Admin
+                        </p>
+                        <p className="text-[11px] text-[#5E6D64]">
+                          Berlaku otomatis untuk seluruh halaman dashboard, kebun, analitik, dan pengaturan.
+                        </p>
+                      </div>
+                    </div>
+                    <Badge tone={prefs.dashboardTheme === 'dark' ? 'forest' : 'neutral'}>
+                      {prefs.dashboardTheme === 'dark' ? 'Mode Gelap' : 'Mode Terang'}
+                    </Badge>
+                  </div>
+
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          value: 'light' as DashboardTheme,
+                          label: 'Tema Terang',
+                          desc: 'Cerahkan tampilan untuk pemantauan siang hari.',
+                          icon: Sun,
+                          previewBg: '#F3F4F1',
+                          previewSidebar: '#FFFFFF',
+                          previewCard: '#FFFFFF',
+                          previewAccent: '#174C38',
+                          previewLine: '#D5DDD2',
+                        },
+                        {
+                          value: 'dark' as DashboardTheme,
+                          label: 'Tema Gelap',
+                          desc: 'Nuansa obsidian hijau yang nyaman di mata malam hari.',
+                          icon: Moon,
+                          previewBg: '#0C120F',
+                          previewSidebar: '#111A15',
+                          previewCard: '#17241D',
+                          previewAccent: '#269B68',
+                          previewLine: '#2A3D33',
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      const active = prefs.dashboardTheme === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            updatePreference(
+                              { dashboardTheme: opt.value },
+                              opt.value === 'dark'
+                                ? 'Tema gelap dashboard admin diaktifkan.'
+                                : 'Tema terang dashboard admin diaktifkan.'
+                            )
+                          }
+                          className={`group flex flex-col gap-2.5 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#1D9A5C] bg-[#E8F5EE] ring-2 ring-[#1D9A5C]/20'
+                              : 'border-[#DCE5DA] bg-white hover:border-[#B9C8BA]'
+                          }`}
+                        >
+                          {/* Mini Dashboard Theme Swatch (Inline colors stay literal in both themes) */}
+                          <div
+                            style={{
+                              backgroundColor: opt.previewBg,
+                              borderColor: opt.previewLine,
+                            }}
+                            className="flex h-14 w-full overflow-hidden rounded-xl border p-1.5 gap-1.5"
+                          >
+                            <div
+                              style={{
+                                backgroundColor: opt.previewSidebar,
+                                borderColor: opt.previewLine,
+                              }}
+                              className="w-7 shrink-0 rounded-lg border p-1 space-y-1"
+                            >
+                              <div
+                                style={{ backgroundColor: opt.previewAccent }}
+                                className="h-1.5 w-full rounded-full"
+                              />
+                              <div
+                                style={{ backgroundColor: opt.previewLine }}
+                                className="h-1 w-3/4 rounded-full"
+                              />
+                              <div
+                                style={{ backgroundColor: opt.previewLine }}
+                                className="h-1 w-2/3 rounded-full"
+                              />
+                            </div>
+                            <div className="flex-1 grid grid-cols-2 gap-1">
+                              <div
+                                style={{ backgroundColor: opt.previewAccent }}
+                                className="rounded-lg opacity-90"
+                              />
+                              <div
+                                style={{
+                                  backgroundColor: opt.previewCard,
+                                  borderColor: opt.previewLine,
+                                }}
+                                className="rounded-lg border"
+                              />
+                              <div
+                                style={{
+                                  backgroundColor: opt.previewCard,
+                                  borderColor: opt.previewLine,
+                                }}
+                                className="col-span-2 rounded-lg border"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2">
+                            <span
+                              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
+                                active
+                                  ? 'bg-[#174C38] text-[#B8E986]'
+                                  : 'bg-[#F0F3EE] text-[#5E6D64]'
+                              }`}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#18231D]">
+                                {opt.label}
+                              </p>
+                              <p className="mt-0.5 text-[11px] leading-snug text-[#5E6D64]">
+                                {opt.desc}
+                              </p>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6E8E3] bg-[#F6F7F4] px-4 py-3">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -1147,7 +1297,7 @@ export function SettingsPage() {
         onConfirm={handleResetLocalCache}
         title="Reset Cache Lokal?"
         subtitle="Segarkan Data Lokal"
-        description="Cache koordinat lokasi GPS dan preferensi lokal (sumber cuaca, ambang kelembapan, dan mode hemat animasi) akan dikembalikan ke setelan awal. Data kebun dan riwayat di akun Supabase Anda tetap aman."
+        description="Cache koordinat lokasi GPS dan preferensi lokal (tema tampilan, sumber cuaca, ambang kelembapan, dan mode hemat animasi) akan dikembalikan ke setelan awal. Data kebun dan riwayat di akun Supabase Anda tetap aman."
         confirmLabel="Ya, Reset Cache"
       />
     </AppShell>

@@ -1,17 +1,21 @@
 export type PreferredWeatherProvider = 'open-meteo' | 'bmkg';
+export type DashboardTheme = 'light' | 'dark';
 
 export interface UserPreferences {
   weatherProvider: PreferredWeatherProvider;
   humidityAlertThreshold: number;
   reducedMotion: boolean;
+  dashboardTheme: DashboardTheme;
 }
 
 const PREFS_STORAGE_KEY = 'panenpulse_user_prefs_v1';
+export const USER_PREFERENCES_CHANGE_EVENT = 'panenpulse:user-prefs-changed';
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   weatherProvider: 'open-meteo',
   humidityAlertThreshold: 80,
   reducedMotion: false,
+  dashboardTheme: 'light',
 };
 
 export function loadUserPreferences(): UserPreferences {
@@ -30,6 +34,7 @@ export function loadUserPreferences(): UserPreferences {
           ? parsed.humidityAlertThreshold
           : 80,
       reducedMotion: Boolean(parsed.reducedMotion),
+      dashboardTheme: parsed.dashboardTheme === 'dark' ? 'dark' : 'light',
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };
@@ -43,6 +48,26 @@ export function applyReducedMotionPreference(enabled: boolean): void {
   } else {
     delete document.documentElement.dataset.reduceMotion;
   }
+}
+
+export function applyDashboardThemeToDocument(enabled: boolean): void {
+  if (typeof document === 'undefined') return;
+  if (enabled) {
+    document.documentElement.dataset.adminTheme = 'dark';
+    document.documentElement.style.colorScheme = 'dark';
+  } else {
+    delete document.documentElement.dataset.adminTheme;
+    document.documentElement.style.colorScheme = '';
+  }
+}
+
+function notifyPreferencesChanged(next: UserPreferences): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<UserPreferences>(USER_PREFERENCES_CHANGE_EVENT, {
+      detail: next,
+    })
+  );
 }
 
 export function saveUserPreferences(
@@ -60,6 +85,7 @@ export function saveUserPreferences(
     }
   }
   applyReducedMotionPreference(next.reducedMotion);
+  notifyPreferencesChanged(next);
   return next;
 }
 
@@ -72,4 +98,5 @@ export function resetLocalPreferencesCache(): void {
     }
   }
   applyReducedMotionPreference(false);
+  notifyPreferencesChanged({ ...DEFAULT_PREFERENCES });
 }
