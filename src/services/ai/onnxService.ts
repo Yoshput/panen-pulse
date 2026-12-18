@@ -63,7 +63,7 @@ function softmax(logits: Float32Array): number[] {
 }
 
 async function fetchModelMetadata(): Promise<ModelMetadata> {
-  const res = await fetch(DEFAULT_METADATA_URL, { cache: 'no-store' });
+  const res = await fetch(DEFAULT_METADATA_URL);
   if (!res.ok) {
     throw new Error(
       `Metadata model tidak ditemukan (${DEFAULT_METADATA_URL}, HTTP ${res.status}).`
@@ -94,6 +94,35 @@ async function fetchModelMetadata(): Promise<ModelMetadata> {
   return parsed;
 }
 
+function looksLikeHtmlDocument(bytes: Uint8Array): boolean {
+  const sampleLen = Math.min(bytes.byteLength, 64);
+  let text = '';
+  for (let i = 0; i < sampleLen; i++) {
+    text += String.fromCharCode(bytes[i] ?? 0);
+  }
+  const trimmed = text.trimStart().toLowerCase();
+  return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html');
+}
+
+async function fetchVerifiedModelBytes(): Promise<Uint8Array> {
+  const res = await fetch(DEFAULT_MODEL_URL);
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!res.ok || contentType.includes('text/html')) {
+    throw new Error(
+      `Berkas model terlatih (${DEFAULT_MODEL_URL}) belum tersedia di server (HTTP ${res.status}).`
+    );
+  }
+
+  const buffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (bytes.byteLength < 1024 || looksLikeHtmlDocument(bytes)) {
+    throw new Error(
+      `Berkas model terlatih (${DEFAULT_MODEL_URL}) tidak valid atau terpotong di server.`
+    );
+  }
+  return bytes;
+}
+
 export async function loadOnnxModel(): Promise<{
   backend: InferenceBackend;
   metadata: ModelMetadata;
@@ -103,18 +132,7 @@ export async function loadOnnxModel(): Promise<{
   }
 
   const metadata = await fetchModelMetadata();
-
-  const headRes = await fetch(DEFAULT_MODEL_URL, {
-    method: 'HEAD',
-    cache: 'no-store',
-  });
-  const contentType = headRes.headers.get('content-type') ?? '';
-  if (!headRes.ok || contentType.includes('text/html')) {
-    throw new Error(
-      `Berkas model terlatih (${DEFAULT_MODEL_URL}) belum tersedia di server.`
-    );
-  }
-
+  const modelBytes = await fetchVerifiedModelBytes();
   const ort = await getOrt();
 
   let session: OrtModule.InferenceSession | null = null;
@@ -122,7 +140,7 @@ export async function loadOnnxModel(): Promise<{
 
   if (typeof navigator !== 'undefined' && 'gpu' in navigator) {
     try {
-      session = await ort.InferenceSession.create(DEFAULT_MODEL_URL, {
+      session = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ['webgpu'],
       });
       backend = 'webgpu';
@@ -132,7 +150,7 @@ export async function loadOnnxModel(): Promise<{
   }
 
   if (!session) {
-    session = await ort.InferenceSession.create(DEFAULT_MODEL_URL, {
+    session = await ort.InferenceSession.create(modelBytes, {
       executionProviders: ['wasm'],
     });
     backend = 'wasm';

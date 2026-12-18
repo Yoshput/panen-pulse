@@ -31,4 +31,35 @@ describe('onnxService integrity', () => {
 
     await expect(loadOnnxModel()).rejects.toThrow(/belum tersedia/i);
   });
+
+  it('rejects when metadata exists but ONNX binary is missing or returns HTML', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({
+          modelVersion: 'v1.0.0',
+          classes: [
+            'Healthy',
+            'Early Blight',
+            'Late Blight',
+            'Bacterial Spot',
+            'Leaf Mold',
+            'Target Spot',
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+        arrayBuffer: async () => new TextEncoder().encode('<!doctype html>').buffer,
+      });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(loadOnnxModel()).rejects.toThrow(/belum tersedia di server/i);
+  });
 });
