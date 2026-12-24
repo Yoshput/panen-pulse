@@ -460,7 +460,7 @@ export function InsightsPage() {
                           {aiReport.statusLabel}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-[#6B7A72] truncate">
+                      <p className="mt-0.5 text-xs leading-snug text-[#6B7A72]">
                         {portfolio.scopeLabel} · Diperbarui{' '}
                         {formatIndonesianDate(aiReport.generatedAt)}
                       </p>
@@ -744,7 +744,7 @@ export function InsightsPage() {
 
           {/* 4. Per-Farm Health & Harvest Breakdown */}
           {perFarmAnalytics.length > 0 && (
-            <Card className="p-5 sm:p-6">
+            <Card className="p-4 sm:p-6 overflow-hidden">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base sm:text-[17px] font-semibold tracking-tight text-[#18231D]">
@@ -789,15 +789,15 @@ export function InsightsPage() {
                   return (
                     <div
                       key={item.farm.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-4.5 transition-all ${
+                      className={`min-w-0 overflow-hidden flex flex-col justify-between rounded-2xl border p-3.5 sm:p-4.5 transition-all ${
                         isFocused
                           ? 'border-[#174C38] bg-[#F4FBF6] ring-2 ring-[#1D9A5C]/15'
                           : 'border-[#E3EAE1] bg-[#FAFBF9] hover:border-[#C7D6C8]'
                       }`}
                     >
-                      <div className="space-y-3.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
+                      <div className="min-w-0 space-y-3.5">
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <h4 className="text-sm font-semibold text-[#18231D] truncate">
                               {item.farm.name}
                             </h4>
@@ -808,16 +808,18 @@ export function InsightsPage() {
                               </span>
                             </p>
                           </div>
-                          <Badge tone={badgeTone}>{statusText}</Badge>
+                          <Badge tone={badgeTone} className="shrink-0">
+                            {statusText}
+                          </Badge>
                         </div>
 
                         {/* Health Progress Bar */}
                         <div>
-                          <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
+                          <div className="mb-1.5 flex items-center justify-between gap-2 text-[11.5px]">
                             <span className="font-medium text-[#5E6D64]">
                               Tingkat Kesehatan Kebun
                             </span>
-                            <span className="font-semibold text-[#18231D] tabular-nums">
+                            <span className="font-semibold text-[#18231D] tabular-nums shrink-0">
                               {item.planted > 0 || item.scanCount > 0
                                 ? `${item.healthPct}%`
                                 : 'Belum ada'}
@@ -840,21 +842,21 @@ export function InsightsPage() {
                         </div>
 
                         {/* Per-Farm Mini Stats */}
-                        <div className="grid grid-cols-3 gap-2 text-center">
-                          <div className="rounded-xl border border-[#E6EAE3] bg-white px-2 py-2.5">
-                            <p className="text-[10.5px] text-[#718078]">
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
+                          <div className="min-w-0 rounded-xl border border-[#E6EAE3] bg-white px-1.5 sm:px-2 py-2">
+                            <p className="text-[10px] sm:text-[10.5px] text-[#718078] truncate">
                               Tertanam
                             </p>
-                            <p className="mt-0.5 text-xs font-semibold text-[#18231D] tabular-nums">
+                            <p className="mt-0.5 text-[11px] sm:text-xs font-semibold text-[#18231D] tabular-nums">
                               {item.planted}/{item.totalSlots}
                             </p>
                           </div>
-                          <div className="rounded-xl border border-[#E6EAE3] bg-white px-2 py-2.5">
-                            <p className="text-[10.5px] text-[#718078]">
+                          <div className="min-w-0 rounded-xl border border-[#E6EAE3] bg-white px-1.5 sm:px-2 py-2">
+                            <p className="text-[10px] sm:text-[10.5px] text-[#718078] truncate">
                               Bergejala
                             </p>
                             <p
-                              className={`mt-0.5 text-xs font-semibold tabular-nums ${
+                              className={`mt-0.5 text-[11px] sm:text-xs font-semibold tabular-nums ${
                                 item.diseasedPlants > 0
                                   ? 'text-[#B91C1C]'
                                   : 'text-[#1D9A5C]'
@@ -863,11 +865,11 @@ export function InsightsPage() {
                               {item.diseasedPlants} pohon
                             </p>
                           </div>
-                          <div className="rounded-xl border border-[#E6EAE3] bg-white px-2 py-2.5">
-                            <p className="text-[10.5px] text-[#718078]">
+                          <div className="min-w-0 rounded-xl border border-[#E6EAE3] bg-white px-1.5 sm:px-2 py-2">
+                            <p className="text-[10px] sm:text-[10.5px] text-[#718078] truncate">
                               Potensi Panen
                             </p>
-                            <p className="mt-0.5 text-xs font-semibold text-[#174C38] tabular-nums">
+                            <p className="mt-0.5 text-[11px] sm:text-xs font-semibold text-[#174C38] tabular-nums leading-tight">
                               {item.planted > 0
                                 ? `${item.estimatedYieldKgMin}–${item.estimatedYieldKgMax} kg`
                                 : 'Belum ada'}
@@ -897,7 +899,7 @@ export function InsightsPage() {
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E6E8E3] pt-3">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E8E3] pt-3">
                         <button
                           type="button"
                           onClick={() =>
