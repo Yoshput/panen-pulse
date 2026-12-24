@@ -646,3 +646,61 @@ export async function fetchWeatherForCurrentDeviceLocation(options?: {
     forceRefresh: options?.forceRefresh,
   });
 }
+
+/**
+ * Fetches official BMKG Open Data weather matching a location name or ADM4 code.
+ */
+export async function fetchBmkgWeatherForLocationName(
+  locationName?: string,
+  options?: { forceRefresh?: boolean }
+): Promise<WeatherSnapshot> {
+  const cleaned = locationName?.trim() ?? '';
+  const adm4 = cleaned ? resolveBmkgAdm4FromQuery(cleaned) : null;
+  return fetchBmkgWeather(adm4 ?? DEFAULT_BMKG_ADM4, options);
+}
+
+/**
+ * Fetches official BMKG Open Data weather using device GPS (mapped to nearest BMKG region)
+ * or falls back cleanly to DEFAULT_BMKG_ADM4 when GPS is unavailable or denied.
+ */
+export async function fetchBmkgWeatherForCurrentDeviceLocation(options?: {
+  forceRefresh?: boolean;
+}): Promise<WeatherSnapshot> {
+  if (cachedDeviceCoords && !options?.forceRefresh) {
+    const nearest = findNearestBmkgRegion(
+      cachedDeviceCoords.lat,
+      cachedDeviceCoords.lon
+    );
+    return fetchBmkgWeather(nearest.adm4);
+  }
+
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return fetchBmkgWeather(DEFAULT_BMKG_ADM4, options);
+  }
+
+  const coords = await new Promise<{ lat: number; lon: number } | null>(
+    (resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            lat: Number(pos.coords.latitude.toFixed(4)),
+            lon: Number(pos.coords.longitude.toFixed(4)),
+          }),
+        () => resolve(null),
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300_000 }
+      );
+    }
+  );
+
+  if (!coords) {
+    return fetchBmkgWeather(DEFAULT_BMKG_ADM4, options);
+  }
+
+  const nearest = findNearestBmkgRegion(coords.lat, coords.lon);
+  cachedDeviceCoords = {
+    lat: coords.lat,
+    lon: coords.lon,
+    label: nearest.label,
+  };
+  return fetchBmkgWeather(nearest.adm4, options);
+}
