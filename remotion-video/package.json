@@ -9,6 +9,7 @@
     "render:demo": "npx remotion render src/index.ts PanenPulseDemo16x9 out/panenpulse-demo-16x9.mp4",
     "render:demo:hq": "npx remotion render src/index.ts PanenPulseDemo16x9 out/panenpulse-demo-16x9.mp4 --crf=16",
     "render:journey:hq": "npx remotion render src/index.ts PanenPulseJourney16x9 out/panenpulse-journey-16x9.mp4 --crf=16",
+    "render:real:hq": "npx remotion render src/index.ts PanenPulseReal16x9 out/panenpulse-real-16x9.mp4 --crf=16",
     "typecheck": "npx tsc --noEmit"
   },
   "dependencies": {

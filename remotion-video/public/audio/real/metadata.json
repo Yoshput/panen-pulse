@@ -1,0 +1,57 @@
+{
+  "voice": "Jessica",
+  "voiceId": "cgSgspJ2msm6clMCkdW9",
+  "speed": 1.14,
+  "segments": {
+    "vo_r1_intro": {
+      "file": "audio/real/vo_r1_intro.mp3",
+      "durationSec": 6.113,
+      "frames30": 184
+    },
+    "vo_r2_landing": {
+      "file": "audio/real/vo_r2_landing.mp3",
+      "durationSec": 7.628,
+      "frames30": 229
+    },
+    "vo_r3_login": {
+      "file": "audio/real/vo_r3_login.mp3",
+      "durationSec": 5.224,
+      "frames30": 157
+    },
+    "vo_r4_dashboard": {
+      "file": "audio/real/vo_r4_dashboard.mp3",
+      "durationSec": 6.374,
+      "frames30": 192
+    },
+    "vo_r5_diagnosis": {
+      "file": "audio/real/vo_r5_diagnosis.mp3",
+      "durationSec": 7.549,
+      "frames30": 227
+    },
+    "vo_r6_kebun3d": {
+      "file": "audio/real/vo_r6_kebun3d.mp3",
+      "durationSec": 6.557,
+      "frames30": 197
+    },
+    "vo_r7_plants": {
+      "file": "audio/real/vo_r7_plants.mp3",
+      "durationSec": 5.721,
+      "frames30": 172
+    },
+    "vo_r8_weather": {
+      "file": "audio/real/vo_r8_weather.mp3",
+      "durationSec": 7.158,
+      "frames30": 215
+    },
+    "vo_r9_insights": {
+      "file": "audio/real/vo_r9_insights.mp3",
+      "durationSec": 8.411,
+      "frames30": 253
+    },
+    "vo_r10_outro": {
+      "file": "audio/real/vo_r10_outro.mp3",
+      "durationSec": 8.333,
+      "frames30": 250
+    }
+  }
+}

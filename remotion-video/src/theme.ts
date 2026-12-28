@@ -95,8 +95,8 @@ export const VERIFIED_METRICS = {
 export const BRAND = {
   name: 'PANENPULSE',
   tagline: 'Grow Smarter. Harvest Better.',
-  domain: 'panen-minpulse.vercel.app',
-  domainUrl: 'https://panen-minpulse.vercel.app',
+  domain: 'panen-pulse.vercel.app',
+  domainUrl: 'https://panen-pulse.vercel.app',
   repo: 'github.com/Xoltvez/panen-pulse',
   team: 'Tim Ijin Kompe',
   event: 'IT Competition 2026',

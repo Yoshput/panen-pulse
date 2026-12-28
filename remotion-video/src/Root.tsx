@@ -1,5 +1,9 @@
 import { Composition } from 'remotion';
 import {
+  PanenPulseReal16x9,
+  REAL_16X9_TOTAL_FRAMES,
+} from './PanenPulseReal16x9';
+import {
   JOURNEY_16X9_TOTAL_FRAMES,
   PanenPulseJourney16x9,
 } from './PanenPulseJourney16x9';
@@ -13,6 +17,14 @@ import { LAYOUT, TOTAL_DURATION_FRAMES } from './theme';
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="PanenPulseReal16x9"
+        component={PanenPulseReal16x9}
+        durationInFrames={REAL_16X9_TOTAL_FRAMES}
+        fps={LAYOUT.fps}
+        width={1920}
+        height={1080}
+      />
       <Composition
         id="PanenPulseJourney16x9"
         component={PanenPulseJourney16x9}
