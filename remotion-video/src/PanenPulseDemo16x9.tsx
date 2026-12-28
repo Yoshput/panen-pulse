@@ -42,7 +42,7 @@ export const PanenPulseDemo16x9: React.FC = () => {
           interpolate(
             f,
             [0, 36, DEMO_16X9_TOTAL_FRAMES - 60, DEMO_16X9_TOTAL_FRAMES],
-            [0, 0.13, 0.13, 0],
+            [0, 0.18, 0.18, 0],
             { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
           )
         }
