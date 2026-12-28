@@ -167,9 +167,9 @@
   </div>
 </section>
 
-<!-- BAB 1 -->
+<!-- BAB I -->
 <section class="chapter">
-  <h1 class="chapter-head">BAB 1<br/>PENDAHULUAN</h1>
+  <h1 class="chapter-head">BAB I<br/>PENDAHULUAN</h1>
 
   <h2 class="sec">1.1 Latar Belakang</h2>
   <p>Tomat (<em>Solanum lycopersicum</em>) merupakan salah satu komoditas hortikultura strategis di Indonesia yang dibudidayakan secara luas pada lahan terbuka dataran rendah hingga kawasan dataran tinggi dan greenhouse. Namun, keberhasilan budidaya tomat di tingkat petani sangat rentan terhadap serangan patogen daun (jamur, oomycete, dan bakteri) seperti Bercak Kering (<em>Early Blight</em>), Hawar Daun (<em>Late Blight</em>), Bercak Bakteri (<em>Bacterial Spot</em>), Jamur Daun (<em>Leaf Mold</em>), dan Bercak Target (<em>Target Spot</em>).</p>
@@ -191,9 +191,9 @@
   </div>
 </section>
 
-<!-- BAB 2 -->
+<!-- BAB II -->
 <section class="chapter">
-  <h1 class="chapter-head">BAB 2<br/>SOLUSI DAN NILAI INOVASI</h1>
+  <h1 class="chapter-head">BAB II<br/>SOLUSI DAN NILAI INOVASI</h1>
 
   <h2 class="sec">2.1 Konsep Solusi PANENPULSE</h2>
   <p>PANENPULSE hadir sebagai platform kecerdasan tanaman tomat berbasis web progresif (<em>Progressive Web App / PWA</em>) dengan tiga portal terpadu (Portal Petani, Portal Dinas Pertanian dan PPL, serta Portal Super Admin). Sistem ini menyatukan skrining visual daun berbasis AI langsung di perangkat pengguna (<em>on-device</em>), Lorong Inspeksi Daun 3D, Digital Twin Kebun 3D interaktif dengan perhitungan fenologi HST otomatis, Peta Satelit 3D wilayah, CCTV Monitoring dan Sistem Satgas AI, pemantauan cuaca aktual BMKG Open Data serta Open-Meteo, serta manajemen riwayat dan analitik agronomi dalam satu ekosistem <em>free-tier first</em>.</p>
@@ -215,9 +215,9 @@
   </div>
 </section>
 
-<!-- BAB 3 -->
+<!-- BAB III -->
 <section class="chapter">
-  <h1 class="chapter-head">BAB 3<br/>TARGET PENGGUNA DAN FITUR UTAMA</h1>
+  <h1 class="chapter-head">BAB III<br/>TARGET PENGGUNA DAN FITUR UTAMA</h1>
 
   <div class="keep">
     <h2 class="sec">3.1 Segmentasi Target Pengguna</h2>
@@ -230,9 +230,9 @@
   </ul>
 </section>
 
-<!-- BAB 4 -->
+<!-- BAB IV -->
 <section class="chapter">
-  <h1 class="chapter-head">BAB 4<br/>ARSITEKTUR SISTEM DAN SPESIFIKASI TEKNOLOGI</h1>
+  <h1 class="chapter-head">BAB IV<br/>ARSITEKTUR SISTEM DAN SPESIFIKASI TEKNOLOGI</h1>
 
   <h2 class="sec">4.1 Arsitektur Sistem End-to-End</h2>
   <p>PANENPULSE dirancang dengan pola <em>Client-First Static Web (PWA) + Serverless BaaS</em>. Seluruh komputasi visualisasi 3D (Three.js), peta elevasi satelit (MapLibre GL), dan inferensi <em>deep learning</em> (ONNX Runtime Web) dijalankan secara lokal di browser pengguna, sementara autentikasi (email/kata sandi dan Google OAuth), basis data relasional ber-RLS, dan penyimpanan citra privat dikelola melalui Supabase.</p>
@@ -263,9 +263,9 @@
   <p><strong>Optimasi Biaya Free-Tier &amp; Deployment Global:</strong> Biner WASM <code>onnxruntime-web</code> dimuat secara eksternal via CDN saat runtime sehingga ukuran paket build statis (<code>dist/</code>) tetap ringan di bawah batas 25 MB per berkas pada Cloudflare Pages maupun Vercel Free Tier, dengan pemisahan chunk otomatis (<em>vendor, three, charts, gsap, supabase</em>).</p>
 </section>
 
-<!-- BAB 5 -->
+<!-- BAB V -->
 <section class="chapter">
-  <h1 class="chapter-head">BAB 5<br/>PETUNJUK PENGGUNAAN DAN HASIL IMPLEMENTASI</h1>
+  <h1 class="chapter-head">BAB V<br/>PETUNJUK PENGGUNAAN DAN HASIL IMPLEMENTASI</h1>
 
   <h2 class="sec">5.1 Petunjuk Penggunaan Singkat</h2>
   <p>Aplikasi PANENPULSE dapat diakses langsung melalui browser modern (Chrome, Edge, Safari) pada <strong>https://panen-minpulse.vercel.app</strong> tanpa instalasi rumit dan dapat dipasang ke layar utama ponsel sebagai PWA. Berikut alur penggunaan praktis bagi petani, petugas Dinas/PPL, maupun juri:</p>
@@ -286,9 +286,9 @@
   <p><strong>Catatan Etika &amp; Integritas Agronomi:</strong> Setiap hasil skrining AI pada PANENPULSE dilengkapi <em>disclaimer</em> eksplisit bahwa prediksi AI merupakan skrining awal berbasis visual dan bukan pengganti diagnosis pasti dari penyuluh pertanian (PPL) atau ahli fitopatologi di lapangan.</p>
 </section>
 
-<!-- BAB 6 -->
+<!-- BAB VI -->
 <section class="chapter">
-  <h1 class="chapter-head">BAB 6<br/>POTENSI PENGEMBANGAN</h1>
+  <h1 class="chapter-head">BAB VI<br/>POTENSI PENGEMBANGAN</h1>
 
   <p>PANENPULSE dirancang secara modular agar dapat berkembang dari platform skrining, Digital Twin 3D, dan monitoring wilayah menjadi ekosistem <em>Precision Agriculture</em> yang komprehensif. Berdasarkan roadmap teknis pada repositori (<code>docs/nextplan.md</code>), arah pengembangan dibagi menjadi tiga fase strategis:</p>
 
