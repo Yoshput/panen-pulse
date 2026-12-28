@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>Proposal Web Development IT Competition 2026 - PANENPULSE</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 25mm 25mm 25mm 25mm;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #000000;
+    background: #FFFFFF;
+  }
+  p {
+    margin: 0 0 8pt 0;
+    text-align: justify;
+    color: #000000;
+  }
+  ul {
+    margin: 4pt 0 8pt 0;
+    padding-left: 20pt;
+  }
+  li {
+    margin-bottom: 5pt;
+    text-align: justify;
+    color: #000000;
+  }
+  h1, h2, h3 {
+    font-family: "Times New Roman", Times, serif;
+    color: #000000;
+    font-weight: bold;
+    margin: 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .cover {
+    min-height: 242mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: center;
+    page-break-after: always;
+    padding: 8pt 0;
+  }
+  .cover p {
+    text-align: center;
+    margin: 0 0 4pt 0;
+  }
+  .cover-title {
+    font-size: 14pt;
+    font-weight: bold;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+  }
+  .cover-logo {
+    width: 96pt;
+    height: 96pt;
+    object-fit: contain;
+    margin: 14pt auto;
+    display: block;
+  }
+  .cover a {
+    color: #000000;
+    text-decoration: underline;
+  }
+  .chapter {
+    page-break-before: always;
+  }
+  .chapter-head {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: bold;
+    line-height: 1.5;
+    margin-bottom: 12pt;
+    text-transform: uppercase;
+  }
+  h2.sec {
+    font-size: 12pt;
+    margin: 12pt 0 6pt 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6pt 0 10pt 0;
+    font-size: 9.6pt;
+    line-height: 1.32;
+    color: #000000;
+  }
+  th, td {
+    border: 1px solid #000000;
+    padding: 4pt 6pt;
+    vertical-align: top;
+    text-align: left;
+    color: #000000;
+    background: #FFFFFF;
+  }
+  th {
+    font-weight: bold;
+    text-align: left;
+  }
+  td.b { font-weight: bold; }
+  td.ctr { text-align: center; }
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .summary-tbl th, .summary-tbl td {
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- HALAMAN 1: COVER -->
+<section class="cover">
+  <div>
+    <p class="cover-title">PROPOSAL WEB DEVELOPMENT<br/>IT COMPETITION 2026</p>
+    <p style="margin-top:8pt; font-style:italic;">"Empowering Innovation Through Technology"<br/>Subtema: Pertanian dan Ketahanan Pangan</p>
+  </div>
+
+  <div>
+    <img class="cover-logo" src="../public/images/logos/logo-p-daun-minimalis.png" alt="Logo PANENPULSE" />
+  </div>
+
+  <div>
+    <p class="cover-title">PANENPULSE - PLATFORM KECERDASAN TANAMAN TOMAT<br/>BERBASIS AI ON-DEVICE, DIGITAL TWIN KEBUN 3D, DAN<br/>PEMANTAUAN MIKROKLIMAT</p>
+    <p style="margin-top:8pt; font-style:italic;">Grow Smarter. Harvest Better.</p>
+  </div>
+
+  <div>
+    <p>Disusun Oleh <strong>Ijin Kompe</strong>:</p>
+    <p>Faiz Az-Zahra Winanto Putra - 103112430001 - Telkom University Purwokerto</p>
+    <p>Yossika Putra Erlangga - 103112430026 - Telkom University Purwokerto</p>
+    <p>(Isi Nama Anggota 2 - NIM) - Telkom University Purwokerto</p>
+  </div>
+
+  <div>
+    <p>Repositori GitHub: <a href="https://github.com/Xoltvez/panen-pulse">https://github.com/Xoltvez/panen-pulse</a></p>
+    <p>Live Demo: <a href="https://panen-minpulse.vercel.app">https://panen-minpulse.vercel.app</a></p>
+  </div>
+
+  <div>
+    <p style="font-weight:bold; font-size:12.5pt;">HIMPUNAN MAHASISWA TEKNIK INFORMATIKA (HIMATIF)<br/>POLITEKNIK NEGERI INDRAMAYU<br/>2026</p>
+  </div>
+</section>
+
+<!-- HALAMAN 2: RINGKASAN EKSEKUTIF -->
+<section>
+  <h1 class="chapter-head">RINGKASAN EKSEKUTIF</h1>
+  <p>Serangan penyakit daun seperti Hawar Daun (Late Blight) dan Bercak Kering (Early Blight) sering menurunkan hasil panen tomat akibat keterlambatan deteksi dan kurangnya pemantauan mikroklimat di lahan. PANENPULSE mengatasi tantangan ini dengan menghadirkan platform web progresif (PWA) tiga portal terpadu (Portal Petani, Portal Dinas Pertanian dan PPL, serta Portal Super Admin) yang menggabungkan skrining visual daun berbasis AI MobileNetV3Small melalui ONNX Runtime Web langsung di perangkat, sistem anti-halusinasi 4 lapis, Lorong Inspeksi Daun 3D, Digital Twin Kebun 3D untuk melacak umur tanam (HST) dan proyeksi panen, Peta Satelit 3D wilayah, CCTV Monitoring dan Sistem Satgas AI, data cuaca aktual BMKG Open Data serta Open-Meteo, panduan bahan aktif berlabel kode rotasi FRAC, hingga halaman legalitas standar industri (Kebijakan Privasi selaras UU PDP No. 27/2022 dan Syarat &amp; Ketentuan).</p>
+  <div class="keep summary-tbl">
+    <table><thead><tr><th style="width:25%;">Metrik Akurasi</th><th style="width:25%;">Efisiensi Model</th><th style="width:25%;">Pemetaan Spasial</th><th style="width:25%;">Keamanan Data</th></tr></thead><tbody><tr><td class="ctr b">98,52%</td><td class="ctr b">5,82 MB</td><td class="ctr b">3 Portal + 3D</td><td class="ctr b">10 Tabel RLS</td></tr><tr><td class="ctr">Test Accuracy Terukur (540 citra uji, 6 kelas)</td><td class="ctr">Model ONNX On-Device (WebGPU / WASM)</td><td class="ctr">Lorong 3D, Digital Twin, Peta Satelit 3D &amp; CCTV AI</td><td class="ctr">Supabase RLS, Google OAuth &amp; 3 Akun Demo 1-Klik</td></tr></tbody></table>
+  </div>
+</section>
+
+<!-- BAB 1 -->
+<section class="chapter">
+  <h1 class="chapter-head">BAB 1<br/>PENDAHULUAN</h1>
+
+  <h2 class="sec">1.1 Latar Belakang</h2>
+  <p>Tomat (<em>Solanum lycopersicum</em>) merupakan salah satu komoditas hortikultura strategis di Indonesia yang dibudidayakan secara luas pada lahan terbuka dataran rendah hingga kawasan dataran tinggi dan greenhouse. Namun, keberhasilan budidaya tomat di tingkat petani sangat rentan terhadap serangan patogen daun (jamur, oomycete, dan bakteri) seperti Bercak Kering (<em>Early Blight</em>), Hawar Daun (<em>Late Blight</em>), Bercak Bakteri (<em>Bacterial Spot</em>), Jamur Daun (<em>Leaf Mold</em>), dan Bercak Target (<em>Target Spot</em>).</p>
+  <p>Pada iklim tropis Indonesia yang memiliki kelembapan udara tinggi dan perubahan cuaca cepat, gejala awal penyakit daun kerap terlewat hingga infeksi meluas ke banyak bedengan. Di sisi lain, keterbatasan jumlah penyuluh pertanian lapangan (PPL) serta pencatatan kebun yang masih manual membuat petani kesulitan menghubungkan kondisi cuaca, usia tanam (Hari Setelah Tanam / HST), dan keputusan penanganan bahan aktif secara tepat waktu.</p>
+
+  <h2 class="sec">1.2 Identifikasi Masalah</h2>
+  <p>Berdasarkan tantangan operasional pada budidaya tomat di lapangan, teridentifikasi lima permasalahan pokok:</p>
+  <ul>
+    <li><strong>Kemiripan Gejala &amp; Keterlambatan Diagnosis (Deteksi Visual):</strong> Gejala awal antarpenyakit daun sering mirip (misalnya cincin konsentris <em>Early Blight</em> vs <em>Target Spot</em>, atau lesi basah <em>Late Blight</em> vs <em>Bacterial Spot</em>). Salah identifikasi memicu penggunaan pestisida tidak tepat sasaran dan mempercepat resistensi patogen.</li>
+    <li><strong>Ketergantungan Server AI Mahal &amp; Sinyal Stabil (Infrastruktur):</strong> Mayoritas solusi AI pertanian mengandalkan inferensi cloud GPU berbayar yang sulit diskalakan secara gratis bagi petani kecil serta terhambat saat koneksi internet di area kebun tidak stabil.</li>
+    <li><strong>Risiko Halusinasi pada Foto Non-Daun (Integritas AI):</strong> Model klasifikasi konvensional tetap memaksakan output label penyakit meski foto yang diunggah bukan daun tomat, buram, atau terlalu banyak latar belakang, sehingga menurunkan kepercayaan petani terhadap teknologi AI.</li>
+    <li><strong>Minimnya Korelasi Cuaca &amp; Petak Lahan (Data Terpisah):</strong> Informasi cuaca dan usia tanaman per petak umumnya tidak terintegrasi dengan hasil pemeriksaan penyakit di lapangan.</li>
+    <li><strong>Ketiadaan Arsip Digital &amp; Koordinasi Instansi (Pelaporan):</strong> Tanpa arsip riwayat inspeksi penyakit yang terstruktur dan kanal pemantauan terpusat, petani kesulitan berkonsultasi dan petugas Dinas Pertanian / PPL sulit memetakan wilayah berisiko secara cepat.</li>
+  </ul>
+
+  <div class="keep">
+    <h2 class="sec">1.3 Spektrum 6 Kondisi Daun Tomat yang Ditangani PANENPULSE</h2>
+    <table><thead><tr><th style="width:22%;">Kelas Target Model</th><th style="width:22%;">Patogen / Penyebab</th><th style="width:42%;">Ciri Gejala Visual Utama</th><th style="width:14%;">Tingkat Risiko</th></tr></thead><tbody><tr><td class="b">Healthy (Daun Sehat)</td><td>Solanum lycopersicum</td><td>Helai daun hijau merata, tanpa bercak nekrotik, klorosis tepi, atau lapisan spora.</td><td>Normal</td></tr><tr><td class="b">Early Blight (Bercak Kering)</td><td>Alternaria solani (Jamur)</td><td>Bercak cokelat tua bercincin konsentris dengan lingkaran kuning, dimulai dari daun bawah.</td><td>Waspada</td></tr><tr><td class="b">Late Blight (Hawar Daun)</td><td>Phytophthora infestans (Oomycete)</td><td>Lesi basah hijau keabuan meluas cepat di cuaca sejuk dan lembap, dapat merusak buah.</td><td>Kritis</td></tr><tr><td class="b">Bacterial Spot (Bercak Bakteri)</td><td>Xanthomonas spp. (Bakteri)</td><td>Bercak kecil 1-3 mm berair gelap yang menyebar cepat melalui percikan hujan atau alat pangkas.</td><td>Waspada</td></tr><tr><td class="b">Leaf Mold (Jamur Daun)</td><td>Passalora fulva (Jamur)</td><td>Bercak kuning pucat di permukaan atas dan lapisan spora beludru di bawah daun saat lembap.</td><td>Waspada</td></tr><tr><td class="b">Target Spot (Bercak Target)</td><td>Corynespora cassiicola (Jamur)</td><td>Bercak cokelat bulat dengan cincin konsentris halus pada kanopi tengah hingga bawah.</td><td>Waspada</td></tr></tbody></table>
+  </div>
+</section>
+
+<!-- BAB 2 -->
+<section class="chapter">
+  <h1 class="chapter-head">BAB 2<br/>SOLUSI DAN NILAI INOVASI</h1>
+
+  <h2 class="sec">2.1 Konsep Solusi PANENPULSE</h2>
+  <p>PANENPULSE hadir sebagai platform kecerdasan tanaman tomat berbasis web progresif (<em>Progressive Web App / PWA</em>) dengan tiga portal terpadu (Portal Petani, Portal Dinas Pertanian dan PPL, serta Portal Super Admin). Sistem ini menyatukan skrining visual daun berbasis AI langsung di perangkat pengguna (<em>on-device</em>), Lorong Inspeksi Daun 3D, Digital Twin Kebun 3D interaktif dengan perhitungan fenologi HST otomatis, Peta Satelit 3D wilayah, CCTV Monitoring dan Sistem Satgas AI, pemantauan cuaca aktual BMKG Open Data serta Open-Meteo, serta manajemen riwayat dan analitik agronomi dalam satu ekosistem <em>free-tier first</em>.</p>
+
+  <h2 class="sec">2.2 Tujuh Nilai Inovasi Utama (Keunggulan Pembeda)</h2>
+  <ul>
+    <li><strong>Inferensi ONNX On-Device (WebGPU + WASM) - Zero-Cost Edge AI:</strong> Model MobileNetV3Small (5,82 MB) dieksekusi 100% di sisi klien lewat <code>onnxruntime-web</code> dengan akselerasi WebGPU dan fallback WebAssembly (WASM) plus cache PWA 30 hari, menghilangkan biaya server GPU sekaligus menjaga privasi citra.</li>
+    <li><strong>Sistem Anti-Halusinasi AI 4 Lapis - High-Integrity AI:</strong> Menggabungkan validasi file, Stage-1 Botanical Leaf Gatekeeper (penolak foto non-daun/grafik/langit), Uncertainty &amp; Entropy Guard (ambang 60% dan entropi &gt; 0,86), serta status jujur "AI Model Not Available" tanpa prediksi buatan jika artefak gagal dimuat.</li>
+    <li><strong>Lorong Inspeksi Daun 3D &amp; Digital Twin Kebun 3D - Spatial Agronomy:</strong> Beranda interaktif Three.js dengan 6 titik inspeksi penyakit, 4 mode cuaca dinamis (Cerah, Senja, Hujan, Petir), serta pemetaan 1-6 bedengan x 2-8 baris untuk 4 varietas tomat Indonesia (Servo F1, Tymoti F1, Apel/Gondol, Cherry Sweet) lengkap dengan usia HST otomatis dan estimasi hasil panen (kg).</li>
+    <li><strong>Peta Satelit 3D &amp; CCTV Monitoring Satgas AI - Regional Intelligence:</strong> Memungkinkan Dinas Pertanian dan PPL memantau sebaran kebun pada citra satelit Esri World Imagery dan elevasi terrain AWS Terrarium DEM, sekaligus mengoperasikan pemantauan CCTV greenhouse dengan overlay AR 6 blok, kontrol PTZ gimbal, dan audit AI ONNX langsung.</li>
+    <li><strong>Cuaca Aktual BMKG &amp; Open-Meteo + Skor Risiko - Mikroklimat:</strong> Memisahkan secara tegas Pengamatan Aktual dan Prakiraan Per Jam dengan cache 10 menit, lalu menerjemahkan suhu, kelembapan relatif, dan curah hujan menjadi indikator kewaspadaan dini penyakit daun.</li>
+    <li><strong>Rekomendasi Bahan Aktif &amp; Kode Rotasi FRAC - Evidence-Based:</strong> Setiap hasil skrining menyajikan gejala, pencegahan, dan pilihan bahan aktif fungisida/bakterisida beserta kode golongan FRAC merujuk pada Balitsa Kementan RI, UC IPM, Cornell Extension, UMN Extension, dan UF/IFAS.</li>
+    <li><strong>3 Akun Demo 1-Klik, Google OAuth &amp; Kepatuhan UU PDP:</strong> Menyediakan akses demo terisolasi untuk 3 portal (Petani, Dinas/PPL, Super Admin), Login Google OAuth, keamanan Supabase Row Level Security (RLS) pada 10 tabel, serta halaman resmi Kebijakan Privasi (selaras UU PDP No. 27/2022) dan Syarat &amp; Ketentuan.</li>
+  </ul>
+
+  <div class="keep">
+    <h2 class="sec">2.3 Perbandingan PANENPULSE terhadap Aplikasi Pemindai Daun Konvensional</h2>
+    <table><thead><tr><th style="width:24%;">Aspek Evaluasi</th><th style="width:34%;">Aplikasi Pemindai Daun Konvensional</th><th style="width:42%;">Keunggulan PANENPULSE</th></tr></thead><tbody><tr><td class="b">Lokasi Eksekusi AI</td><td>Server cloud GPU berbayar; gagal jika koneksi lambat atau kuota API habis.</td><td>100% On-Device (ONNX WebGPU/WASM) dan cache PWA 30 hari tanpa biaya server inferensi.</td></tr><tr><td class="b">Penanganan Foto Non-Daun</td><td>Sering memaksakan output label penyakit (halusinasi) pada gambar sembarang.</td><td>4-Lapis Anti-Halusinasi: Botanical Leaf Gatekeeper, Entropy/Confidence Guard, dan verifikasi biner.</td></tr><tr><td class="b">Pemetaan Lahan &amp; Fenologi</td><td>Hanya menampilkan hasil per foto tanpa konteks lokasi petak atau umur tanaman.</td><td>Lorong Inspeksi Daun 3D dan Digital Twin Kebun 3D per bedengan/baris dengan HST real-time serta estimasi panen (kg).</td></tr><tr><td class="b">Koordinasi Instansi &amp; CCTV</td><td>Tidak terhubung dengan petugas Penyuluh Pertanian Lapangan (PPL) atau Dinas Pertanian.</td><td>Portal Dinas/PPL terpadu: Peta Satelit 3D terrain, CCTV Monitoring &amp; Sistem Satgas AI, kurasi scan, serta peringatan dini.</td></tr><tr><td class="b">Konteks Cuaca &amp; Penanganan</td><td>Saran generik tanpa data cuaca lokasi maupun kode rotasi bahan aktif.</td><td>Integrasi BMKG Open Data dan Open-Meteo beserta bahan aktif fungisida/bakterisida berlabel FRAC terverifikasi.</td></tr></tbody></table>
+  </div>
+</section>
+
+<!-- BAB 3 -->
+<section class="chapter">
+  <h1 class="chapter-head">BAB 3<br/>TARGET PENGGUNA DAN FITUR UTAMA</h1>
+
+  <div class="keep">
+    <h2 class="sec">3.1 Segmentasi Target Pengguna</h2>
+    <table><thead><tr><th style="width:25%;">Segmen Pengguna</th><th style="width:36%;">Kebutuhan Utama di Lapangan</th><th style="width:39%;">Manfaat Langsung PANENPULSE</th></tr></thead><tbody><tr><td class="b">Petani Tomat Skala Kecil-Menengah</td><td>Skrining cepat gejala daun langsung dari kamera ponsel tanpa instalasi aplikasi berat atau biaya langganan.</td><td>Deteksi AI instan di browser/PWA, panduan bahan aktif berlabel FRAC, dan pantauan cuaca BMKG lokal.</td></tr><tr><td class="b">Pengelola Greenhouse &amp; Kebun Komersial</td><td>Pemetaan kondisi tanaman per bedengan, pemantauan usia HST lintas varietas, dan proyeksi jadwal panen.</td><td>Digital Twin Kebun 3D, sinkronisasi Data Tanaman, analitik kesehatan kebun, dan ekspor laporan PDF A4 / CSV.</td></tr><tr><td class="b">Dinas Pertanian, Kelompok Tani &amp; PPL</td><td>Pemantauan sebaran penyakit wilayah, verifikasi hasil AI, sarana edukasi visual, dan peringatan dini.</td><td>Peta Satelit 3D wilayah, CCTV Satgas AI, ruang kurasi scan petani, peringatan dini, dan laporan resmi PDF A4.</td></tr><tr><td class="b">Administrator Sistem (Super Admin)</td><td>Pengelolaan peran pengguna lintas instansi, penetapan wilayah kerja PPL, dan audit keamanan sistem.</td><td>Portal Super Admin terisolasi, registri versi model AI ONNX, manajemen akun, dan jejak audit sistem.</td></tr></tbody></table>
+  </div>
+
+  <h2 class="sec">3.2 Rincian Fitur Utama yang Telah Terbangun</h2>
+  <ul>
+    <li><strong>Lorong Inspeksi Daun 3D &amp; Beranda Publik (rute: /):</strong> Halaman beranda WebGL Three.js dengan 6 titik inspeksi penyakit daun, 4 mode cuaca dinamis (Cerah, Senja, Hujan, Petir), fauna 3D realistis (burung bersendi ganda, kupu-kupu, lebah penyerbuk), audio alam dan scan ponsel otomatis, kuis identifikasi daun makro HD, serta galeri FAQ auto-slide.</li><li><strong>AI Diagnosis &amp; Pemilih Petak 3D (rute: /diagnosis):</strong> Unggah foto atau tangkap langsung lewat kamera live. Menampilkan kelas prediksi, distribusi probabilitas 6 kelas, waktu inferensi, tautan ke slot pohon 3D spesifik, konteks cuaca, rekomendasi FRAC, dan disclaimer agronomi.</li><li><strong>Dashboard Ringkas &amp; Onboarding Tour (rute: /dashboard):</strong> Menampilkan KPI real-time (total diagnosis, rasio sehat, dugaan gejala), kartu cuaca BMKG live sesuai wilayah akun atau GPS perangkat, suasana waktu dinamis, pintasan scan, dan panduan interaktif pengguna baru.</li><li><strong>Kebun Saya - Digital Twin 3D (rute: /farms):</strong> CRUD daftar kebun di Supabase dilengkapi visualisator 3D layar penuh: atur jumlah bedengan/baris, sesuaikan umur HST nyata (preset/slider), ubah kondisi penyakit manual/AI, dan lihat estimasi tanggal berbunga hingga panen.</li><li><strong>Data Tanaman Terpadu (rute: /plants):</strong> Manajemen tabular seluruh pohon tertanam yang tersinkronisasi 2 arah secara instan dengan Kebun 3D. Umur HST dan fase tumbuh berganti otomatis tiap hari, lengkap dengan tambah manual dan filter cepat.</li><li><strong>Pemantauan Cuaca &amp; Risiko Jamur (rute: /weather):</strong> Integrasi BMKG Open Data (kode wilayah ADM4) dan Open-Meteo, memisahkan Pengamatan Terkini vs Prakiraan Per Jam, grafik tren suhu/kelembapan, skor risiko penyakit daun, dan arsip log cuaca kebun.</li><li><strong>Riwayat, Analitik &amp; Laporan (rute: /history, /insights):</strong> Pencarian dan filter riwayat diagnosis, tampilan citra privat via signed URL, ekspor laporan cetak PDF A4 dan CSV, Ringkasan AI Agronomi, grafik Pipeline Fase Tumbuh, serta estimasi rentang panen (kg).</li><li><strong>Info Penyakit &amp; Edukasi 3D (rute: /diseases, /education):</strong> Ensiklopedia 6 kelas daun tomat lengkap dengan bahan aktif FRAC dan referensi visual produk, ditambah Laboratorium Edukasi 3D interaktif (gejala daun, sudut foto ideal, simulasi spora mikroklimat, dan penyiraman/pemangkasan).</li><li><strong>Portal Dinas Pertanian &amp; PPL (rute: /admin/*):</strong> Overview Command Center dengan Hero Banner telemetri BMKG live, Peta Satelit 3D wilayah (Esri World Imagery dan AWS Terrarium DEM), CCTV Monitoring dan Sistem Satgas AI (overlay AR 6 blok, kontrol PTZ gimbal, inferensi ONNX langsung), direktori kebun, kurasi scan AI, peringatan dini, dan laporan PDF A4.</li><li><strong>Portal Super Admin (rute: /super-admin/*):</strong> Dashboard agregat sistem, manajemen pengguna dan peran lintas wilayah, registri versi model AI ONNX, log audit keamanan, serta konfigurasi sistem.</li><li><strong>Halaman Informasi, Bantuan &amp; Legalitas Publik:</strong> Rute /solusi, /cara-kerja, /info-penyakit, /edukasi, /cuaca, /tentang, /bantuan, /kebijakan-privasi (selaras UU PDP No. 27/2022 dan Google OAuth), /syarat-ketentuan (dengan disclaimer agronomi), halaman 404, serta SEO Open Graph, robots.txt, dan sitemap.xml.</li><li><strong>Pengaturan, Privasi &amp; Tema Gelap (rute: /settings):</strong> Kelola profil petani, lokasi default, preferensi cuaca, sakelar mode Terang dan Tema Gelap (Forest Obsidian), detail versi model AI terpasang, serta kontrol akun dan sesi demo.</li>
+  </ul>
+</section>
+
+<!-- BAB 4 -->
+<section class="chapter">
+  <h1 class="chapter-head">BAB 4<br/>ARSITEKTUR SISTEM DAN SPESIFIKASI TEKNOLOGI</h1>
+
+  <h2 class="sec">4.1 Arsitektur Sistem End-to-End</h2>
+  <p>PANENPULSE dirancang dengan pola <em>Client-First Static Web (PWA) + Serverless BaaS</em>. Seluruh komputasi visualisasi 3D (Three.js), peta elevasi satelit (MapLibre GL), dan inferensi <em>deep learning</em> (ONNX Runtime Web) dijalankan secara lokal di browser pengguna, sementara autentikasi (email/kata sandi dan Google OAuth), basis data relasional ber-RLS, dan penyimpanan citra privat dikelola melalui Supabase.</p>
+
+  <h2 class="sec">4.2 Pipeline Inferensi AI 4-Lapis &amp; Metrik Model Terverifikasi</h2>
+  <p>Untuk mencegah prediksi yang menyesatkan dari foto non-daun maupun kegagalan muat aset, setiap pemindaian melewati pipeline 4 lapis (Input &amp; Crop 224x224, Stage-1 Botanical Leaf Gatekeeper, ONNX Inference MobileNetV3Small, serta Entropy &amp; Confidence Guard) sebelum hasil skrining dan aksi agronomi ditampilkan kepada petani maupun petugas Dinas.</p>
+  <p>Metrik Evaluasi Model Terverifikasi (<code>public/models/model_metadata.json</code>):</p>
+  <ul>
+    <li>Test Accuracy Terukur: <strong>98,52%</strong> (0.9852 pada 540 citra uji).</li>
+    <li>Macro-F1 Score: <strong>98,51%</strong> (0.9851 pada 6 kelas).</li>
+    <li>Dataset Pelatihan &amp; Pengujian: 3.600 Citra Project-AgML Stratified (600 citra/kelas, pembagian 70/15/15).</li>
+    <li>Ukuran Artefak Model ONNX: 5,82 MB (input 224x224 RGB NCHW float32).</li>
+  </ul>
+  <p><strong>Jaminan Integritas Model (Tanpa Prediksi Buatan):</strong> Modul <code>onnxService.ts</code> memeriksa kode status HTTP, tipe konten, serta byte awal berkas biner model untuk mencegah halaman HTML SPA dibaca sebagai bobot neural network. Apabila berkas model belum tersedia atau rusak, sistem secara transparan menampilkan peringatan "AI Model Not Available".</p>
+
+  <div class="keep">
+    <h2 class="sec">4.3 Spesifikasi Teknologi Terpasang</h2>
+    <p>Seluruh spesifikasi pustaka dan versi berikut diverifikasi langsung pada manifes repositori (<code>package.json</code>) serta konfigurasi build produksi (<code>vite.config.ts</code> dan <code>vercel.json</code>):</p>
+    <table><thead><tr><th style="width:22%;">Lapisan Teknologi</th><th style="width:34%;">Komponen &amp; Versi Terpasang</th><th style="width:44%;">Fungsi Utama dalam Sistem</th></tr></thead><tbody><tr><td class="b">Frontend &amp; Routing</td><td>React 19.0.0, TypeScript ~5.8.2, Vite 7, React Router 7.5.0</td><td>SPA modular dengan lazy code-splitting per halaman, 3 portal terisolasi, dan Route Error Boundary.</td></tr><tr><td class="b">Antarmuka &amp; Animasi</td><td>Tailwind CSS 4.1.3, GSAP 3.15.1, Framer Motion 14.14.0, Lucide React 0.487.0</td><td>UI responsif desktop-mobile, mode Tema Gelap, serta animasi ScrollTrigger halus.</td></tr><tr><td class="b">3D, Peta &amp; Visualisasi Data</td><td>Three.js 0.187.0, MapLibre GL 6.23.1, Recharts 2.15.2, qrcode.react 4.2.0</td><td>Lorong Inspeksi Daun 3D, Digital Twin Kebun 3D, Peta Satelit 3D terrain, dan grafik analitik.</td></tr><tr><td class="b">AI Runtime &amp; PWA</td><td>ONNX Runtime Web 1.21.0, vite-plugin-pwa 2.0.0 (Workbox)</td><td>Eksekusi model PyTorch-ONNX lokal (WebGPU/WASM) dan cache model CacheFirst 30 hari.</td></tr><tr><td class="b">Backend &amp; Keamanan</td><td>Supabase JS 2.49.4 (PostgreSQL, Auth, Storage)</td><td>Autentikasi email/kata sandi dan Google OAuth, basis data relasional terproteksi RLS, dan bucket citra privat.</td></tr><tr><td class="b">Data Lingkungan &amp; QA</td><td>BMKG Open Data, Open-Meteo API, Vitest 5.1.2, JSDOM 31.0.1</td><td>Cuaca aktual dan prakiraan wilayah ADM4, plus pengujian unit otomatis 6 suite / 33 skenario.</td></tr></tbody></table>
+  </div>
+
+  <div class="keep">
+    <h2 class="sec">4.4 Skema Basis Data PostgreSQL &amp; Keamanan Row Level Security (Supabase)</h2>
+    <p>Seluruh data pengguna diisolasi di tingkat basis data menggunakan kebijakan <em>Row Level Security</em> (RLS) berbasis <code>auth.uid()</code> pada 10 tabel relasional (<code>supabase/schema.sql</code>) dan 1 bucket privat:</p>
+    <table><thead><tr><th style="width:22%;">Tabel / Storage</th><th style="width:44%;">Kolom Utama &amp; Peran Fungsional</th><th style="width:34%;">Kebijakan Akses (RLS)</th></tr></thead><tbody><tr><td class="b">farmer_profiles</td><td>Profil pengguna (full_name, default_location, role) terhubung 1-ke-1 ke auth.users.</td><td>Select / Insert / Update khusus pemilik (auth.uid() = id) dan admin terotorisasi.</td></tr><tr><td class="b">farms</td><td>Daftar kebun tomat milik pengguna (name, location, notes) terindeks per user_id.</td><td>CRUD penuh pemilik kebun; baca lintas wilayah untuk petugas Dinas/PPL.</td></tr><tr><td class="b">model_versions</td><td>Registri versi model AI (v1.0.0, arsitektur, test_accuracy, macro_f1, ukuran MB).</td><td>Baca-saja publik (anon &amp; authenticated); kelola khusus super_admin.</td></tr><tr><td class="b">diagnoses</td><td>Arsip skrining AI (predicted_class, confidence, probabilities_json, durasi, backend, versi model).</td><td>Select / Insert / Delete pemilik + validasi kepemilikan farm_id; kurasi Dinas/PPL.</td></tr><tr><td class="b">diagnosis_images</td><td>Metadata citra daun (storage_path, MIME jpeg/png/webp, ukuran maks. 10 MB, dimensi).</td><td>Select / Insert / Delete pemilik + validasi relasi diagnosis_id.</td></tr><tr><td class="b">weather_records</td><td>Log cuaca aktual per kebun (suhu, kelembapan, hujan, angin, sumber BMKG/Open-Meteo, observed_at).</td><td>Select / Insert / Delete khusus pemilik (auth.uid() = user_id).</td></tr><tr><td class="b">recommendations</td><td>Basis pengetahuan agronomi 6 kelas daun (ringkasan, langkah pencegahan, penanganan, sumber).</td><td>Baca-saja publik (anon &amp; authenticated).</td></tr><tr><td class="b">diagnosis_reviews</td><td>Hasil kurasi/verifikasi petugas PPL atas scan petani (status, kelas terverifikasi, catatan).</td><td>Tulis khusus Dinas/PPL; baca oleh pemilik hasil scan.</td></tr><tr><td class="b">admin_broadcasts</td><td>Siaran peringatan dini penyakit wilayah dari Dinas Pertanian / CCTV Satgas AI kepada petani.</td><td>Kelola oleh Dinas/PPL; baca oleh petani sesuai wilayah target.</td></tr><tr><td class="b">admin_audit_logs</td><td>Jejak audit keamanan atas perubahan peran, kurasi scan, dan pengiriman peringatan sistem.</td><td>Catat oleh sistem; baca khusus super_admin.</td></tr><tr><td class="b">Bucket leaf-images</td><td>Storage privat khusus foto daun (public = false, batas 10 MB, prefiks folder &lt;user_id&gt;/).</td><td>Akses via signed URL terotorisasi sesuai folder auth.uid().</td></tr></tbody></table>
+  </div>
+
+  <p><strong>Optimasi Biaya Free-Tier &amp; Deployment Global:</strong> Biner WASM <code>onnxruntime-web</code> dimuat secara eksternal via CDN saat runtime sehingga ukuran paket build statis (<code>dist/</code>) tetap ringan di bawah batas 25 MB per berkas pada Cloudflare Pages maupun Vercel Free Tier, dengan pemisahan chunk otomatis (<em>vendor, three, charts, gsap, supabase</em>).</p>
+</section>
+
+<!-- BAB 5 -->
+<section class="chapter">
+  <h1 class="chapter-head">BAB 5<br/>PETUNJUK PENGGUNAAN DAN HASIL IMPLEMENTASI</h1>
+
+  <h2 class="sec">5.1 Petunjuk Penggunaan Singkat</h2>
+  <p>Aplikasi PANENPULSE dapat diakses langsung melalui browser modern (Chrome, Edge, Safari) pada <strong>https://panen-minpulse.vercel.app</strong> tanpa instalasi rumit dan dapat dipasang ke layar utama ponsel sebagai PWA. Berikut alur penggunaan praktis bagi petani, petugas Dinas/PPL, maupun juri:</p>
+  <ul>
+    <li><strong>Eksplorasi Beranda &amp; Lorong Inspeksi Daun 3D (/):</strong> Jelajahi lorong greenhouse tomat 3D melalui 6 titik inspeksi penyakit daun dengan 4 mode cuaca dinamis (Cerah, Senja, Hujan, Petir), kuis identifikasi daun makro HD, dan galeri FAQ auto-slide.</li>
+    <li><strong>Masuk Akun atau Gunakan 3 Akun Demo 1-Klik (/login):</strong> Untuk pengujian cepat tanpa registrasi, pilih dropdown Akses Cepat Demo lalu masuk ke <strong>Demo Petani</strong> (/dashboard), <strong>Demo Dinas / PPL</strong> (/admin), atau <strong>Demo Super Admin</strong> (/super-admin). Pengguna baru juga dapat mendaftar dengan email atau Google OAuth.</li>
+    <li><strong>Kelola Digital Twin Kebun 3D &amp; Data Tanaman (/farms &amp; /plants):</strong> Buat kebun baru, atur jumlah bedengan/baris di visualisator 3D, pilih varietas (Servo F1, Tymoti F1, Apel/Gondol, Cherry Sweet), dan atur umur tanam nyata (HST). Perubahan tersinkronisasi 2 arah ke tabel Data Tanaman.</li>
+    <li><strong>Lakukan Skrining AI Diagnosis Daun (/diagnosis):</strong> Unggah foto daun tomat close-up atau potret langsung via kamera live. AI menampilkan kelas penyakit, distribusi probabilitas, durasi inferensi, dan opsi bahan aktif FRAC, lalu tautkan hasil ke petak pohon 3D spesifik.</li>
+    <li><strong>Pantau Wilayah Dinas, Peta Satelit 3D &amp; CCTV Satgas AI (/admin):</strong> Pantau cuaca BMKG live, sebaran kebun di Peta Satelit 3D (/admin/map), jalankan audit AI ONNX 6 blok pada modul CCTV Monitoring (/admin/cctv), kurasi hasil scan petani, kirim peringatan dini, dan ekspor laporan PDF A4.</li>
+    <li><strong>Pantau Cuaca, Analitik Agronomi &amp; Ekspor Laporan (/weather, /insights, /history):</strong> Cek risiko jamur harian dari BMKG Open Data / Open-Meteo, baca Ringkasan AI Agronomi dan proyeksi panen (kg), serta unduh arsip diagnosis format PDF A4 atau CSV.</li>
+  </ul>
+
+  <div class="keep">
+    <h2 class="sec">5.2 Hasil Implementasi dan Verifikasi Teknis</h2>
+    <table><thead><tr><th style="width:24%;">Komponen Pengujian</th><th style="width:58%;">Hasil Implementasi Aktual (Terverifikasi di Repositori)</th><th style="width:18%;">Status</th></tr></thead><tbody><tr><td class="b">Cakupan Modul Web &amp; PWA</td><td>38+ rute fungsional (Publik &amp; Legal 10 rute, Auth 5 rute, Petani 10 rute, Dinas/PPL 9 rute, Super Admin 5 rute, serta halaman 404), manifest PWA dan Workbox aktif.</td><td>Terverifikasi</td></tr><tr><td class="b">Model AI On-Device</td><td>panenpulse_mobilenetv3_small.onnx (5,82 MB) berjalan lokal di browser (WebGPU/WASM) dengan Test Accuracy 98,52%, Macro-F1 98,51%, Stage-1 Gatekeeper, dan validasi biner anti-HTML.</td><td>Terverifikasi</td></tr><tr><td class="b">Unit Test Otomatis (Vitest)</td><td>6 test suites / 33 unit tests lulus 100% mencakup weatherService (8), leafGatekeeper (5), onnxService (4), preprocessing (2), regions (5), dan farmRounds (9).</td><td>33 / 33 Lulus</td></tr><tr><td class="b">Basis Data &amp; Keamanan RLS</td><td>Skema 10 tabel PostgreSQL + kebijakan Row Level Security per auth.uid() + bucket privat leaf-images (maks. 10 MB) aktif di Supabase.</td><td>Terverifikasi</td></tr><tr><td class="b">Audit Responsivitas &amp; UX</td><td>Diuji langsung pada Desktop (1440x800), iPad (768x1024), dan Android (360x800) bebas overflow, bebas tabrakan UI, Tema Gelap Forest Obsidian, dan 3 Akun Demo 1-Klik.</td><td>Terverifikasi</td></tr><tr><td class="b">Typecheck, Lint &amp; Build</td><td>tsc --noEmit (0 error), eslint . (0 error), dan vite build sukses menghasilkan bundel produksi siap deploy Vercel.</td><td>Lulus Bersih</td></tr></tbody></table>
+  </div>
+
+  <p><strong>Catatan Etika &amp; Integritas Agronomi:</strong> Setiap hasil skrining AI pada PANENPULSE dilengkapi <em>disclaimer</em> eksplisit bahwa prediksi AI merupakan skrining awal berbasis visual dan bukan pengganti diagnosis pasti dari penyuluh pertanian (PPL) atau ahli fitopatologi di lapangan.</p>
+</section>
+
+<!-- BAB 6 -->
+<section class="chapter">
+  <h1 class="chapter-head">BAB 6<br/>POTENSI PENGEMBANGAN</h1>
+
+  <p>PANENPULSE dirancang secara modular agar dapat berkembang dari platform skrining, Digital Twin 3D, dan monitoring wilayah menjadi ekosistem <em>Precision Agriculture</em> yang komprehensif. Berdasarkan roadmap teknis pada repositori (<code>docs/nextplan.md</code>), arah pengembangan dibagi menjadi tiga fase strategis:</p>
+
+  <h2 class="sec">6.1 Fase 1 - Jangka Pendek (Fondasi Cloud &amp; Operasional Kebun)</h2>
+  <ul>
+    <li><strong>Sinkronisasi Kebun 3D ke Supabase:</strong> Menyimpan tata letak dan status tanaman 3D ke tabel ber-RLS agar 100% sinkron lintas HP dan laptop.</li>
+    <li><strong>Log Perawatan &amp; Rotasi FRAC:</strong> Pencatatan jadwal semprot/pupuk per bedengan disertai peringatan anti-resistensi bila bahan aktif berulang.</li>
+    <li><strong>Catatan Panen Aktual (Harvest Log):</strong> Rekap berat panen nyata (kg) dan grade buah dibandingkan terhadap proyeksi Analitik.</li>
+  </ul>
+
+  <h2 class="sec">6.2 Fase 2 - Jangka Menengah (AI Berkelanjutan &amp; Ketangguhan Lahan)</h2>
+  <ul>
+    <li><strong>Human-in-the-Loop Retraining:</strong> Umpan balik petani dengan izin eksplisit (<em>opt-in</em>), panel kurasi oleh ahli agronomi/PPL, serta <em>quality gate</em> sebelum rilis model v1.1.0 otomatis via PWA.</li>
+    <li><strong>Mode Offline-First (IndexedDB):</strong> Antrean pemindaian AI tanpa sinyal yang tersinkron otomatis saat perangkat kembali daring.</li>
+    <li><strong>Early Warning Cuaca &amp; Share WhatsApp:</strong> Peringatan proaktif risiko <em>Late Blight</em> dan rekap laporan bulanan ke kelompok tani.</li>
+  </ul>
+
+  <h2 class="sec">6.3 Fase 3 - Jangka Panjang (Inovasi Precision Agriculture &amp; Ekspansi)</h2>
+  <ul>
+    <li><strong>Visual Lesion Severity Overlay:</strong> Sorotan area bercak pada foto dan estimasi persentase luas daun terdampak (Ringan / Sedang / Berat) sebagai <em>Explainable AI</em>.</li>
+    <li><strong>Outbreak 3D Time-Lapse:</strong> Simulasi penyebaran wabah +3/+7/+14 hari di Kebun 3D beserta estimasi dampak kerugian (kg dan Rp).</li>
+    <li><strong>Smart Spray Window &amp; PHI Guard:</strong> Jadwal jam semprot aman angin/hujan, kalkulator tangki punggung, dan penjaga jeda aman residu panen (<em>food safety</em>).</li>
+  </ul>
+
+  <h2 class="sec">6.4 Ekspansi Aksesibilitas, Rantai Pasok &amp; Multi-Komoditas</h2>
+  <ul>
+    <li><strong>QR Code "Paspor Panen Sehat" (Traceability Passport):</strong> Setiap kebun dapat menerbitkan kode QR ringkasan kesehatan tanaman, varietas, usia HST, dan kepatuhan batas aman residu untuk meningkatkan kepercayaan pembeli, pasar modern, dan offtaker.</li>
+    <li><strong>Mode Suara Hands-Free &amp; Multi-Bahasa:</strong> Pemanfaatan Web Speech API berbahasa Indonesia bagi petani yang tangannya sedang bekerja di lahan, serta dukungan multi-bahasa (Indonesia, Inggris, dan bahasa daerah).</li>
+    <li><strong>Integrasi Sensor IoT &amp; Perluasan Komoditas Hortikultura:</strong> Penyediaan webhook ringan bagi sensor suhu/kelembapan tanah berbasis ESP32 pada greenhouse serta perluasan model ONNX untuk komoditas hortikultura bernilai tinggi lainnya seperti cabai, kentang, dan bawang merah.</li>
+  </ul>
+
+  <h2 class="sec">6.5 Kesimpulan &amp; Dampak yang Diharapkan</h2>
+  <p>Dengan menggabungkan AI on-device yang akurat dan jujur (98,52% akurasi uji pada ukuran 5,82 MB), Lorong Inspeksi Daun 3D dan Digital Twin Kebun 3D, Peta Satelit 3D serta CCTV Satgas AI bagi Dinas Pertanian dan PPL, pemantauan cuaca nyata BMKG Open Data serta Open-Meteo, dan panduan agronomi berstandar FRAC pada arsitektur <em>free-tier first</em>, PANENPULSE menghadirkan solusi pertanian presisi yang nyata, inklusif, aman, dan siap diadopsi petani tomat Indonesia untuk mewujudkan visi <em>Grow Smarter. Harvest Better.</em></p>
+</section>
+
+</body>
+</html>
