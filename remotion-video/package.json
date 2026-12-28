@@ -1,0 +1,26 @@
+{
+  "name": "panenpulse-remotion-video",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "studio": "npx remotion studio src/index.ts",
+    "render": "npx remotion render src/index.ts PanenPulseIntro out/panenpulse-intro.mp4",
+    "render:hq": "npx remotion render src/index.ts PanenPulseIntro out/panenpulse-intro.mp4 --crf=16",
+    "typecheck": "npx tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.290",
+    "@remotion/google-fonts": "4.0.290",
+    "@remotion/media-utils": "4.0.290",
+    "@remotion/transitions": "4.0.290",
+    "lucide-react": "^0.487.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.290"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.2"
+  }
+}
