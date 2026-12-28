@@ -1,24 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  ScanLine,
-  ArrowUpRight,
   MapPin,
-  Compass,
-  Search,
-  ChevronDown,
   ChevronRight,
   ArrowRight,
   Droplets,
   Wind,
   CloudSun,
-  Leaf,
   Sprout,
-  ShieldCheck,
-  TriangleAlert,
   ChartNoAxesColumnIncreasing,
-  BookOpen,
-  History,
   Clock,
   Sunrise,
   Sun,
@@ -29,7 +19,17 @@ import {
 } from "lucide-react";
 import { WeatherIllustration } from "@/components/ui/WeatherIllustration";
 import { DiseaseLeafIllustration } from "@/components/ui/DiseaseLeafIllustration";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import {
+  MetricIllustration,
+  type MetricIllustrationKind,
+} from "@/components/ui/MetricIllustration";
 import { DashboardGardenAtmosphere } from "@/components/dashboard/DashboardGardenAtmosphere";
+import { FirstLoginLocationModal } from "@/components/dashboard/FirstLoginLocationModal";
+import {
+  consumePendingOAuthRegion,
+  shouldPromptFirstLoginLocation,
+} from "@/lib/locationOnboarding";
 import {
   resolveGardenScene,
   useRealtimeGardenPeriod,
@@ -47,7 +47,11 @@ import {
 } from "@/services/weatherService";
 import { getCachedDiagnoses, listDiagnoses } from "@/services/diagnosisService";
 import { getCachedFarms, listFarms } from "@/services/farmService";
-import { getUserProfile } from "@/services/profileService";
+import {
+  getUserProfile,
+  resolveUserAccountLocation,
+  USER_PROFILE_CHANGE_EVENT,
+} from "@/services/profileService";
 import {
   listActiveBroadcastAlerts,
   subscribeBroadcastRealtime,
@@ -60,8 +64,29 @@ import type {
 } from "@/types/domain";
 import { formatIndonesianDate } from "@/lib/utils";
 import "./dashboard.css";
+const GARDEN_MODE_OPTIONS: ReadonlyArray<{
+  id: GardenDemoMode;
+  label: string;
+  Icon: typeof Clock;
+}> = [
+  { id: "auto", label: "Auto", Icon: Clock },
+  { id: "pagi", label: "Pagi", Icon: Sunrise },
+  { id: "siang", label: "Siang", Icon: Sun },
+  { id: "sore", label: "Sore", Icon: Sunset },
+  { id: "malam", label: "Malam", Icon: Moon },
+  { id: "hujan", label: "Hujan", Icon: CloudRain },
+  { id: "petir", label: "Petir", Icon: CloudLightning },
+];
+
 export function DashboardPage() {
-  const { user, isConfigured, isLoading: authLoading, isDemo } = useAuth();
+  const {
+    user,
+    isConfigured,
+    isLoading: authLoading,
+    isDemo,
+    isAdmin,
+    isSuperAdmin,
+  } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
   useBentoReveal(containerRef);
@@ -86,8 +111,13 @@ export function DashboardPage() {
   const [diagnoses, setDiagnoses] = useState<DiagnosisRecord[]>(
     () => getCachedDiagnoses(100) ?? [],
   );
-  const [profileLocation, setProfileLocation] = useState<string>("");
+  const [profileLocation, setProfileLocation] = useState<string>(() =>
+    resolveUserAccountLocation(null, user)
+  );
+  const [profileFullName, setProfileFullName] = useState<string>("");
   const [accountReady, setAccountReady] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [pendingOAuthRegion, setPendingOAuthRegion] = useState<string>("");
   const [loadError, setLoadError] = useState(false);
   const [broadcasts, setBroadcasts] = useState<AdminBroadcastAlert[]>([]);
   const [dismissedBroadcastIds, setDismissedBroadcastIds] = useState<string[]>(
@@ -109,7 +139,7 @@ export function DashboardPage() {
         .then((items) => {
           if (active) setBroadcasts(items);
         })
-        .catch(() => {});
+        .catch(() => { });
     };
     loadAlerts();
     const unsub = subscribeBroadcastRealtime(loadAlerts);
@@ -132,12 +162,15 @@ export function DashboardPage() {
 
     let active = true;
     setLoadError(false);
+    setProfileLocation((prev) => prev || resolveUserAccountLocation(null, user));
+
     Promise.all([listFarms(), listDiagnoses(100), getUserProfile(user.id)])
       .then(([farmList, diagList, profile]) => {
         if (!active) return;
         setFarms(farmList);
         setDiagnoses(diagList);
-        setProfileLocation(profile?.defaultLocation ?? "");
+        setProfileLocation(resolveUserAccountLocation(profile, user));
+        setProfileFullName(profile?.fullName ?? "");
       })
       .catch(() => {
         if (active) setLoadError(true);
@@ -146,24 +179,73 @@ export function DashboardPage() {
         if (active) setAccountReady(true);
       });
 
+    const handleProfileUpdate = () => {
+      getUserProfile(user.id)
+        .then((profile) => {
+          if (active) {
+            setProfileLocation(resolveUserAccountLocation(profile, user));
+            setProfileFullName(profile?.fullName ?? "");
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener(USER_PROFILE_CHANGE_EVENT, handleProfileUpdate);
+
     return () => {
       active = false;
+      window.removeEventListener(
+        USER_PROFILE_CHANGE_EVENT,
+        handleProfileUpdate,
+      );
     };
   }, [user, isConfigured, authLoading]);
+
+  useEffect(() => {
+    const shouldPrompt = shouldPromptFirstLoginLocation({
+      userId: user?.id,
+      isConfigured,
+      isDemo,
+      isAdmin,
+      isSuperAdmin,
+      authLoading,
+      accountReady,
+      loadError,
+      profileLocation,
+    });
+    if (!shouldPrompt) {
+      setLocationModalOpen(false);
+      return;
+    }
+    const pending = consumePendingOAuthRegion();
+    if (pending) {
+      setPendingOAuthRegion(pending);
+    }
+    setLocationModalOpen(true);
+  }, [
+    authLoading,
+    accountReady,
+    loadError,
+    user,
+    isConfigured,
+    isDemo,
+    isAdmin,
+    isSuperAdmin,
+    profileLocation,
+  ]);
 
   useEffect(() => {
     if (authLoading || !accountReady) return;
 
     let active = true;
-    const selectedFarm = farms.find((f) => f.id === selectedFarmId);
-    const normalizedProfileLoc =
-      profileLocation.trim().toLowerCase() === "lembang, jawa barat"
-        ? ""
-        : profileLocation.trim();
+    const selectedFarm =
+      selectedFarmId !== "all"
+        ? farms.find((f) => f.id === selectedFarmId)
+        : undefined;
+    const accountLocation = profileLocation.trim();
     const targetLocation =
-      selectedFarm?.location ||
-      farms[0]?.location ||
-      normalizedProfileLoc ||
+      selectedFarm?.location?.trim() ||
+      accountLocation ||
+      farms[0]?.location?.trim() ||
       "";
 
     setWeatherLoading(true);
@@ -214,28 +296,21 @@ export function DashboardPage() {
   }, [filteredDiagnoses]);
 
   const greetingName =
+    profileFullName.trim() ||
     (user?.user_metadata?.full_name as string | undefined) ||
+    (user?.user_metadata?.name as string | undefined) ||
     user?.email?.split("@")[0] ||
     "Petani";
 
   const risk = weather
     ? assessEnvironmentalDiseaseRisk(
-        weather.current.temperatureC,
-        weather.current.relativeHumidity,
-        weather.current.precipitationMm,
-      )
+      weather.current.temperatureC,
+      weather.current.relativeHumidity,
+      weather.current.precipitationMm,
+    )
     : null;
 
-  const [query, setQuery] = useState("");
   const [period, setPeriod] = useState(7);
-  const shortcuts = [
-    ["Diagnosis AI", "/diagnosis", ScanLine],
-    ["Kebun 3D", "/farms", Sprout],
-    ["Cuaca kebun", "/weather", CloudSun],
-    ["Info penyakit", "/diseases", BookOpen],
-    ["Riwayat diagnosis", "/history", History],
-    ["Edukasi", "/education", Leaf],
-  ] as const;
   const days = Array.from({ length: period }, (_, i) => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -262,63 +337,6 @@ export function DashboardPage() {
   const hasChartData = days.some((d) => d.healthy + d.suspected > 0);
   return (
     <div className="farmer-dashboard" ref={containerRef}>
-      <div className="dashboard-toolbar" data-tour="dashboard-header-actions">
-        <div className="dashboard-search">
-          <Search size={18} />
-          <input
-            aria-label="Cari fitur atau informasi"
-            placeholder="Cari fitur atau informasi..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setQuery("");
-            }}
-          />
-          {query && (
-            <div className="dashboard-search-results">
-              {shortcuts
-                .filter(([label]) =>
-                  label.toLowerCase().includes(query.toLowerCase()),
-                )
-                .map(([label, to, Icon]) => (
-                  <Link key={to} to={to} onClick={() => setQuery("")}>
-                    <Icon size={17} />
-                    {label}
-                    <ArrowUpRight size={14} />
-                  </Link>
-                ))}
-              {!shortcuts.some(([label]) =>
-                label.toLowerCase().includes(query.toLowerCase()),
-              ) && <p>Fitur tidak ditemukan.</p>}
-            </div>
-          )}
-        </div>
-        <div className="dashboard-toolbar-actions">
-          <button
-            onClick={() => triggerAppTour()}
-            title="Panduan aplikasi"
-            aria-label="Panduan aplikasi"
-          >
-            <Compass size={20} />
-          </button>
-          <Link
-            to="/settings"
-            className="dashboard-account"
-            aria-label="Pengaturan akun"
-          >
-            <span>{greetingName.slice(0, 1).toUpperCase()}</span>
-            <ChevronDown size={15} />
-          </Link>
-        </div>
-      </div>
-      {isDemo && (
-        <div className="dashboard-demo">
-          Akun demo <span>Denah dan catatan tersimpan di browser ini.</span>
-          <Link to="/register">
-            Buat akun <ArrowUpRight size={12} />
-          </Link>
-        </div>
-      )}
       {loadError && (
         <p className="dashboard-data-error" role="status">
           Data akun belum berhasil dimuat. Ringkasan mungkin belum lengkap. Muat
@@ -402,42 +420,33 @@ export function DashboardPage() {
               <Link className="dashboard-primary" to="/diagnosis">
                 Mulai Diagnosis <ArrowRight size={18} />
               </Link>
-              <div
-                className="dashboard-demo-modes"
-                role="group"
-                aria-label="Mode suasana kebun"
-              >
-                {(
-                  [
-                    { id: "auto", label: "Auto", Icon: Clock },
-                    { id: "pagi", label: "Pagi", Icon: Sunrise },
-                    { id: "siang", label: "Siang", Icon: Sun },
-                    { id: "sore", label: "Sore", Icon: Sunset },
-                    { id: "malam", label: "Malam", Icon: Moon },
-                    { id: "hujan", label: "Hujan", Icon: CloudRain },
-                    { id: "petir", label: "Petir", Icon: CloudLightning },
-                  ] as const
-                ).map(({ id, label, Icon }) => {
-                  const isActive = gardenDemoMode === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setGardenDemoMode(id)}
-                      aria-pressed={isActive}
-                      title={
-                        id === "auto"
-                          ? "Otomatis mengikuti waktu lokal & cuaca BMKG"
-                          : `Mode demo: ${label}`
-                      }
-                      className={`dashboard-demo-pill${isActive ? " is-active" : ""}${id === "petir" ? " is-storm" : ""}`}
-                    >
-                      <Icon size={12.5} aria-hidden="true" />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {(() => {
+                const activeMode =
+                  GARDEN_MODE_OPTIONS.find((m) => m.id === gardenDemoMode) ??
+                  GARDEN_MODE_OPTIONS[0]!;
+                const ActiveIcon = activeMode.Icon;
+                return (
+                  <SelectDropdown
+                    ariaLabel="Mode suasana kebun"
+                    value={gardenDemoMode}
+                    onChange={(val) =>
+                      setGardenDemoMode(val as GardenDemoMode)
+                    }
+                    leftIcon={
+                      <ActiveIcon
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    }
+                    options={GARDEN_MODE_OPTIONS.map((m) => ({
+                      value: m.id,
+                      label: m.label,
+                    }))}
+                    triggerClassName="dashboard-scene-select"
+                    menuClassName="min-w-[144px]"
+                  />
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -510,109 +519,88 @@ export function DashboardPage() {
       </section>
       <div className="dashboard-scope">
         {farms.length > 0 && (
-          <label>
-            <MapPin size={13} />
-            <select
-              aria-label="Pilih kebun"
-              value={selectedFarmId}
-              onChange={(e) => setSelectedFarmId(e.target.value)}
-            >
-              <option value="all">Semua kebun</option>
-              {farms.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectDropdown
+            ariaLabel="Pilih kebun"
+            value={selectedFarmId}
+            onChange={setSelectedFarmId}
+            leftIcon={<MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />}
+            options={[
+              { value: "all", label: "Semua kebun" },
+              ...farms.map((f) => ({
+                value: f.id,
+                label: f.name,
+              })),
+            ]}
+            triggerClassName="h-9 max-w-[260px] rounded-full border border-[#DCE5DA] bg-white px-3.5 text-xs font-semibold text-[#173F2D] shadow-[0_2px_6px_rgba(20,38,28,0.04)] hover:border-[#B6C8B4]"
+            menuClassName="min-w-[220px]"
+          />
         )}
-        <span>Ringkasan pemeriksaan tersimpan</span>
+        <span className="hidden sm:inline">Ringkasan pemeriksaan tersimpan</span>
       </div>
       <div className="dashboard-stat-grid" data-tour="dashboard-metrics">
-        {[
-          {
-            label: "Total Diagnosis",
-            value: stats.total,
-            Icon: Leaf,
-            kind: "total",
-            to: "/history",
-          },
-          {
-            label: "Daun Sehat",
-            value: stats.healthy,
-            Icon: ShieldCheck,
-            kind: "healthy",
-            to: "/history",
-          },
-          {
-            label: "Gejala Terdeteksi",
-            value: stats.suspected,
-            Icon: TriangleAlert,
-            kind: "warning",
-            to: "/history",
-          },
-          {
-            label: "Risiko Cuaca",
-            value: risk
-              ? risk.level[0]!.toUpperCase() + risk.level.slice(1)
-              : "Belum ada",
-            Icon: ShieldCheck,
-            kind: "risk",
-            to: "/weather",
-          },
-        ].map(({ label, value, Icon, kind, to }) => (
+        {(
+          [
+            {
+              label: "Total Diagnosis",
+              value: stats.total,
+              illustration: "leaf-scan",
+              kind: "total",
+              to: "/history",
+            },
+            {
+              label: "Daun Sehat",
+              value: stats.healthy,
+              illustration: "shield-safe",
+              kind: "healthy",
+              to: "/history",
+            },
+            {
+              label: "Gejala Terdeteksi",
+              value: stats.suspected,
+              illustration: "shield-warn",
+              kind: "warning",
+              to: "/history",
+            },
+            {
+              label: "Risiko Cuaca",
+              value: risk
+                ? risk.level[0]!.toUpperCase() + risk.level.slice(1)
+                : "Belum ada",
+              illustration: "rain",
+              kind: "risk",
+              to: "/weather",
+            },
+          ] as Array<{
+            label: string;
+            value: string | number;
+            illustration: MetricIllustrationKind;
+            kind: "total" | "healthy" | "warning" | "risk";
+            to: string;
+          }>
+        ).map(({ label, value, illustration, kind, to }) => (
           <Link
             className={"dashboard-stat " + kind}
             to={to}
             key={label}
             data-bento
           >
-            <Icon size={25} strokeWidth={1.8} />
+            <MetricIllustration kind={illustration} size="sm" />
             <p>{label}</p>
             <strong>
               {!accountReady && kind !== "risk" ? "Memuat…" : value}
             </strong>
-            {kind === "risk" ? (
+            {kind === "risk" && (
               <div className="dashboard-risk-track">
                 <i
                   style={{
                     width: risk
                       ? { rendah: "28%", sedang: "60%", tinggi: "92%" }[
-                          risk.level
-                        ] || "0%"
+                      risk.level
+                      ] || "0%"
                       : "0%",
                   }}
                 />
               </div>
-            ) : (
-              <svg
-                className="dashboard-spark"
-                viewBox="0 0 200 50"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  d={days
-                    .map((d, i) => {
-                      const n =
-                        kind === "total"
-                          ? d.healthy + d.suspected
-                          : kind === "healthy"
-                            ? d.healthy
-                            : d.suspected;
-                      return (
-                        (i ? "L" : "M") +
-                        (i * 200) / (period - 1) +
-                        "," +
-                        (46 - (n / peak) * 36)
-                      );
-                    })
-                    .join(" ")}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                />
-              </svg>
             )}
           </Link>
         ))}
@@ -624,14 +612,17 @@ export function DashboardPage() {
               <ChartNoAxesColumnIncreasing size={18} />
               Tren Diagnosis
             </h2>
-            <select
-              aria-label="Periode tren diagnosis"
-              value={period}
-              onChange={(e) => setPeriod(+e.target.value)}
-            >
-              <option value={7}>7 hari terakhir</option>
-              <option value={14}>14 hari terakhir</option>
-            </select>
+            <SelectDropdown
+              ariaLabel="Periode tren diagnosis"
+              value={String(period)}
+              onChange={(val) => setPeriod(Number(val))}
+              options={[
+                { value: "7", label: "7 hari terakhir" },
+                { value: "14", label: "14 hari terakhir" },
+              ]}
+              triggerClassName="h-8 rounded-full border border-[#E6E8E3] bg-[#F8F9F7] px-3 text-xs font-medium text-[#173F2D] hover:border-[#C5D2C3]"
+              menuClassName="min-w-[152px]"
+            />
           </div>
           <div className="dashboard-chart-key">
             <span>Sehat</span>
@@ -725,8 +716,8 @@ export function DashboardPage() {
                     {r.isUncertain
                       ? "Perlu diperiksa ulang"
                       : DISEASE_GUIDES[r.predictedClass].indonesianName.split(
-                          " (",
-                        )[0]}
+                        " (",
+                      )[0]}
                   </h3>
                   <time dateTime={r.createdAt}>
                     {formatIndonesianDate(r.createdAt)}
@@ -781,6 +772,24 @@ export function DashboardPage() {
           </div>
         </Link>
       </div>
+      {user && !isDemo && (
+        <FirstLoginLocationModal
+          open={locationModalOpen}
+          userId={user.id}
+          initialFullName={
+            profileFullName.trim() ||
+            (user.user_metadata?.full_name as string | undefined) ||
+            (user.user_metadata?.name as string | undefined) ||
+            ""
+          }
+          prefillRegion={pendingOAuthRegion}
+          onSaved={(savedLocation) => {
+            setProfileLocation(savedLocation);
+            setLocationModalOpen(false);
+          }}
+          onDismiss={() => setLocationModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

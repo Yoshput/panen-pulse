@@ -5,109 +5,6 @@
   --dash-line: #e7e9e0;
   color: var(--dash-ink);
 }
-.dashboard-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 20px;
-  gap: 16px;
-}
-.dashboard-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: relative;
-  max-width: 390px;
-  width: 100%;
-  background: #edeee7;
-  padding: 0 16px;
-  border-radius: 24px;
-  color: #485e50;
-}
-.dashboard-search input {
-  height: 40px;
-  font-size: 12px;
-  outline: 0;
-  background: transparent;
-  width: 100%;
-  min-width: 0;
-}
-.dashboard-search:focus-within {
-  outline: 2px solid #174c38;
-  outline-offset: 2px;
-}
-.dashboard-search-results {
-  position: absolute;
-  top: 48px;
-  left: 0;
-  right: 0;
-  background: var(--dash-card);
-  padding: 8px;
-  border-radius: 16px;
-  border: 1px solid var(--dash-line);
-  box-shadow: 0 12px 30px #174c3820;
-  z-index: 35;
-}
-.dashboard-search-results a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  font-size: 13px;
-  border-radius: 10px;
-}
-.dashboard-search-results a:hover {
-  background: #edf3e8;
-}
-.dashboard-search-results p {
-  padding: 12px;
-  font-size: 12px;
-}
-.dashboard-toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.dashboard-toolbar-actions > button {
-  cursor: pointer;
-  min-height: 40px;
-  min-width: 40px;
-  display: grid;
-  place-items: center;
-}
-.dashboard-account {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.dashboard-account > span {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  background: #e3ead7;
-  border-radius: 50%;
-  font-weight: 650;
-  font-size: 13px;
-}
-.dashboard-demo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  margin: -6px 0 12px;
-  color: var(--dash-quiet);
-}
-.dashboard-demo > span {
-  padding-left: 10px;
-  border-left: 1px solid #c6d3be;
-}
-.dashboard-demo a {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
 .dashboard-hero-grid {
   position: relative;
   display: grid;
@@ -165,58 +62,36 @@
 }
 .dashboard-hero-controls {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 11px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   max-width: 100%;
   min-width: 0;
 }
-.dashboard-demo-modes {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 4px;
+.dashboard-scene-select {
+  height: 43px;
+  min-width: 112px;
+  padding: 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(23, 76, 56, 0.14);
-  backdrop-filter: blur(12px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 6px 18px rgba(18, 44, 30, 0.1);
-  transition: background 0.45s ease, border-color 0.45s ease;
-}
-.dashboard-demo-modes::-webkit-scrollbar {
-  display: none;
-}
-.dashboard-demo-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4.5px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding: 5px 10px;
-  min-height: 29px;
-  border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: #355444;
-  transition:
-    background 0.22s ease,
-    color 0.22s ease,
-    box-shadow 0.22s ease,
-    transform 0.18s ease;
+  color: #174c38;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(23, 76, 56, 0.16);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(18, 44, 30, 0.08);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-.dashboard-demo-pill:hover {
-  color: #143d2d;
-  background: rgba(23, 76, 56, 0.08);
+.dashboard-scene-select:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(23, 76, 56, 0.28);
 }
-.dashboard-demo-pill.is-active {
-  background: #174c38;
-  color: #ffffff;
-  box-shadow: 0 3px 10px rgba(23, 76, 56, 0.28);
+/* Light daytime hero scene (Pagi, Siang): keep dark forest ink even when portal theme is dark */
+.dashboard-hero-grid[data-garden-scene="light"] .dashboard-welcome h1 {
+  color: #173f2d;
+}
+.dashboard-hero-grid[data-garden-scene="light"] .dashboard-scene-select svg {
+  color: #174c38;
 }
 /* Dark time-of-day & storm hero scenes (Sore, Malam, Hujan, Petir) */
 .dashboard-hero-grid[data-garden-scene="dark"] .dashboard-welcome h1 {
@@ -229,39 +104,30 @@
 }
 .dashboard-hero-grid[data-garden-scene="dark"] .dashboard-primary {
   background: #1d9a5c;
-  box-shadow: 0 8px 24px rgba(8, 24, 18, 0.38);
+  box-shadow: 0 4px 14px rgba(8, 24, 18, 0.22);
 }
 .dashboard-hero-grid[data-garden-scene="dark"] .dashboard-primary:hover {
   background: #24b46c;
 }
-.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-demo-modes {
-  background: rgba(8, 19, 24, 0.58);
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 8px 24px rgba(3, 10, 14, 0.35);
+.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-scene-select {
+  color: #f4faf6;
+  background: rgba(8, 19, 24, 0.6);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 14px rgba(3, 10, 14, 0.22);
 }
-.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-demo-pill {
-  color: rgba(238, 248, 242, 0.8);
+.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-scene-select:hover {
+  background: rgba(8, 19, 24, 0.78);
+  border-color: rgba(255, 255, 255, 0.36);
 }
-.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-demo-pill:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-}
-.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-demo-pill.is-active {
-  background: rgba(255, 255, 255, 0.94);
-  color: #123828;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
-}
-.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-demo-pill.is-storm.is-active {
-  background: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 100%);
-  color: #0f172a;
-  box-shadow: 0 0 16px rgba(96, 165, 250, 0.55);
+.dashboard-hero-grid[data-garden-scene="dark"] .dashboard-scene-select svg {
+  color: rgba(244, 250, 246, 0.9);
 }
 .dashboard-hero-grid[data-garden-scene="dark"] .dashboard-weather {
-  background: rgba(255, 255, 255, 0.93);
+  background: rgba(255, 255, 255, 0.94);
   border-color: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 12px 30px rgba(6, 16, 14, 0.32);
+  box-shadow:
+    0 8px 22px -8px rgba(6, 16, 14, 0.16),
+    0 2px 6px rgba(6, 16, 14, 0.05);
 }
 .dashboard-primary {
   display: inline-flex;
@@ -283,12 +149,14 @@
   transform: translateY(-2px);
 }
 .dashboard-weather {
-  background: #fffffff0;
+  background: #fffffff2;
   border: 1px solid #ffffffcc;
   padding: 17px 18px;
   border-radius: 20px;
   backdrop-filter: blur(10px);
-  box-shadow: 0 6px 18px #244e3210;
+  box-shadow:
+    0 4px 16px -4px rgba(23, 63, 45, 0.08),
+    0 1px 3px rgba(23, 63, 45, 0.04);
   color: #173f2d;
   min-width: 0;
 }
@@ -378,8 +246,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin: 11px 1px;
+  gap: 10px;
+  margin: 14px 0 12px;
   color: var(--dash-quiet);
   font-size: 12px;
 }
@@ -418,8 +286,11 @@
   transform: translateY(-3px);
 }
 .dashboard-stat > svg:first-child {
-  color: #348b50;
-  fill: #e1f0d5;
+  display: block;
+  width: 38px;
+  height: 38px;
+  position: relative;
+  z-index: 1;
 }
 .dashboard-stat p {
   font-size: 12px;
@@ -436,24 +307,8 @@
   position: relative;
   z-index: 1;
 }
-.dashboard-stat.warning > svg:first-child {
-  color: #df8b27;
-  fill: #fff0d1;
-}
 .dashboard-stat.risk strong {
   font-size: 23px;
-}
-.dashboard-spark {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 80%;
-  height: 45px;
-  color: #86b678;
-  opacity: 0.7;
-}
-.dashboard-stat.warning .dashboard-spark {
-  color: #e6bc62;
 }
 .dashboard-risk-track {
   height: 7px;
@@ -850,12 +705,6 @@
     grid-column: 1/-1;
     min-height: 240px;
   }
-  .dashboard-toolbar {
-    display: none;
-  }
-  .dashboard-demo {
-    margin: 0 0 10px;
-  }
   .dashboard-hero-grid {
     min-height: 245px;
   }
@@ -866,16 +715,6 @@
 @media (max-width: 600px) {
   .sage-app > div > main:has(.farmer-dashboard) {
     padding: 0 0 90px;
-  }
-  .dashboard-demo {
-    padding: 8px 16px;
-    margin: 0;
-    background: #f1f5e9;
-    font-size: 12px;
-    gap: 7px;
-  }
-  .dashboard-demo > span {
-    display: none;
   }
   .dashboard-hero-grid {
     display: block;
@@ -923,15 +762,19 @@
     font-size: 12px;
     gap: 15px;
   }
-  .dashboard-weather {
+  .dashboard-weather,
+  .dashboard-hero-grid[data-garden-scene="dark"] .dashboard-weather {
     display: block;
     position: relative;
-    margin: -6px 12px 0;
+    margin: -8px 12px 0;
     padding: 14px 16px;
     border-radius: 18px;
-    background: white;
+    background: var(--dash-card);
+    color: var(--dash-ink);
     border: 1px solid var(--dash-line);
-    box-shadow: 0 3px 9px #253e300d;
+    box-shadow:
+      0 4px 14px -4px rgba(23, 63, 45, 0.06),
+      0 1px 3px rgba(23, 63, 45, 0.03);
   }
   .dashboard-weather-location {
     display: none;
@@ -954,9 +797,10 @@
   }
   .dashboard-weather-values {
     position: absolute;
-    top: 17px;
+    top: 50%;
+    transform: translateY(-50%);
     right: 17px;
-    width: 35%;
+    width: 38%;
     border-top: 0;
     border-left: 1px solid var(--dash-line);
     padding: 0 0 0 14px;
@@ -968,8 +812,7 @@
     font-size: 13px;
   }
   .dashboard-weather-source {
-    font-size: 12px;
-    margin: 5px 0 0;
+    display: none;
   }
   .weather-pending {
     min-height: 56px;
@@ -1010,8 +853,8 @@
     border-radius: 17px;
   }
   .dashboard-stat > svg:first-child {
-    width: 22px;
-    height: 22px;
+    width: 34px;
+    height: 34px;
   }
   .dashboard-stat p {
     font-size: 12px;
@@ -1022,9 +865,6 @@
   }
   .dashboard-stat.risk strong {
     font-size: 20px;
-  }
-  .dashboard-spark {
-    display: none;
   }
   .dashboard-risk-track {
     width: 27%;
@@ -1110,29 +950,88 @@
   }
 }
 html[data-admin-theme="dark"] .farmer-dashboard {
-  --dash-ink: #e5f2df;
-  --dash-quiet: #b4c5b5;
-  --dash-card: #192d20;
-  --dash-line: #354d3a;
+  --dash-ink: #edf3ee;
+  --dash-quiet: #9fb0a6;
+  --dash-card: #15201a;
+  --dash-line: #25362d;
 }
-html[data-admin-theme="dark"] .dashboard-search {
-  background: #26382a;
-  color: #dcebd4;
+html[data-admin-theme="dark"] .dashboard-weather,
+html[data-admin-theme="dark"]
+  .dashboard-hero-grid[data-garden-scene="dark"]
+  .dashboard-weather {
+  background: rgba(15, 25, 20, 0.92);
+  border-color: rgba(184, 233, 134, 0.16);
+  color: #edf3ee;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 30px -10px rgba(0, 0, 0, 0.5);
+}
+html[data-admin-theme="dark"] .dashboard-weather-location {
+  color: #b6c7bc;
+}
+html[data-admin-theme="dark"] .dashboard-weather-main strong {
+  color: #f4faf6;
+}
+html[data-admin-theme="dark"] .dashboard-weather-main p {
+  color: #b6c7bc;
+}
+html[data-admin-theme="dark"] .dashboard-weather-values {
+  border-top-color: rgba(255, 255, 255, 0.1);
+  border-left-color: #25362d;
+}
+html[data-admin-theme="dark"] .dashboard-weather-values b {
+  color: #edf3ee;
+}
+html[data-admin-theme="dark"] .dashboard-weather-values small {
+  color: #9fb0a6;
+}
+html[data-admin-theme="dark"] .dashboard-weather-values > span:first-child svg {
+  color: #60a5fa;
+}
+html[data-admin-theme="dark"] .dashboard-weather-values > span:last-child svg {
+  color: #8fb8a4;
+}
+html[data-admin-theme="dark"] .dashboard-weather-source {
+  color: #8fa196;
+}
+html[data-admin-theme="dark"] .dashboard-risk-track {
+  background: #24352c;
+}
+html[data-admin-theme="dark"] .chart-lines > div {
+  border-top-color: #25362d;
 }
 html[data-admin-theme="dark"] .dashboard-chart-empty {
-  background: #192d20e0;
+  background: rgba(21, 32, 26, 0.9);
+}
+html[data-admin-theme="dark"] .dashboard-history-row > span {
+  background: rgba(29, 154, 92, 0.18);
+  color: #7ce6ad;
+}
+html[data-admin-theme="dark"] .dashboard-history-row > span.attention {
+  background: rgba(217, 154, 53, 0.2);
+  color: #fcd34d;
 }
 html[data-admin-theme="dark"] .dashboard-values {
-  background: #243e2c;
+  background: linear-gradient(105deg, #16241d, #121d17);
+  border: 1px solid #25362d;
+}
+html[data-admin-theme="dark"] .dashboard-values > div {
+  border-right-color: #25362d;
+}
+html[data-admin-theme="dark"] .dashboard-values > div > span {
+  background: rgba(29, 154, 92, 0.18);
+  color: #7ce6ad;
 }
 html[data-admin-theme="dark"] .dashboard-scope select {
-  color: #dcebd4;
+  color: #edf3ee;
+}
+html[data-admin-theme="dark"] .dashboard-data-error {
+  background: rgba(217, 154, 53, 0.16);
+  border: 1px solid rgba(217, 154, 53, 0.34);
+  color: #fcd34d;
 }
 
 @media (max-width: 600px) {
-  .dashboard-demo {
-    padding: 6px 16px;
-  }
   .dashboard-welcome {
     min-height: 198px;
     padding: 22px 21px;
@@ -1146,13 +1045,14 @@ html[data-admin-theme="dark"] .dashboard-scope select {
     content: none;
   }
   .dashboard-hero-controls {
-    gap: 9px;
+    gap: 8px;
     width: 100%;
   }
-  .dashboard-demo-pill {
-    padding: 4.5px 8.5px;
-    min-height: 27px;
-    font-size: 10.5px;
+  .dashboard-scene-select {
+    height: 40px;
+    min-width: 102px;
+    padding: 0 12px;
+    font-size: 11.5px;
   }
   .dashboard-welcome h1 {
     font-size: 25px;
@@ -1176,8 +1076,8 @@ html[data-admin-theme="dark"] .dashboard-scope select {
     padding: 13px 16px;
   }
   .dashboard-stat > svg:first-child {
-    width: 20px;
-    height: 20px;
+    width: 32px;
+    height: 32px;
   }
   .dashboard-stat p {
     margin: 6px 0;
@@ -1197,7 +1097,7 @@ html[data-admin-theme="dark"] .dashboard-scope select {
 }
 
 /* Keep controls comfortable on phones and preserve visible keyboard focus. */
-.farmer-dashboard :is(a, button, select, input):focus-visible {
+.farmer-dashboard :is(a, button, select):focus-visible {
   outline: 2px solid #1d9a5c;
   outline-offset: 4px;
 }
@@ -1224,7 +1124,7 @@ html[data-admin-theme="dark"] .dashboard-scope select {
   .dashboard-welcome p {
     max-width: 195px;
   }
-  .farmer-dashboard .dashboard-scope select {
+  .sage-app .farmer-dashboard .dashboard-scope select {
     max-width: 190px;
     font-size: 12px;
   }

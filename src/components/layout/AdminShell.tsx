@@ -5,13 +5,11 @@ import { LayoutGroup, motion } from 'framer-motion';
 import {
   ArrowUpRight,
   BarChart3,
-  Bell,
   BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Clock,
   FileSpreadsheet,
   LogOut,
   Map,
@@ -25,7 +23,9 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { resolveUserAvatarUrl, resolveUserDisplayName } from '@/lib/userAvatar';
 import { ALL_REGIONS_LABEL } from '@/data/regions';
 import { useAuth } from '@/hooks/useAuth';
 import { setDemoAdminRegion } from '@/services/demoAccountService';
@@ -132,19 +132,6 @@ function isAdminRouteMatch(
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
-function formatHeaderClock(date: Date): string {
-  const dayMonth = new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-  }).format(date);
-  const time = new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date);
-  return `${dayMonth} · ${time}`;
-}
-
 export function AdminShell({ children }: { children: ReactNode }) {
   const { user, isDemo, assignedRegion, signOut } = useAuth();
   const navigate = useNavigate();
@@ -154,9 +141,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [regionMenuOpen, setRegionMenuOpen] = useState(false);
-  const [clockLabel, setClockLabel] = useState(() =>
-    formatHeaderClock(new Date())
-  );
 
   const effectiveRegion = assignedRegion?.trim() || ALL_REGIONS_LABEL;
   const demoAgencies = useMemo(
@@ -169,13 +153,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
     setSearchQuery('');
     setRegionMenuOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setClockLabel(formatHeaderClock(new Date()));
-    }, 30_000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const handleConfirmSignOut = () => {
     setLogoutConfirmOpen(false);
@@ -207,12 +184,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }, [searchQuery]);
 
-  const userName =
-    typeof user?.user_metadata?.full_name === 'string' &&
-    user.user_metadata.full_name.trim()
-      ? user.user_metadata.full_name.trim()
-      : 'Petugas Dinas / PPL';
-  const userInitial = userName.slice(0, 1).toUpperCase();
+  const userName = resolveUserDisplayName(user, 'Petugas Dinas / PPL');
+  const avatarUrl = resolveUserAvatarUrl(user);
 
   return (
     <LayoutGroup id="panenpulse-admin-shell-nav">
@@ -241,20 +214,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
           </motion.button>
 
-          {/* Brand Header + Institutional Identity */}
+          {/* Brand Header */}
           <div
             className={cn(
-              'flex min-h-[68px] flex-col justify-center border-b border-[#E6E8E3]/80 px-4 py-2.5',
-              expanded ? 'items-start' : 'items-center'
+              'flex h-[62px] items-center border-b border-[#E6E8E3]/80 px-4',
+              expanded ? 'justify-start' : 'justify-center'
             )}
           >
             <BrandLogo to="/" compact={!expanded} className="min-w-0" />
-            {expanded && (
-              <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#EAF4EE] px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#174C38]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#229B69]" />
-                Agricultural Intelligence
-              </span>
-            )}
           </div>
 
           {/* Admin Navigation Links */}
@@ -305,7 +272,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         <motion.span
                           layoutId="admin-sidebar-active-pill"
                           transition={SPRING_SLIDE}
-                          className="absolute inset-0 rounded-[13px] bg-gradient-to-r from-[#174C38] to-[#1D7A52] shadow-[0_6px_16px_rgba(23,76,56,0.26)]"
+                          className="absolute inset-0 rounded-[13px] bg-[#174C38] shadow-[0_4px_12px_rgba(23,76,56,0.2)]"
                         />
                       )}
                       <motion.span
@@ -361,7 +328,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <motion.span
                   layoutId="admin-sidebar-active-pill"
                   transition={SPRING_SLIDE}
-                  className="absolute inset-0 rounded-[13px] bg-gradient-to-r from-[#174C38] to-[#1D7A52] shadow-[0_6px_16px_rgba(23,76,56,0.26)]"
+                  className="absolute inset-0 rounded-[13px] bg-[#174C38] shadow-[0_4px_12px_rgba(23,76,56,0.2)]"
                 />
               )}
               <motion.span
@@ -420,23 +387,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              to="/admin/alerts"
-              aria-label="Peringatan Dini"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5DDD2] bg-[#F5F7F3] text-[#18231D]"
-            >
-              <Bell className="h-4 w-4" />
-            </Link>
-            <Link
               to="/admin/settings"
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+                'flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border transition-colors',
                 isSettingsActive
                   ? 'border-[#174C38]/40 bg-[#EAF4EE] text-[#174C38]'
                   : 'border-[#D5DDD2] bg-[#F5F7F3] text-[#18231D]'
               )}
               aria-label="Pengaturan & Profil Akun"
             >
-              <User className="h-4 w-4" />
+              {avatarUrl ? (
+                <UserAvatar
+                  src={avatarUrl}
+                  name={userName}
+                  className="h-full w-full"
+                  fallbackIcon={<User className="h-4 w-4" />}
+                  fallbackClassName="bg-transparent text-current"
+                />
+              ) : (
+                <User className="h-4 w-4" />
+              )}
             </Link>
           </div>
         </header>
@@ -464,55 +434,55 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </span>
             </div>
 
-            {/* Center: Global Module Search */}
-            <div className="relative w-full max-w-[220px] xl:max-w-[290px] min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7D8C84]" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') setSearchQuery('');
-                  if (e.key === 'Enter' && searchMatches[0]) {
-                    navigate(searchMatches[0].to);
-                    setSearchQuery('');
-                  }
-                }}
-                placeholder="Cari modul, peta 3D, kurasi, laporan..."
-                aria-label="Pencarian modul admin"
-                className="h-9 w-full rounded-full border border-[#DDE4DC] bg-white pl-9 pr-3.5 text-xs text-[#18231D] placeholder:text-[#8B9690] focus:border-[#174C38] focus:outline-none"
-              />
-              {searchQuery.trim() && (
-                <div className="absolute left-0 right-0 top-11 z-40 rounded-2xl border border-[#DCE5DA] bg-white p-1.5 shadow-[0_14px_34px_rgba(16,44,32,0.14)]">
-                  {searchMatches.length === 0 ? (
-                    <p className="px-3 py-2.5 text-xs text-[#66766D]">
-                      Modul tidak ditemukan.
-                    </p>
-                  ) : (
-                    searchMatches.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          onClick={() => setSearchQuery('')}
-                          className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#18231D] hover:bg-[#EFF5F0] transition-colors"
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon className="h-3.5 w-3.5 shrink-0 text-[#174C38]" />
-                            <span className="truncate">{item.label}</span>
-                          </span>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8B9690]" />
-                        </Link>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Right: Region Selector, Live Clock, Notification Bell, Role & Profile */}
+            {/* Right: Search + Region Selector + Role & Profile */}
             <div className="flex items-center gap-2.5 shrink-0">
+              {/* Global Module Search grouped cleanly in right utility cluster */}
+              <div className="relative w-[220px] xl:w-[280px]">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#66766D]" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setSearchQuery('');
+                    if (e.key === 'Enter' && searchMatches[0]) {
+                      navigate(searchMatches[0].to);
+                      setSearchQuery('');
+                    }
+                  }}
+                  placeholder="Cari modul, peta 3D, kurasi..."
+                  aria-label="Pencarian modul admin"
+                  className="h-9 w-full rounded-full border border-[#DCE3DA] bg-[#F2F4EE] pl-9 pr-3.5 text-xs text-[#18231D] placeholder:text-[#7E8D84] transition-all hover:border-[#C5D2C3] focus:border-[#174C38] focus:bg-white focus:shadow-[0_0_0_3px_rgba(23,76,56,0.12)] focus:outline-none"
+                />
+                {searchQuery.trim() && (
+                  <div className="absolute right-0 top-11 z-40 w-[300px] rounded-2xl border border-[#DCE5DA] bg-white p-1.5 shadow-[0_14px_34px_rgba(16,44,32,0.14)]">
+                    {searchMatches.length === 0 ? (
+                      <p className="px-3 py-2.5 text-xs text-[#66766D]">
+                        Modul tidak ditemukan.
+                      </p>
+                    ) : (
+                      searchMatches.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onClick={() => setSearchQuery('')}
+                            className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#18231D] hover:bg-[#EFF5F0] transition-colors"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <Icon className="h-3.5 w-3.5 shrink-0 text-[#174C38]" />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8B9690]" />
+                          </Link>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Region Pill (interactive switcher in Demo mode) */}
               <div className="relative">
                 <button
@@ -581,31 +551,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* Live Operational Date & Time */}
-              <div className="hidden 2xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E4E8E1] bg-white px-3 text-[11.5px] font-medium text-[#5E6D64] tabular-nums">
-                <Clock className="h-3.5 w-3.5 text-[#7D8C84]" />
-                <span>{clockLabel}</span>
-              </div>
-
-              {/* Early Warning Notification Shortcut */}
-              <Link
-                to="/admin/alerts"
-                title="Pusat Peringatan Dini"
-                aria-label="Pusat Peringatan Dini"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE5DA] bg-white text-[#4E5E55] hover:border-[#174C38]/40 hover:text-[#174C38] transition-colors"
-              >
-                <Bell className="h-4 w-4" />
-              </Link>
-
               {/* Profile & Role Pill */}
               <Link
                 to="/admin/settings"
                 className="inline-flex h-9 items-center gap-2 rounded-full border border-[#DCE5DA] bg-white pl-1.5 pr-3 hover:border-[#174C38]/40 transition-colors"
                 title={user?.email ?? userName}
               >
-                <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-[#174C38] text-[11px] font-bold text-[#B8E986]">
-                  {userInitial}
-                </span>
+                <UserAvatar
+                  src={avatarUrl}
+                  name={userName}
+                  className="h-6.5 w-6.5"
+                  fallbackClassName="bg-[#174C38] text-[11px] font-bold text-[#B8E986]"
+                />
                 <span className="text-xs font-semibold text-[#18231D]">
                   Dinas / PPL
                 </span>

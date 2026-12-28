@@ -3,19 +3,23 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutGroup, motion } from 'framer-motion';
 import {
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Cpu,
   LayoutDashboard,
   LogOut,
-  ScrollText,
+  Map,
   Settings,
+  ShieldCheck,
   User,
   Users,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { resolveUserAvatarUrl, resolveUserDisplayName } from '@/lib/userAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +46,16 @@ const SUPER_ADMIN_NAV_SECTIONS: SuperAdminNavSection[] = [
         exact: true,
       },
       {
+        to: '/super-admin/map',
+        label: 'Peta 3D Nasional',
+        icon: Map,
+      },
+      {
+        to: '/super-admin/analytics',
+        label: 'Analitik Website',
+        icon: BarChart3,
+      },
+      {
         to: '/super-admin/users',
         label: 'Pengguna & Peran',
         icon: Users,
@@ -58,8 +72,8 @@ const SUPER_ADMIN_NAV_SECTIONS: SuperAdminNavSection[] = [
       },
       {
         to: '/super-admin/audit',
-        label: 'Log Audit',
-        icon: ScrollText,
+        label: 'Monitoring & Audit',
+        icon: ShieldCheck,
       },
     ],
   },
@@ -96,6 +110,11 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
   };
 
   const isSettingsActive = isRouteMatch(pathname, '/super-admin/settings');
+  const isMapActive = isRouteMatch(pathname, '/super-admin/map');
+  const isModelsActive = isRouteMatch(pathname, '/super-admin/models');
+  const isAuditActive = isRouteMatch(pathname, '/super-admin/audit');
+  const avatarUrl = resolveUserAvatarUrl(user);
+  const superAdminName = resolveUserDisplayName(user, 'Super Admin');
 
   return (
     <LayoutGroup id="panenpulse-super-admin-nav">
@@ -178,7 +197,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
                         <motion.span
                           layoutId="superadmin-sidebar-active-pill"
                           transition={SPRING_SLIDE}
-                          className="absolute inset-0 rounded-[13px] bg-gradient-to-r from-[#174C38] to-[#1D7A52] shadow-[0_6px_16px_rgba(23,76,56,0.28)]"
+                          className="absolute inset-0 rounded-[13px] bg-[#174C38] shadow-[0_4px_12px_rgba(23,76,56,0.2)]"
                         />
                       )}
                       <motion.span
@@ -233,7 +252,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
                 <motion.span
                   layoutId="superadmin-sidebar-active-pill"
                   transition={SPRING_SLIDE}
-                  className="absolute inset-0 rounded-[13px] bg-gradient-to-r from-[#174C38] to-[#1D7A52] shadow-[0_6px_16px_rgba(23,76,56,0.28)]"
+                  className="absolute inset-0 rounded-[13px] bg-[#174C38] shadow-[0_4px_12px_rgba(23,76,56,0.2)]"
                 />
               )}
               <motion.span
@@ -291,25 +310,43 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
           <Link
             to="/super-admin/settings"
             className={cn(
-              'flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+              'flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border transition-colors',
               isSettingsActive
                 ? 'border-[#14B8A6]/40 bg-[#E7F6F5] text-[#0D9488]'
                 : 'border-[#D5DDD2] bg-[#F5F7F3] text-[#18231D]'
             )}
             aria-label="Pengaturan & Profil Super Admin"
           >
-            <User className="h-4 w-4" />
+            {avatarUrl ? (
+              <UserAvatar
+                src={avatarUrl}
+                name={superAdminName}
+                className="h-full w-full"
+                fallbackIcon={<User className="h-4 w-4" />}
+                fallbackClassName="bg-transparent text-current"
+              />
+            ) : (
+              <User className="h-4 w-4" />
+            )}
           </Link>
         </header>
 
         {/* Main Content Canvas */}
         <main
           className={cn(
-            'min-w-0 transition-all duration-200 ease-out pb-28 lg:pb-10',
+            'min-w-0 transition-all duration-200 ease-out',
+            isMapActive ? 'pb-24 lg:pb-0' : 'pb-28 lg:pb-10',
             expanded ? 'lg:pl-[260px]' : 'lg:pl-[76px]'
           )}
         >
-          <div className="mx-auto w-full max-w-[1380px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+          <div
+            className={cn(
+              'mx-auto w-full',
+              isMapActive
+                ? 'max-w-none p-2.5 sm:p-3 lg:p-4'
+                : 'max-w-[1380px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7'
+            )}
+          >
             {children}
           </div>
         </main>
@@ -323,9 +360,9 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
               icon: LayoutDashboard,
               exact: true,
             },
+            { to: '/super-admin/map', label: 'Peta 3D', icon: Map },
+            { to: '/super-admin/analytics', label: 'Analitik', icon: BarChart3 },
             { to: '/super-admin/users', label: 'Pengguna', icon: Users },
-            { to: '/super-admin/models', label: 'Model AI', icon: Cpu },
-            { to: '/super-admin/audit', label: 'Audit', icon: ScrollText },
           ].map((item) => {
             const Icon = item.icon;
             const active = isRouteMatch(pathname, item.to, item.exact);
@@ -345,7 +382,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
 
           <button
             type="button"
-            aria-label="Buka menu profil dan pengaturan"
+            aria-label="Buka menu log audit, profil dan pengaturan"
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(true)}
           >
@@ -361,16 +398,62 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
           open={mobileMenuOpen}
           onClose={() => setMobileMenuOpen(false)}
           title="Menu Super Admin"
-          subtitle="Akses profil, pengaturan portal, dan kontrol sesi."
+          subtitle="Akses registri model AI, monitoring keamanan, profil, dan kontrol sesi."
         >
           <div className="grid grid-cols-1 gap-2.5">
+            <Link
+              to="/super-admin/models"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                'flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-sm font-medium transition-all active:scale-95',
+                isModelsActive
+                  ? 'bg-[#EAF4EE] border-[#174C38]/30 text-[#174C38]'
+                  : 'border-transparent bg-[#F6F7F4] text-[#5E6862] hover:bg-[#EAECE7]'
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
+                  isModelsActive
+                    ? 'bg-[#174C38] text-[#B8E986]'
+                    : 'bg-[#EAECE7] text-[#7C867F]'
+                )}
+              >
+                <Cpu className="h-4 w-4" />
+              </span>
+              <span>Registri Model AI</span>
+            </Link>
+
+            <Link
+              to="/super-admin/audit"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                'flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-sm font-medium transition-all active:scale-95',
+                isAuditActive
+                  ? 'bg-[#EAF4EE] border-[#174C38]/30 text-[#174C38]'
+                  : 'border-transparent bg-[#F6F7F4] text-[#5E6862] hover:bg-[#EAECE7]'
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
+                  isAuditActive
+                    ? 'bg-[#174C38] text-[#B8E986]'
+                    : 'bg-[#EAECE7] text-[#7C867F]'
+                )}
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <span>Monitoring &amp; Audit</span>
+            </Link>
+
             <Link
               to="/super-admin/settings"
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
                 'flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-sm font-medium transition-all active:scale-95',
                 isSettingsActive
-                  ? 'bg-[#E7F6F5] border-[#0D9488]/30 text-[#115E59]'
+                  ? 'bg-[#EAF4EE] border-[#174C38]/30 text-[#174C38]'
                   : 'border-transparent bg-[#F6F7F4] text-[#5E6862] hover:bg-[#EAECE7]'
               )}
             >
@@ -378,7 +461,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
                 className={cn(
                   'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
                   isSettingsActive
-                    ? 'bg-[#0D9488] text-white'
+                    ? 'bg-[#174C38] text-[#B8E986]'
                     : 'bg-[#EAECE7] text-[#7C867F]'
                 )}
               >

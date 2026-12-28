@@ -19,8 +19,6 @@ import {
   Minimize2,
   Minus,
   Plus,
-  Rotate3d,
-  RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -34,7 +32,10 @@ import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { DISEASE_GUIDES } from '@/data/diseases';
 import {
   ALL_REGIONS_LABEL,
+  INDONESIA_NATIONAL_CENTER,
+  buildNationalIndonesiaBoundary,
   buildRegionalBoundary,
+  matchesRegionScope,
   resolveFarmMapPosition,
   resolveRegionCenter,
   type RegionBoundaryData,
@@ -43,6 +44,7 @@ import { cn, formatIndonesianDate } from '@/lib/utils';
 import type { AdminDashboardBundle } from '@/services/adminService';
 import type {
   AdminFarmDirectoryItem,
+  AgriculturalAgencyItem,
   TomatoDiseaseClass,
 } from '@/types/domain';
 import { DISEASE_SEMANTIC_META } from './adminTokens';
@@ -169,6 +171,14 @@ interface FarmWithCoords extends AdminFarmDirectoryItem {
   lng: number;
 }
 
+interface AgencyWithCoords extends AgriculturalAgencyItem {
+  lat: number;
+  lng: number;
+  zoom: number;
+  shortRegion: string;
+  regionalFarmsCount: number;
+}
+
 const RISK_STYLE: Record<
   AdminFarmDirectoryItem['riskLevel'],
   {
@@ -233,7 +243,8 @@ function syncOverlaySources(
   farms: FarmWithCoords[],
   selectedId: string | null,
   boundary: RegionBoundaryData | null,
-  isDarkTerrain: boolean
+  isDarkTerrain: boolean,
+  nationalAgencies: AgencyWithCoords[] = []
 ) {
   if (!map.getStyle()) return;
 
@@ -376,21 +387,44 @@ function syncOverlaySources(
     });
   }
 
-  const lineFeatures = farms.map((farm) => ({
-    type: 'Feature' as const,
-    properties: {
-      id: farm.id,
-      color: RISK_STYLE[farm.riskLevel].color,
-      selected: farm.id === selectedId ? 1 : 0,
-    },
-    geometry: {
-      type: 'LineString' as const,
-      coordinates: [
-        [hub.lng, hub.lat],
-        [farm.lng, farm.lat],
-      ],
-    },
-  }));
+  const lineFeatures = farms.map((farm) => {
+    let originLng = hub.lng;
+    let originLat = hub.lat;
+    if (nationalAgencies.length > 0) {
+      const matchedAgency = nationalAgencies.find((ag) =>
+        matchesRegionScope(farm.location, ag.region)
+      );
+      if (matchedAgency) {
+        originLng = matchedAgency.lng;
+        originLat = matchedAgency.lat;
+      } else {
+        let bestDist = Number.POSITIVE_INFINITY;
+        nationalAgencies.forEach((ag) => {
+          const d = Math.hypot(ag.lng - farm.lng, ag.lat - farm.lat);
+          if (d < bestDist) {
+            bestDist = d;
+            originLng = ag.lng;
+            originLat = ag.lat;
+          }
+        });
+      }
+    }
+    return {
+      type: 'Feature' as const,
+      properties: {
+        id: farm.id,
+        color: RISK_STYLE[farm.riskLevel].color,
+        selected: farm.id === selectedId ? 1 : 0,
+      },
+      geometry: {
+        type: 'LineString' as const,
+        coordinates: [
+          [originLng, originLat],
+          [farm.lng, farm.lat],
+        ],
+      },
+    };
+  });
 
   const pointFeatures = farms.map((farm) => ({
     type: 'Feature' as const,
@@ -555,7 +589,10 @@ function CircularGaugeSvg({
 export function RegionalFarmsMap3D({
   farms,
   regionScope,
+  mode = 'regional',
+  agencies = [],
   onOpenAlerts,
+  onManageAgencies,
   onOpenCuration,
   overview,
   activeAlertsCount = 0,
@@ -563,25 +600,26 @@ export function RegionalFarmsMap3D({
 }: {
   farms: AdminFarmDirectoryItem[];
   regionScope: string;
-  onOpenAlerts: () => void;
+  mode?: 'regional' | 'national';
+  agencies?: AgriculturalAgencyItem[];
+  onOpenAlerts?: () => void;
+  onManageAgencies?: () => void;
   onOpenCuration?: () => void;
   overview?: AdminDashboardBundle['overview'];
   activeAlertsCount?: number;
-  /** 'full' = Design #3 Satellite Intelligence 3D Terrain (/admin/map), 'overview' = Design #2 Swiss Luxury embedded map (/admin) */
+  /** 'full' = Design #3 Satellite Intelligence 3D Terrain (/admin/map & /super-admin/map), 'overview' = Design #2 Swiss Luxury embedded map (/admin) */
   variant?: 'full' | 'overview';
 }) {
   const isOverview = variant === 'overview';
+  const isNational = mode === 'national';
   const frameRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const standardStyleRef = useRef<StyleSpecification | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
-  const hubMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const rafOrbitRef = useRef<number | null>(null);
+  const hubMarkersRef = useRef<maplibregl.Marker[]>([]);
 
   const [mapReady, setMapReady] = useState(false);
-  const [isOrbiting, setIsOrbiting] = useState(false);
-  const [is3DPitch, setIs3DPitch] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [baseLayer, setBaseLayer] = useState<MapBaseLayer>('satellite');
   const [layerMenuOpen, setLayerMenuOpen] = useState(false);
@@ -592,12 +630,42 @@ export function RegionalFarmsMap3D({
     'all' | AdminFarmDirectoryItem['riskLevel']
   >('all');
   const [analysisPanelOpen, setAnalysisPanelOpen] = useState(true);
+  const analysisPanelOpenRef = useRef(analysisPanelOpen);
+  useEffect(() => {
+    analysisPanelOpenRef.current = analysisPanelOpen;
+  }, [analysisPanelOpen]);
+  const layerMenuRef = useRef<HTMLDivElement | null>(null);
   const [detailModalFarm, setDetailModalFarm] =
     useState<FarmWithCoords | null>(null);
+  const [selectedAgencyId, setSelectedAgencyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!layerMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        layerMenuRef.current &&
+        !layerMenuRef.current.contains(event.target as Node)
+      ) {
+        setLayerMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLayerMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [layerMenuOpen]);
 
   const regionCenter = useMemo(
-    () => resolveRegionCenter(regionScope),
-    [regionScope]
+    () =>
+      isNational
+        ? INDONESIA_NATIONAL_CENTER
+        : resolveRegionCenter(regionScope),
+    [isNational, regionScope]
   );
 
   const farmsWithCoords = useMemo<FarmWithCoords[]>(() => {
@@ -605,7 +673,9 @@ export function RegionalFarmsMap3D({
       const pos = resolveFarmMapPosition({
         farmId: farm.id,
         farmLocation: farm.location,
-        regionScope,
+        regionScope: isNational
+          ? farm.location || ALL_REGIONS_LABEL
+          : regionScope,
         index,
         total: farms.length,
       });
@@ -616,7 +686,34 @@ export function RegionalFarmsMap3D({
         lng: pos.lng,
       };
     });
-  }, [farms, regionScope]);
+  }, [farms, isNational, regionScope]);
+
+  const agenciesWithCoords = useMemo<AgencyWithCoords[]>(() => {
+    if (!isNational) return [];
+    const q = mapSearch.trim().toLowerCase();
+    return agencies
+      .filter((a) => a.isActive)
+      .filter(
+        (a) =>
+          !q ||
+          a.agencyName.toLowerCase().includes(q) ||
+          a.region.toLowerCase().includes(q)
+      )
+      .map((agency) => {
+        const center = resolveRegionCenter(agency.region);
+        const regionalFarmsCount = farmsWithCoords.filter((f) =>
+          matchesRegionScope(f.location, agency.region)
+        ).length;
+        return {
+          ...agency,
+          lat: center.lat,
+          lng: center.lng,
+          zoom: center.zoom,
+          shortRegion: agency.region.split(',')[0]?.trim() || agency.region,
+          regionalFarmsCount,
+        };
+      });
+  }, [agencies, farmsWithCoords, isNational, mapSearch]);
 
   const visibleFarms = useMemo(() => {
     const q = mapSearch.trim().toLowerCase();
@@ -638,11 +735,13 @@ export function RegionalFarmsMap3D({
 
   const regionBoundary = useMemo(
     () =>
-      buildRegionalBoundary({
-        regionScope,
-        farms: farmsWithCoords.map((f) => ({ lat: f.lat, lng: f.lng })),
-      }),
-    [regionScope, farmsWithCoords]
+      isNational
+        ? buildNationalIndonesiaBoundary()
+        : buildRegionalBoundary({
+            regionScope,
+            farms: farmsWithCoords.map((f) => ({ lat: f.lat, lng: f.lng })),
+          }),
+    [isNational, regionScope, farmsWithCoords]
   );
 
   const [selectedFarmId, setSelectedFarmId] = useState<string | null>(
@@ -661,8 +760,19 @@ export function RegionalFarmsMap3D({
   }, [visibleFarms, selectedFarmId]);
 
   const selectedFarm = useMemo(
-    () => visibleFarms.find((f) => f.id === selectedFarmId) ?? null,
-    [visibleFarms, selectedFarmId]
+    () =>
+      selectedAgencyId
+        ? null
+        : (visibleFarms.find((f) => f.id === selectedFarmId) ?? null),
+    [visibleFarms, selectedFarmId, selectedAgencyId]
+  );
+
+  const selectedAgency = useMemo(
+    () =>
+      selectedAgencyId
+        ? (agenciesWithCoords.find((a) => a.id === selectedAgencyId) ?? null)
+        : null,
+    [agenciesWithCoords, selectedAgencyId]
   );
 
   const riskCounts = useMemo(() => {
@@ -722,31 +832,50 @@ export function RegionalFarmsMap3D({
       .join(' ');
   }, [overview]);
 
-  const stopOrbit = useCallback(() => {
-    setIsOrbiting(false);
-    if (rafOrbitRef.current !== null) {
-      window.cancelAnimationFrame(rafOrbitRef.current);
-      rafOrbitRef.current = null;
+  const smoothCubicOut = useCallback(
+    (t: number) => 1 - Math.pow(1 - t, 3),
+    []
+  );
+
+  const getFocusPadding = useCallback(() => {
+    const isDesktop =
+      typeof window !== 'undefined' && window.innerWidth >= 1024;
+    if (isOverview) {
+      return isDesktop
+        ? { top: 40, bottom: 40, left: 48, right: 244 }
+        : { top: 36, bottom: 36, left: 28, right: 28 };
     }
-  }, []);
+    if (!isDesktop) {
+      return { top: 72, bottom: 164, left: 24, right: 24 };
+    }
+    return {
+      top: 84,
+      bottom: 168,
+      left: 72,
+      right: analysisPanelOpenRef.current ? 276 : 64,
+    };
+  }, [isOverview]);
 
   const fitAllFarms = useCallback(
     (targetFarms: FarmWithCoords[]) => {
       const map = mapRef.current;
       if (!map) return;
-      stopOrbit();
 
+      map.stop();
       if (regionBoundary) {
         map.fitBounds(regionBoundary.bounds, {
-          padding: isOverview
-            ? { top: 44, bottom: 44, left: 60, right: 240 }
-            : { top: 90, bottom: 168, left: 72, right: 280 },
-          maxZoom: isOverview ? 12.1 : 12.4,
-          pitch: 62,
-          bearing: -18,
-          duration: 950,
+          padding: isNational
+            ? { top: 82, bottom: 145, left: 64, right: 270 }
+            : isOverview
+              ? { top: 44, bottom: 44, left: 60, right: 240 }
+              : { top: 90, bottom: 168, left: 72, right: 280 },
+          maxZoom: isNational ? 5.2 : isOverview ? 12.1 : 12.4,
+          pitch: isNational ? 42 : 62,
+          bearing: isNational ? -6 : -18,
+          duration: 1200,
+          easing: smoothCubicOut,
+          essential: true,
         });
-        setIs3DPitch(true);
         return;
       }
 
@@ -756,9 +885,11 @@ export function RegionalFarmsMap3D({
           zoom: regionCenter.zoom,
           pitch: 62,
           bearing: -18,
-          duration: 950,
+          duration: 1200,
+          curve: 1.35,
+          easing: smoothCubicOut,
+          essential: true,
         });
-        setIs3DPitch(true);
         return;
       }
 
@@ -774,29 +905,78 @@ export function RegionalFarmsMap3D({
         maxZoom: 13.8,
         pitch: 62,
         bearing: -18,
-        duration: 950,
+        duration: 1200,
+        easing: smoothCubicOut,
+        essential: true,
       });
-      setIs3DPitch(true);
     },
-    [isOverview, regionBoundary, regionCenter, regionScope, stopOrbit]
+    [
+      isNational,
+      isOverview,
+      regionBoundary,
+      regionCenter,
+      regionScope,
+      smoothCubicOut,
+    ]
   );
 
   const focusFarm3D = useCallback(
     (farm: FarmWithCoords) => {
       const map = mapRef.current;
       if (!map) return;
-      stopOrbit();
+      setSelectedAgencyId(null);
       setSelectedFarmId(farm.id);
-      setIs3DPitch(true);
+
+      const currentZoom = map.getZoom();
+      const targetZoom = isOverview ? 14.8 : 15.6;
+      const zoomGap = Math.abs(targetZoom - currentZoom);
+      const duration = Math.round(
+        Math.min(2200, Math.max(1150, 950 + zoomGap * 135))
+      );
+
+      map.stop();
       map.flyTo({
         center: [farm.lng, farm.lat],
-        zoom: 14.8,
+        zoom: targetZoom,
         pitch: 66,
-        bearing: 20,
-        duration: 1100,
+        bearing: 18,
+        padding: getFocusPadding(),
+        curve: 1.35,
+        duration,
+        easing: smoothCubicOut,
+        essential: true,
       });
     },
-    [stopOrbit]
+    [getFocusPadding, isOverview, smoothCubicOut]
+  );
+
+  const focusAgency3D = useCallback(
+    (agency: AgencyWithCoords) => {
+      const map = mapRef.current;
+      if (!map) return;
+      setSelectedAgencyId(agency.id);
+
+      const currentZoom = map.getZoom();
+      const targetZoom = Math.min(Math.max(agency.zoom, 12.8), 13.6);
+      const zoomGap = Math.abs(targetZoom - currentZoom);
+      const duration = Math.round(
+        Math.min(2100, Math.max(1150, 950 + zoomGap * 135))
+      );
+
+      map.stop();
+      map.flyTo({
+        center: [agency.lng, agency.lat],
+        zoom: targetZoom,
+        pitch: 62,
+        bearing: -14,
+        padding: getFocusPadding(),
+        curve: 1.35,
+        duration,
+        easing: smoothCubicOut,
+        essential: true,
+      });
+    },
+    [getFocusPadding, smoothCubicOut]
   );
 
   // Initialize MapLibre GL immediately on Real 3D Satellite Terrain (Esri World Imagery + AWS Terrarium DEM)
@@ -808,10 +988,10 @@ export function RegionalFarmsMap3D({
       container,
       style: SATELLITE_3D_TERRAIN_STYLE,
       center: [regionCenter.lng, regionCenter.lat],
-      zoom: Math.min(regionCenter.zoom, 11.9),
-      minZoom: 4,
-      pitch: 62,
-      bearing: -18,
+      zoom: isNational ? regionCenter.zoom : Math.min(regionCenter.zoom, 11.9),
+      minZoom: isNational ? 3.2 : 4,
+      pitch: isNational ? 42 : 62,
+      bearing: isNational ? -6 : -18,
       maxPitch: 74,
       attributionControl: false,
     });
@@ -821,27 +1001,16 @@ export function RegionalFarmsMap3D({
       isOverview ? 'bottom-left' : 'bottom-right'
     );
 
-    const handleUserInteract = () => {
-      setIsOrbiting(false);
-    };
-    map.on('dragstart', handleUserInteract);
-    map.on('wheel', handleUserInteract);
-    map.on('touchstart', handleUserInteract);
-
     map.on('load', () => setMapReady(true));
     map.on('style.load', () => setMapReady(true));
 
     mapRef.current = map;
 
     return () => {
-      if (rafOrbitRef.current !== null) {
-        window.cancelAnimationFrame(rafOrbitRef.current);
-        rafOrbitRef.current = null;
-      }
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
-      hubMarkerRef.current?.remove();
-      hubMarkerRef.current = null;
+      hubMarkersRef.current.forEach((m) => m.remove());
+      hubMarkersRef.current = [];
       map.remove();
       mapRef.current = null;
       setMapReady(false);
@@ -853,9 +1022,9 @@ export function RegionalFarmsMap3D({
     const map = mapRef.current;
     if (!map || !mapReady) return;
     map.setMaxBounds(null);
-    map.setMinZoom(4);
+    map.setMinZoom(isNational ? 3.2 : 4);
     fitAllFarms(visibleFarmsRef.current);
-  }, [mapReady, regionScope, regionBoundary, fitAllFarms]);
+  }, [mapReady, isNational, regionScope, regionBoundary, fitAllFarms]);
 
   const handleBaseLayerChange = useCallback(async (nextLayer: MapBaseLayer) => {
     setBaseLayer(nextLayer);
@@ -914,9 +1083,10 @@ export function RegionalFarmsMap3D({
           map,
           regionCenter,
           showMarkers ? visibleFarms : [],
-          selectedFarmId,
+          selectedAgencyId ? null : selectedFarmId,
           showBoundary ? regionBoundary : null,
-          isDarkTerrain
+          isDarkTerrain,
+          agenciesWithCoords
         );
       } catch {
         // Style transitioning
@@ -929,67 +1099,126 @@ export function RegionalFarmsMap3D({
 
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
-    hubMarkerRef.current?.remove();
-    hubMarkerRef.current = null;
+    hubMarkersRef.current.forEach((m) => m.remove());
+    hubMarkersRef.current = [];
 
-    // Region Callout Badge floating over center (skipped when in overview mode or when a farm pin sits right on the center to avoid label collision)
-    const hasFarmNearHub = visibleFarms.some(
-      (f) =>
-        Math.hypot(f.lat - regionCenter.lat, f.lng - regionCenter.lng) < 0.015
-    );
-    if (
-      !isOverview &&
-      !hasFarmNearHub &&
-      showBoundary &&
-      regionScope.toLowerCase() !== ALL_REGIONS_LABEL.toLowerCase()
-    ) {
-      const hubEl = document.createElement('div');
-      hubEl.style.cssText = [
-        'display:inline-flex',
-        'flex-direction:column',
-        'gap:2px',
-        'padding:7px 12px',
-        'border-radius:14px',
-        'background:rgba(11,26,20,0.88)',
-        'backdrop-filter:blur(10px)',
-        'color:#F4FBF6',
-        'border:1px solid rgba(184,233,134,0.38)',
-        'box-shadow:0 12px 28px rgba(0,0,0,0.42)',
-        'pointer-events:none',
-        'white-space:nowrap',
-      ].join(';');
+    if (isNational && showMarkers) {
+      // National Super Admin Mode: clickable Posko Dinas hubs across Indonesia
+      agenciesWithCoords.forEach((agency) => {
+        const isSelected = agency.id === selectedAgencyId;
+        const hubBtn = document.createElement('button');
+        hubBtn.type = 'button';
+        hubBtn.setAttribute(
+          'aria-label',
+          `${agency.agencyName} (${agency.region})`
+        );
+        hubBtn.style.cssText = [
+          'display:inline-flex',
+          'align-items:center',
+          'gap:6px',
+          'padding:5px 11px',
+          'border-radius:9999px',
+          'cursor:pointer',
+          'font-family:inherit',
+          'font-size:11px',
+          'font-weight:700',
+          'letter-spacing:0.01em',
+          'white-space:nowrap',
+          'backdrop-filter:blur(10px)',
+          'transition:transform 0.16s ease, box-shadow 0.16s ease',
+          isSelected
+            ? 'background:rgba(16,59,45,0.95);color:#ECFDF3;border:2px solid #B8E986;box-shadow:0 10px 26px rgba(0,0,0,0.45),0 0 0 4px rgba(184,233,134,0.35);transform:scale(1.06);'
+            : 'background:rgba(11,26,20,0.88);color:#ECFDF3;border:1.5px solid rgba(184,233,134,0.65);box-shadow:0 8px 20px rgba(0,0,0,0.4);',
+        ].join(';');
 
-      const hubTitle = document.createElement('span');
-      hubTitle.style.cssText = 'font-size:12px;font-weight:700;line-height:1.15;';
-      hubTitle.textContent = regionCenter.label.split(',')[0] ?? regionScope;
+        const hubDot = document.createElement('span');
+        hubDot.style.cssText =
+          'width:7px;height:7px;border-radius:9999px;background:#B8E986;box-shadow:0 0 8px #B8E986;flex-shrink:0;';
+        const hubText = document.createElement('span');
+        hubText.textContent = `Posko Dinas · ${agency.shortRegion}`;
+        hubBtn.appendChild(hubDot);
+        hubBtn.appendChild(hubText);
 
-      const hubSub = document.createElement('span');
-      hubSub.style.cssText =
-        'display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#B8E986;font-weight:600;';
-      const dot = document.createElement('span');
-      dot.style.cssText =
-        'width:6px;height:6px;border-radius:9999px;background:#34D399;box-shadow:0 0 8px #34D399;';
-      const countText = document.createElement('span');
-      countText.textContent = `${farmsWithCoords.length} kebun terpantau`;
-      hubSub.appendChild(dot);
-      hubSub.appendChild(countText);
+        hubBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          focusAgency3D(agency);
+        });
 
-      hubEl.appendChild(hubTitle);
-      hubEl.appendChild(hubSub);
+        const marker = new maplibregl.Marker({
+          element: hubBtn,
+          anchor: 'bottom',
+          offset: [0, -6],
+        })
+          .setLngLat([agency.lng, agency.lat])
+          .addTo(map);
 
-      hubMarkerRef.current = new maplibregl.Marker({
-        element: hubEl,
-        anchor: 'bottom',
-        offset: [0, -14],
-      })
-        .setLngLat([regionCenter.lng, regionCenter.lat])
-        .addTo(map);
+        if (isSelected) {
+          marker.getElement().style.zIndex = '28';
+        }
+        hubMarkersRef.current.push(marker);
+      });
+    } else {
+      // Region Callout Badge floating over center (skipped when in overview mode or when a farm pin sits right on the center to avoid label collision)
+      const hasFarmNearHub = visibleFarms.some(
+        (f) =>
+          Math.hypot(f.lat - regionCenter.lat, f.lng - regionCenter.lng) < 0.015
+      );
+      if (
+        !isOverview &&
+        !hasFarmNearHub &&
+        showBoundary &&
+        regionScope.toLowerCase() !== ALL_REGIONS_LABEL.toLowerCase()
+      ) {
+        const hubEl = document.createElement('div');
+        hubEl.style.cssText = [
+          'display:inline-flex',
+          'flex-direction:column',
+          'gap:2px',
+          'padding:7px 12px',
+          'border-radius:14px',
+          'background:rgba(11,26,20,0.88)',
+          'backdrop-filter:blur(10px)',
+          'color:#F4FBF6',
+          'border:1px solid rgba(184,233,134,0.38)',
+          'box-shadow:0 12px 28px rgba(0,0,0,0.42)',
+          'pointer-events:none',
+          'white-space:nowrap',
+        ].join(';');
+
+        const hubTitle = document.createElement('span');
+        hubTitle.style.cssText =
+          'font-size:12px;font-weight:700;line-height:1.15;';
+        hubTitle.textContent = regionCenter.label.split(',')[0] ?? regionScope;
+
+        const hubSub = document.createElement('span');
+        hubSub.style.cssText =
+          'display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#B8E986;font-weight:600;';
+        const dot = document.createElement('span');
+        dot.style.cssText =
+          'width:6px;height:6px;border-radius:9999px;background:#34D399;box-shadow:0 0 8px #34D399;';
+        const countText = document.createElement('span');
+        countText.textContent = `${farmsWithCoords.length} kebun terpantau`;
+        hubSub.appendChild(dot);
+        hubSub.appendChild(countText);
+
+        hubEl.appendChild(hubTitle);
+        hubEl.appendChild(hubSub);
+
+        const hubMarker = new maplibregl.Marker({
+          element: hubEl,
+          anchor: 'bottom',
+          offset: [0, -14],
+        })
+          .setLngLat([regionCenter.lng, regionCenter.lat])
+          .addTo(map);
+        hubMarkersRef.current.push(hubMarker);
+      }
     }
 
     // Glossy 3D Teardrop Pin Markers per Farm (matching Reference #3 & #2 luxury GIS pins)
     if (showMarkers) {
       visibleFarms.forEach((farm) => {
-        const isSelected = farm.id === selectedFarmId;
+        const isSelected = !selectedAgencyId && farm.id === selectedFarmId;
         const risk = RISK_STYLE[farm.riskLevel];
         const pinAccent =
           farm.riskLevel === 'belum_dipindai' ? '#22C57E' : risk.color;
@@ -1042,12 +1271,7 @@ export function RegionalFarmsMap3D({
 
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          setSelectedFarmId(farm.id);
-          stopOrbit();
-          map.easeTo({
-            center: [farm.lng, farm.lat],
-            duration: 650,
-          });
+          focusFarm3D(farm);
         });
 
         const marker = new maplibregl.Marker({
@@ -1072,9 +1296,12 @@ export function RegionalFarmsMap3D({
     };
   }, [
     mapReady,
+    isNational,
+    agenciesWithCoords,
     visibleFarms,
     farmsWithCoords.length,
     selectedFarmId,
+    selectedAgencyId,
     regionCenter,
     regionScope,
     regionBoundary,
@@ -1082,58 +1309,14 @@ export function RegionalFarmsMap3D({
     showMarkers,
     baseLayer,
     isOverview,
-    stopOrbit,
+    focusFarm3D,
+    focusAgency3D,
   ]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!isOrbiting || !map) {
-      if (rafOrbitRef.current !== null) {
-        window.cancelAnimationFrame(rafOrbitRef.current);
-        rafOrbitRef.current = null;
-      }
-      return;
-    }
-
-    if (map.getPitch() < 46) {
-      map.easeTo({ pitch: 62, duration: 500 });
-      setIs3DPitch(true);
-    }
-
-    let lastTime = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(now - lastTime, 50);
-      lastTime = now;
-      map.setBearing(map.getBearing() + dt * 0.011);
-      rafOrbitRef.current = window.requestAnimationFrame(tick);
-    };
-
-    rafOrbitRef.current = window.requestAnimationFrame(tick);
-    return () => {
-      if (rafOrbitRef.current !== null) {
-        window.cancelAnimationFrame(rafOrbitRef.current);
-        rafOrbitRef.current = null;
-      }
-    };
-  }, [isOrbiting]);
 
   const handleZoom = (delta: number) => {
     const map = mapRef.current;
     if (!map) return;
-    stopOrbit();
     map.easeTo({ zoom: map.getZoom() + delta, duration: 280 });
-  };
-
-  const handleSet2D3D = (want3D: boolean) => {
-    const map = mapRef.current;
-    if (!map) return;
-    stopOrbit();
-    setIs3DPitch(want3D);
-    map.easeTo({
-      pitch: want3D ? 62 : 0,
-      bearing: want3D ? -18 : 0,
-      duration: 550,
-    });
   };
 
   /* ==========================================================================
@@ -1199,19 +1382,6 @@ export function RegionalFarmsMap3D({
             <span className="h-2 w-2 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
             Satelit 3D · {regionScope}
           </span>
-          <button
-            type="button"
-            onClick={() => setIsOrbiting((p) => !p)}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-colors cursor-pointer',
-              isOrbiting
-                ? 'border-[#B8E986]/50 bg-[#174C38] text-[#B8E986]'
-                : 'border-white/20 bg-[#0B1E17]/70 text-white/90 hover:bg-[#0B1E17]/90'
-            )}
-          >
-            <Rotate3d className={cn('h-3.5 w-3.5', isOrbiting && 'animate-spin')} />
-            <span className="hidden sm:inline">{isOrbiting ? 'Stop' : 'Orbit'}</span>
-          </button>
         </div>
 
         {/* Right Docked White Frosted "Ringkasan Wilayah" Card (exact Image 7 Swiss Luxury GIS) */}
@@ -1336,22 +1506,29 @@ export function RegionalFarmsMap3D({
           <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 bg-[#0A1B15]/90 backdrop-blur-sm">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#B8E986]/25 border-t-[#34D399]" />
             <p className="text-xs font-semibold text-emerald-100">
-              Memuat Satelit 3D &amp; Elevasi Pegunungan {regionScope}...
+              {isNational
+                ? 'Memuat Peta Satelit 3D Nasional Seluruh Indonesia...'
+                : `Memuat Satelit 3D & Elevasi Pegunungan ${regionScope}...`}
             </p>
           </div>
         )}
 
-        {/* TOP BAR HUD: Search (center-left) + 2D|3D Pill, Layer Switcher, Orbit, Reset, Fullscreen (right) */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
+        {/* TOP BAR HUD: Search (center-left) + Layer Switcher, Analysis Toggle, Fullscreen (right) */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
           {/* Left: Region Satellite Pill + Search */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => fitAllFarms(visibleFarms)}
+              onClick={() => {
+                setSelectedAgencyId(null);
+                fitAllFarms(visibleFarms);
+              }}
               className="inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-[#0A1D16]/82 px-3.5 text-xs font-bold text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] backdrop-blur-xl hover:bg-[#102D22] transition-colors cursor-pointer"
             >
               <span className="h-2 w-2 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
-              <span className="max-w-[175px] truncate">{regionScope}</span>
+              <span className="max-w-[210px] truncate">
+                {isNational ? 'Seluruh Indonesia' : regionScope}
+              </span>
             </button>
 
             <div className="relative w-44 sm:w-56">
@@ -1360,6 +1537,15 @@ export function RegionalFarmsMap3D({
                 type="search"
                 value={mapSearch}
                 onChange={(e) => setMapSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  if (visibleFarms[0]) {
+                    focusFarm3D(visibleFarms[0]);
+                  } else if (agenciesWithCoords[0]) {
+                    focusAgency3D(agenciesWithCoords[0]);
+                  }
+                }}
                 placeholder="Cari lokasi atau kebun..."
                 aria-label="Cari kebun pada peta satelit 3D"
                 className="h-9 w-full rounded-full border border-white/15 bg-[#0A1D16]/80 pl-8.5 pr-3 text-xs text-white placeholder:text-emerald-100/55 shadow-[0_10px_28px_rgba(0,0,0,0.35)] backdrop-blur-xl focus:border-[#34D399] focus:outline-none"
@@ -1367,38 +1553,10 @@ export function RegionalFarmsMap3D({
             </div>
           </div>
 
-          {/* Right: 2D | 3D Toggle + Layer Switcher + Orbit + Reset + Analysis Toggle + Fullscreen */}
+          {/* Right: Layer Switcher + Analysis Toggle + Fullscreen */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-            {/* Segmented 2D | 3D Pill (Design #3 signature control) */}
-            <div className="inline-flex h-9 items-center rounded-full border border-white/15 bg-[#0A1D16]/82 p-1 shadow-[0_10px_28px_rgba(0,0,0,0.38)] backdrop-blur-xl">
-              <button
-                type="button"
-                onClick={() => handleSet2D3D(false)}
-                className={cn(
-                  'h-7 rounded-full px-2.5 text-[11px] font-bold transition-colors cursor-pointer',
-                  !is3DPitch
-                    ? 'bg-[#229B69] text-white shadow-sm'
-                    : 'text-emerald-100/70 hover:text-white'
-                )}
-              >
-                2D
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSet2D3D(true)}
-                className={cn(
-                  'h-7 rounded-full px-2.5 text-[11px] font-bold transition-colors cursor-pointer',
-                  is3DPitch
-                    ? 'bg-[#229B69] text-white shadow-sm'
-                    : 'text-emerald-100/70 hover:text-white'
-                )}
-              >
-                3D
-              </button>
-            </div>
-
             {/* Layer Selector */}
-            <div className="relative">
+            <div ref={layerMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setLayerMenuOpen((p) => !p)}
@@ -1420,11 +1578,26 @@ export function RegionalFarmsMap3D({
               </button>
 
               {layerMenuOpen && (
-                <div className="absolute right-0 top-11 z-40 w-60 rounded-2xl border border-white/15 bg-[#0B1F18]/94 p-3.5 text-white shadow-[0_20px_48px_rgba(0,0,0,0.5)] backdrop-blur-xl space-y-3">
+                <div
+                  className={cn(
+                    'absolute top-11 z-40 w-60 rounded-2xl border border-white/15 bg-[#0B1F18]/94 p-3.5 text-white shadow-[0_20px_48px_rgba(0,0,0,0.5)] backdrop-blur-xl space-y-3',
+                    analysisPanelOpen ? 'right-0 xl:right-[132px]' : 'right-0'
+                  )}
+                >
                   <div>
-                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200/70">
-                      Citra Peta 3D
-                    </p>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/70">
+                        Citra Peta 3D
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setLayerMenuOpen(false)}
+                        aria-label="Tutup menu citra peta"
+                        className="rounded-md p-0.5 text-emerald-200/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     <div className="grid grid-cols-3 gap-1">
                       {(
                         [
@@ -1475,31 +1648,6 @@ export function RegionalFarmsMap3D({
                 </div>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setIsOrbiting((p) => !p)}
-              title="Putar kamera 3D otomatis"
-              className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.38)] backdrop-blur-xl transition-colors cursor-pointer',
-                isOrbiting
-                  ? 'border-[#B8E986]/50 bg-[#174C38] text-[#B8E986]'
-                  : 'border-white/15 bg-[#0A1D16]/82 text-white hover:bg-[#123126]'
-              )}
-            >
-              <Rotate3d className={cn('h-3.5 w-3.5', isOrbiting && 'animate-spin')} />
-              <span className="hidden sm:inline">{isOrbiting ? 'Stop' : 'Putar 3D'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fitAllFarms(visibleFarms)}
-              title="Reset sudut pandang wilayah"
-              aria-label="Reset sudut pandang"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#0A1D16]/82 text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] backdrop-blur-xl hover:bg-[#123126] transition-colors cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
 
             <button
               type="button"
@@ -1569,14 +1717,20 @@ export function RegionalFarmsMap3D({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-red-500/20 text-[#FCA5A5]">
-                <ShieldAlert className="h-3.5 w-3.5" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-500/18 text-[#6EE7B7]">
+                {isNational ? (
+                  <Building2 className="h-3.5 w-3.5" />
+                ) : (
+                  <ShieldAlert className="h-3.5 w-3.5 text-[#FCA5A5]" />
+                )}
               </span>
               <div className="min-w-0">
                 <p className="font-display text-sm font-bold leading-none tabular-nums">
-                  {activeAlertsCount}
+                  {isNational ? agenciesWithCoords.length : activeAlertsCount}
                 </p>
-                <p className="text-[10px] text-emerald-100/70">Peringatan Aktif</p>
+                <p className="text-[10px] text-emerald-100/70">
+                  {isNational ? 'Posko Dinas Aktif' : 'Peringatan Aktif'}
+                </p>
               </div>
             </div>
           </div>
@@ -1622,10 +1776,15 @@ export function RegionalFarmsMap3D({
 
         {/* RIGHT FLOATING CRYSTAL DARK-GLASS "ANALISIS WILAYAH" PANEL (Design #3 Signature Panel) */}
         {analysisPanelOpen && (
-          <div className="hidden lg:flex absolute right-4 top-16 bottom-12 z-20 w-[256px] flex-col rounded-[22px] border border-white/18 bg-[#0A1B17]/58 bg-gradient-to-b from-white/[0.08] to-transparent p-4 text-white shadow-[0_24px_56px_rgba(0,0,0,0.48)] backdrop-blur-2xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            className={cn(
+              'absolute right-4 top-16 bottom-12 z-20 w-[256px] flex-col rounded-[22px] border border-white/18 bg-[#0A1B17]/58 bg-gradient-to-b from-white/[0.08] to-transparent p-4 text-white shadow-[0_24px_56px_rgba(0,0,0,0.48)] backdrop-blur-2xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+              layerMenuOpen ? 'hidden xl:flex' : 'hidden lg:flex'
+            )}
+          >
             <div className="flex items-center justify-between">
               <p className="font-display text-sm font-bold tracking-tight text-white">
-                Analisis Wilayah
+                {isNational ? 'Analisis Nasional' : 'Analisis Wilayah'}
               </p>
               <button
                 type="button"
@@ -1694,6 +1853,44 @@ export function RegionalFarmsMap3D({
               </div>
             </div>
 
+            {/* National Dinas Agencies Quick Jump List */}
+            {isNational && agenciesWithCoords.length > 0 && (
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80">
+                  Unit Dinas ({agenciesWithCoords.length})
+                </p>
+                <div className="mt-2 space-y-1">
+                  {agenciesWithCoords.map((agency) => {
+                    const active = agency.id === selectedAgencyId;
+                    return (
+                      <button
+                        key={agency.id}
+                        type="button"
+                        onClick={() => focusAgency3D(agency)}
+                        className={cn(
+                          'flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors cursor-pointer',
+                          active
+                            ? 'bg-[#229B69]/28 border border-[#34D399]/40 text-white'
+                            : 'hover:bg-white/8 text-emerald-50/85 border border-transparent'
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[11.5px] font-semibold">
+                            {agency.agencyName}
+                          </p>
+                          <p className="truncate text-[10px] text-emerald-200/65">
+                            {agency.shortRegion} · {agency.regionalFarmsCount}{' '}
+                            kebun
+                          </p>
+                        </div>
+                        <Building2 className="h-3.5 w-3.5 shrink-0 text-[#B8E986]" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Registered Farms Quick Jump List */}
             <div className="mt-3 border-t border-white/10 pt-3 flex-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80">
@@ -1706,7 +1903,7 @@ export function RegionalFarmsMap3D({
                   </p>
                 ) : (
                   visibleFarms.map((farm) => {
-                    const active = farm.id === selectedFarmId;
+                    const active = !selectedAgencyId && farm.id === selectedFarmId;
                     const risk = RISK_STYLE[farm.riskLevel];
                     return (
                       <button
@@ -1741,9 +1938,66 @@ export function RegionalFarmsMap3D({
           </div>
         )}
 
-        {/* BOTTOM-LEFT FLOATING CRYSTAL DARK-GLASS SELECTED FARM CARD (Design #3 Bottom Showcase Card) */}
+        {/* BOTTOM-LEFT FLOATING CRYSTAL DARK-GLASS SELECTED AGENCY OR FARM CARD */}
         <div className="absolute bottom-3 left-3 z-20 w-[calc(100%-4.5rem)] max-w-[490px] rounded-[22px] border border-white/18 bg-[#0A1C17]/64 bg-gradient-to-b from-white/[0.08] to-transparent p-3.5 text-white shadow-[0_24px_54px_rgba(0,0,0,0.48)] backdrop-blur-2xl sm:bottom-4 sm:left-4">
-          {selectedFarm ? (
+          {selectedAgency ? (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8E986]/35 bg-[#174C38]/85 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#B8E986]">
+                  POSKO DINAS · {selectedAgency.shortRegion}
+                </span>
+                <span className="text-[11px] font-bold text-[#34D399]">
+                  Unit Aktif
+                </span>
+              </div>
+
+              <div>
+                <h2 className="font-display text-sm sm:text-base font-bold leading-snug text-white">
+                  {selectedAgency.agencyName}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-emerald-100/75">
+                  Wilayah Kerja:{' '}
+                  <strong className="text-white">{selectedAgency.region}</strong>{' '}
+                  · Kebun Terpantau:{' '}
+                  <strong className="text-[#B8E986]">
+                    {selectedAgency.regionalFarmsCount}
+                  </strong>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => focusAgency3D(selectedAgency)}
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#229B69] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1B8458] transition-colors cursor-pointer"
+                >
+                  <Crosshair className="h-3 w-3" />
+                  <span>Fokus 3D Wilayah</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAgencyId(null);
+                    fitAllFarms(visibleFarms);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-white/18 bg-white/8 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/15 transition-colors cursor-pointer"
+                >
+                  <Layers className="h-3 w-3 text-[#B8E986]" />
+                  <span>Seluruh Indonesia</span>
+                </button>
+                {onManageAgencies && (
+                  <button
+                    type="button"
+                    onClick={onManageAgencies}
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#B8E986]/35 bg-[#B8E986]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#B8E986] hover:bg-[#B8E986]/25 transition-colors cursor-pointer"
+                  >
+                    <Building2 className="h-3 w-3" />
+                    <span>Kelola Dinas</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : selectedFarm ? (
             <div className="flex flex-col sm:flex-row gap-3.5 items-stretch sm:items-center">
               {/* Crisp Greenhouse Thumbnail */}
               <div className="relative h-20 sm:h-24 w-full sm:w-28 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[#123024]">
@@ -1830,14 +2084,26 @@ export function RegionalFarmsMap3D({
                       <span>Kurasi</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={onOpenAlerts}
-                    className="inline-flex items-center gap-1 rounded-xl border border-amber-300/30 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25 transition-colors cursor-pointer"
-                  >
-                    <Megaphone className="h-3 w-3" />
-                    <span>Peringatan</span>
-                  </button>
+                  {onOpenAlerts && (
+                    <button
+                      type="button"
+                      onClick={onOpenAlerts}
+                      className="inline-flex items-center gap-1 rounded-xl border border-amber-300/30 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25 transition-colors cursor-pointer"
+                    >
+                      <Megaphone className="h-3 w-3" />
+                      <span>Peringatan</span>
+                    </button>
+                  )}
+                  {!onOpenAlerts && onManageAgencies && (
+                    <button
+                      type="button"
+                      onClick={onManageAgencies}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#B8E986]/35 bg-[#B8E986]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#B8E986] hover:bg-[#B8E986]/25 transition-colors cursor-pointer"
+                    >
+                      <Building2 className="h-3 w-3" />
+                      <span>Kelola Dinas</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1863,7 +2129,11 @@ export function RegionalFarmsMap3D({
         <div
           className={cn(
             'absolute bottom-10 z-20 flex flex-col overflow-hidden rounded-2xl border border-white/16 bg-[#0A1C15]/82 text-white shadow-[0_12px_30px_rgba(0,0,0,0.42)] backdrop-blur-xl transition-all',
-            analysisPanelOpen ? 'right-3 lg:right-[280px]' : 'right-3 sm:right-4'
+            analysisPanelOpen
+              ? layerMenuOpen
+                ? 'right-3 xl:right-[280px]'
+                : 'right-3 lg:right-[280px]'
+              : 'right-3 sm:right-4'
           )}
         >
           <button
@@ -1981,17 +2251,32 @@ export function RegionalFarmsMap3D({
               >
                 Fokus 3D di Peta
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                leftIcon={<Megaphone className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  setDetailModalFarm(null);
-                  onOpenAlerts();
-                }}
-              >
-                Terbitkan Peringatan Dini
-              </Button>
+              {onOpenAlerts && (
+                <Button
+                  type="button"
+                  size="sm"
+                  leftIcon={<Megaphone className="h-3.5 w-3.5" />}
+                  onClick={() => {
+                    setDetailModalFarm(null);
+                    onOpenAlerts();
+                  }}
+                >
+                  Terbitkan Peringatan Dini
+                </Button>
+              )}
+              {!onOpenAlerts && onManageAgencies && (
+                <Button
+                  type="button"
+                  size="sm"
+                  leftIcon={<Building2 className="h-3.5 w-3.5" />}
+                  onClick={() => {
+                    setDetailModalFarm(null);
+                    onManageAgencies();
+                  }}
+                >
+                  Kelola Dinas &amp; Wilayah
+                </Button>
+              )}
             </div>
           </div>
         )}

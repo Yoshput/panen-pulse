@@ -24,6 +24,7 @@ import {
   getDemoRole,
   isDemoModeActive,
 } from '@/services/demoAccountService';
+import { recordAuthSecurityEvent } from '@/services/siteAnalyticsService';
 import type { UserRole } from '@/types/domain';
 import { AuthContext } from './authContext';
 
@@ -86,7 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const metaName =
         typeof nextSession.user.user_metadata?.full_name === 'string'
           ? nextSession.user.user_metadata.full_name
-          : undefined;
+          : typeof nextSession.user.user_metadata?.name === 'string'
+            ? nextSession.user.user_metadata.name
+            : undefined;
       const metaLocation =
         typeof nextSession.user.user_metadata?.default_location === 'string'
           ? nextSession.user.user_metadata.default_location
@@ -169,6 +172,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDemoRole('farmer');
     setIsLoading(false);
     lastUserIdRef.current = DEMO_USER_ID;
+    void recordAuthSecurityEvent({
+      userId: DEMO_USER_ID,
+      email: 'demo@panenpulse.id',
+      actorName: 'Petani Demo',
+      actorRole: 'farmer',
+      portal: 'farmer',
+      eventType: 'login_success',
+      details: 'Masuk mode Demo Petani',
+    });
   }, []);
 
   const signInAsDemoAdmin = useCallback((region?: string) => {
@@ -176,9 +188,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     enableDemoAdminSession(region);
     setIsDemo(true);
     setDemoRole('admin');
-    setDemoAdminRegionState(getDemoAdminRegion());
+    const resolvedRegion = getDemoAdminRegion();
+    setDemoAdminRegionState(resolvedRegion);
     setIsLoading(false);
     lastUserIdRef.current = DEMO_ADMIN_ID;
+    void recordAuthSecurityEvent({
+      userId: DEMO_ADMIN_ID,
+      email: 'dinas@panenpulse.id',
+      actorName: `Dinas Pertanian · ${resolvedRegion}`,
+      actorRole: 'admin',
+      portal: 'admin',
+      eventType: 'login_success',
+      details: `Masuk mode Demo Dinas (${resolvedRegion})`,
+    });
   }, []);
 
   const signInAsDemoSuperAdmin = useCallback(() => {
@@ -188,9 +210,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDemoRole('super_admin');
     setIsLoading(false);
     lastUserIdRef.current = DEMO_SUPER_ADMIN_ID;
+    void recordAuthSecurityEvent({
+      userId: DEMO_SUPER_ADMIN_ID,
+      email: 'superadmin@panenpulse.id',
+      actorName: 'Super Admin PANENPULSE',
+      actorRole: 'super_admin',
+      portal: 'super_admin',
+      eventType: 'login_success',
+      details: 'Masuk mode Demo Super Admin',
+    });
   }, []);
 
   const signOut = useCallback(async () => {
+    const active = session?.user ?? demoUser;
+    const roleForLog: UserRole = session?.user
+      ? dbRole
+      : isDemo
+        ? demoRole
+        : 'farmer';
+    if (active) {
+      const nameForLog =
+        (typeof active.user_metadata?.full_name === 'string' &&
+          active.user_metadata.full_name) ||
+        active.email ||
+        'Pengguna PANENPULSE';
+      void recordAuthSecurityEvent({
+        userId: active.id,
+        email: active.email ?? null,
+        actorName: nameForLog,
+        actorRole: roleForLog,
+        portal: roleForLog,
+        eventType: 'logout',
+        details: 'Sesi diakhiri oleh pengguna',
+      });
+    }
     clearAllDataCache();
     lastUserIdRef.current = null;
     setDbRole('farmer');
@@ -202,7 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (!supabase) return;
     await supabase.auth.signOut();
-  }, []);
+  }, [session, demoUser, dbRole, isDemo, demoRole]);
 
   const activeUser = session?.user ?? demoUser;
   const activeIsDemo = !session?.user && isDemo;

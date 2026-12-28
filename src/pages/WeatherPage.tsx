@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  RefreshCw,
   MapPin,
   Search,
-  Save,
   Trash2,
 } from 'lucide-react';
 import {
@@ -30,33 +28,39 @@ import { useAuth } from '@/hooks/useAuth';
 import { listFarms } from '@/services/farmService';
 import {
   deleteWeatherRecord,
+  getUserProfile,
   listWeatherRecords,
-  saveWeatherRecord,
+  resolveUserAccountLocation,
+  USER_PROFILE_CHANGE_EVENT,
 } from '@/services/profileService';
 import {
   assessEnvironmentalDiseaseRisk,
   BMKG_PRESET_REGIONS,
+  clearDeviceCoordsCache,
   DEFAULT_BMKG_ADM4,
   fetchBmkgWeather,
-  findNearestBmkgRegion,
+  fetchBmkgWeatherForCurrentDeviceLocation,
+  fetchBmkgWeatherForLocationName,
   resolveBmkgAdm4FromQuery,
 } from '@/services/weatherService';
 import type { Farm, WeatherRecord, WeatherSnapshot } from '@/types/domain';
 import { formatIndonesianDate } from '@/lib/utils';
 
 export function WeatherPage() {
-  const { user, isConfigured } = useAuth();
+  const { user, isConfigured, isLoading: authLoading } = useAuth();
   const [adm4Input, setAdm4Input] = useState(DEFAULT_BMKG_ADM4);
   const [locationQuery, setLocationQuery] = useState('');
   const [farms, setFarms] = useState<Farm[]>([]);
+  const [accountLocation, setAccountLocation] = useState<string>(() =>
+    resolveUserAccountLocation(null, user)
+  );
+  const [accountReady, setAccountReady] = useState(false);
   const [selectedFarmId, setSelectedFarmId] = useState<string>('');
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [savedLogs, setSavedLogs] = useState<WeatherRecord[]>([]);
-  const [isSavingLog, setIsSavingLog] = useState(false);
-  const [logMessage, setLogMessage] = useState<string | null>(null);
   const [logToDelete, setLogToDelete] = useState<WeatherRecord | null>(null);
   const [isDeletingLog, setIsDeletingLog] = useState(false);
 
@@ -74,11 +78,47 @@ export function WeatherPage() {
   }, [user, isConfigured, selectedFarmId]);
 
   useEffect(() => {
-    if (!user || !isConfigured) return;
-    listFarms()
-      .then((list) => setFarms(list))
-      .catch(() => {});
-  }, [user, isConfigured]);
+    if (authLoading) return;
+    if (!user || !isConfigured) {
+      setFarms([]);
+      setAccountLocation('');
+      setAccountReady(true);
+      return;
+    }
+
+    let active = true;
+    setAccountLocation((prev) => prev || resolveUserAccountLocation(null, user));
+
+    Promise.all([listFarms(), getUserProfile(user.id)])
+      .then(([list, profile]) => {
+        if (!active) return;
+        setFarms(list);
+        setAccountLocation(resolveUserAccountLocation(profile, user));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAccountReady(true);
+      });
+
+    const handleProfileUpdate = () => {
+      getUserProfile(user.id)
+        .then((profile) => {
+          if (active) {
+            setAccountLocation(resolveUserAccountLocation(profile, user));
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener(USER_PROFILE_CHANGE_EVENT, handleProfileUpdate);
+
+    return () => {
+      active = false;
+      window.removeEventListener(
+        USER_PROFILE_CHANGE_EVENT,
+        handleProfileUpdate
+      );
+    };
+  }, [user, isConfigured, authLoading]);
 
   useEffect(() => {
     loadWeatherLogs();
@@ -102,81 +142,120 @@ export function WeatherPage() {
     }
   }, []);
 
+  const loadByCurrentLocation = useCallback(async (forceRefresh = false) => {
+    setIsLoading(true);
+    setError(null);
+    if (forceRefresh) {
+      clearDeviceCoordsCache();
+    }
+    try {
+      const res = await fetchBmkgWeatherForCurrentDeviceLocation({
+        forceRefresh,
+      });
+      setWeather(res);
+      const matchedAdm4 = resolveBmkgAdm4FromQuery(res.locationName);
+      setAdm4Input(matchedAdm4 ?? '');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat cuaca lokasi Anda.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const loadByLocationName = useCallback(
+    async (locationLabel: string, forceRefresh = false) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await fetchBmkgWeatherForLocationName(locationLabel, {
+          forceRefresh,
+        });
+        setWeather(res);
+        const matched =
+          resolveBmkgAdm4FromQuery(locationLabel) ??
+          resolveBmkgAdm4FromQuery(res.locationName);
+        setAdm4Input(matched ?? '');
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : `Gagal memuat cuaca untuk wilayah ${locationLabel}.`
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
   useEffect(() => {
-    void loadBmkg(DEFAULT_BMKG_ADM4);
-  }, [loadBmkg]);
+    if (authLoading || !accountReady) return;
+    const targetLocation =
+      accountLocation.trim() || farms[0]?.location?.trim() || '';
+    if (targetLocation) {
+      void loadByLocationName(targetLocation, false);
+    } else {
+      void loadByCurrentLocation(false);
+    }
+  }, [
+    authLoading,
+    accountReady,
+    accountLocation,
+    farms,
+    loadByLocationName,
+    loadByCurrentLocation,
+  ]);
 
   const handleUseGps = () => {
     if (!navigator.geolocation) {
       setError('Perangkat tidak mendukung geolokasi browser.');
       return;
     }
-    setIsLoading(true);
-    setError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const nearest = findNearestBmkgRegion(
-          pos.coords.latitude,
-          pos.coords.longitude
-        );
-        void loadBmkg(nearest.adm4, true);
-      },
-      () => {
-        setIsLoading(false);
-        setError('Izin lokasi ditolak. Menampilkan wilayah default BMKG.');
-      }
-    );
+    setSelectedFarmId('');
+    setLocationQuery('');
+    void loadByCurrentLocation(true);
   };
 
   const handleSelectFarm = (farmId: string) => {
     setSelectedFarmId(farmId);
-    setLogMessage(null);
     if (!farmId) {
-      void loadBmkg(DEFAULT_BMKG_ADM4);
+      const targetLocation = accountLocation.trim();
+      if (targetLocation) {
+        void loadByLocationName(targetLocation, false);
+      } else {
+        void loadByCurrentLocation(false);
+      }
       return;
     }
     const targetFarm = farms.find((f) => f.id === farmId);
     if (!targetFarm) return;
-    const matchedCode = resolveBmkgAdm4FromQuery(targetFarm.location);
-    if (matchedCode) {
-      void loadBmkg(matchedCode);
-    } else {
-      setError(
-        `Wilayah "${targetFarm.location}" belum dipetakan otomatis. Pilih kota terdekat atau masukkan kode ADM4 BMKG.`
-      );
-      void loadBmkg(DEFAULT_BMKG_ADM4);
-    }
+    void loadByLocationName(targetFarm.location, false);
   };
 
   const handleSearchLocation = () => {
     const q = locationQuery.trim();
     if (!q) return;
-    setLogMessage(null);
-    const matchedCode = resolveBmkgAdm4FromQuery(q);
-    if (!matchedCode) {
-      setError(
-        `Wilayah "${q}" belum ditemukan di daftar cepat. Pilih salah satu wilayah di bawah atau masukkan kode ADM4 BMKG (contoh: 32.17.01.2001).`
-      );
-      return;
-    }
-    void loadBmkg(matchedCode);
-  };
-
-  const handleSaveSnapshot = async () => {
-    if (!weather || !user || !isConfigured) return;
-    setIsSavingLog(true);
-    setLogMessage(null);
-    try {
-      await saveWeatherRecord(weather, selectedFarmId || null);
-      setLogMessage('Snapshot cuaca berhasil dicatat ke Supabase.');
-      await loadWeatherLogs();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Gagal menyimpan catatan cuaca.'
-      );
-    } finally {
-      setIsSavingLog(false);
-    }
+    setSelectedFarmId('');
+    setIsLoading(true);
+    setError(null);
+    fetchBmkgWeatherForLocationName(q, { forceRefresh: true })
+      .then((res) => {
+        setWeather(res);
+        const matched = resolveBmkgAdm4FromQuery(q) ?? resolveBmkgAdm4FromQuery(res.locationName);
+        setAdm4Input(matched ?? '');
+      })
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : `Wilayah "${q}" belum ditemukan. Coba masukkan nama kota/kabupaten lain.`
+        )
+      )
+      .finally(() => setIsLoading(false));
   };
 
   const handleConfirmDeleteLog = async () => {
@@ -218,35 +297,17 @@ export function WeatherPage() {
   return (
     <AppShell
       title="Pemantauan Cuaca & Lingkungan"
-      subtitle="Data resmi BMKG Open Data per wilayah Indonesia (prakiraan tiap 3 jam)."
+      subtitle={`Sumber: ${weather?.current.source ?? 'BMKG Open Data'} · Prakiraan cuaca per wilayah Indonesia (tiap 3 jam).`}
       headerRight={
-        <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
-          <div className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#CBEAD6] bg-[#ECFDF5] px-3.5 text-xs font-semibold text-[#174C38]">
-            <span className="h-2 w-2 rounded-full bg-[#1D9A5C]" />
-            <span>BMKG Open Data</span>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 shrink-0 rounded-full bg-white px-3 sm:px-4"
-            onClick={handleUseGps}
-            leftIcon={<MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />}
-          >
-            GPS
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label="Segarkan data cuaca BMKG"
-            className="h-9 shrink-0 rounded-full bg-white border border-[#E6E8E3] px-2.5 sm:px-4"
-            onClick={() => void loadBmkg(adm4Input, true)}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5 text-[#2563EB]" />}
-          >
-            <span className="hidden sm:inline">Segarkan</span>
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 shrink-0 rounded-full bg-white px-3.5 sm:px-4"
+          onClick={handleUseGps}
+          leftIcon={<MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />}
+        >
+          GPS
+        </Button>
       }
     >
       <Card className="mb-3.5 p-3 sm:mb-4 sm:p-4">
@@ -275,13 +336,41 @@ export function WeatherPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <SelectDropdown
+              ariaLabel="Pilih Kota BMKG"
+              placeholder="Pilih Kota BMKG"
+              leftIcon={<MapPin className="h-3.5 w-3.5 text-[#1D9A5C]" />}
+              value={
+                BMKG_PRESET_REGIONS.some((region) => region.adm4 === adm4Input)
+                  ? adm4Input
+                  : ''
+              }
+              onChange={(adm4) => {
+                if (!adm4) return;
+                setSelectedFarmId('');
+                setLocationQuery('');
+                void loadBmkg(adm4);
+              }}
+              options={BMKG_PRESET_REGIONS.map((region) => ({
+                value: region.adm4,
+                label: region.shortLabel,
+              }))}
+              triggerClassName="h-9 min-w-[155px] rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs font-medium text-[#18231D] hover:border-[#C5D2C3]"
+              menuClassName="min-w-[200px]"
+            />
+
             {farms.length > 0 && (
               <SelectDropdown
                 ariaLabel="Cuaca Kebun Saya"
                 value={selectedFarmId}
                 onChange={handleSelectFarm}
                 options={[
-                  { value: '', label: 'Wilayah Default (Lembang)' },
+                  {
+                    value: '',
+                    label: accountLocation.trim()
+                      ? `Lokasi Akun (${accountLocation.trim()})`
+                      : 'Lokasi GPS Saat Ini',
+                  },
                   ...farms.map((f) => ({
                     value: f.id,
                     label: `Kebun: ${f.name} (${f.location})`,
@@ -290,51 +379,8 @@ export function WeatherPage() {
                 triggerClassName="h-9 rounded-full border border-[#E6E8E3] bg-[#F6F7F4] px-3.5 text-xs text-[#18231D]"
               />
             )}
-
-            {user && isConfigured && weather && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-full bg-white px-4"
-                isLoading={isSavingLog}
-                onClick={handleSaveSnapshot}
-                leftIcon={<Save className="h-3.5 w-3.5 text-[#1D9A5C]" />}
-              >
-                Simpan Log Cuaca
-              </Button>
-            )}
           </div>
         </div>
-
-        {/* Verified Local Indonesian Regions (BMKG ADM4) */}
-        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {BMKG_PRESET_REGIONS.map((region) => {
-            const active = adm4Input === region.adm4;
-            return (
-              <button
-                key={region.adm4}
-                type="button"
-                onClick={() => {
-                  setLocationQuery('');
-                  void loadBmkg(region.adm4);
-                }}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#174C38] bg-[#174C38] text-white'
-                    : 'border-[#DCE4DA] bg-[#F7FAF6] text-[#4C6055] hover:border-[#B6C8B4] hover:text-[#18231D]'
-                }`}
-              >
-                {region.shortLabel}
-              </button>
-            );
-          })}
-        </div>
-
-        {logMessage && (
-          <Alert tone="healthy" className="mt-3">
-            {logMessage}
-          </Alert>
-        )}
       </Card>
 
       {error && (
@@ -357,8 +403,6 @@ export function WeatherPage() {
               <span className="font-semibold text-[#18231D]">
                 {weather.locationName}
               </span>
-              <span>·</span>
-              <span>Sumber: {weather.current.source}</span>
               <span>·</span>
               <span>
                 Observasi: {formatIndonesianDate(weather.current.observedAt)}

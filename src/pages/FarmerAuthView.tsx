@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  Building2,
   CheckCircle2,
   ChevronDown,
   Circle,
@@ -14,6 +15,7 @@ import {
   Mail,
   MapPin,
   ScanLine,
+  ShieldCheck,
   Sprout,
   User,
 } from 'lucide-react';
@@ -24,6 +26,9 @@ import { Alert } from '@/components/ui/Alert';
 import { INDONESIA_AGRICULTURE_REGIONS } from '@/data/regions';
 import { useAuth } from '@/hooks/useAuth';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { ensureFarmerProfile } from '@/services/profileService';
+import { savePendingOAuthRegion } from '@/lib/locationOnboarding';
+import { recordAuthSecurityEvent } from '@/services/siteAnalyticsService';
 import {
   clearRememberedCredentials,
   loadRememberedCredentials,
@@ -118,6 +123,7 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
     INDONESIA_AGRICULTURE_REGIONS[0]?.label ?? 'Banyumas, Jawa Tengah'
   );
   const [customRegion, setCustomRegion] = useState('');
+  const [regionTouched, setRegionTouched] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -248,6 +254,14 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
         }
       }
 
+      const resolvedRegisterRegion =
+        mode === 'register' && regionTouched
+          ? selectedRegion === '__custom__'
+            ? customRegion.trim()
+            : selectedRegion.trim()
+          : '';
+      savePendingOAuthRegion(resolvedRegisterRegion);
+
       const targetUrl = `${window.location.origin}${redirectTarget}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -328,11 +342,33 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
     setIsSubmitting(true);
     try {
       if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data: authData, error } = await supabase.auth.signInWithPassword({
           email: trimmedEmail,
           password,
         });
-        if (error) throw error;
+        if (error) {
+          void recordAuthSecurityEvent({
+            email: trimmedEmail,
+            actorName: trimmedEmail,
+            actorRole: 'farmer',
+            portal: 'farmer',
+            eventType: 'login_failed',
+            details: error.message,
+          });
+          throw error;
+        }
+        void recordAuthSecurityEvent({
+          userId: authData.user?.id ?? null,
+          email: trimmedEmail,
+          actorName:
+            (typeof authData.user?.user_metadata?.full_name === 'string' &&
+              authData.user.user_metadata.full_name) ||
+            trimmedEmail,
+          actorRole: 'farmer',
+          portal: 'farmer',
+          eventType: 'login_success',
+          details: 'Masuk via /login',
+        });
 
         if (rememberMe) {
           await saveRememberedCredentials(trimmedEmail, password);
@@ -373,6 +409,11 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
         });
         if (error) throw error;
         if (data.session) {
+          await ensureFarmerProfile(
+            data.session.user.id,
+            fullName.trim(),
+            resolvedRegion
+          ).catch(() => {});
           navigate(redirectTarget, { replace: true });
           return;
         }
@@ -550,9 +591,8 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
                   type="button"
                   onClick={() => setDemoOpen((prev) => !prev)}
                   aria-expanded={demoOpen}
-                  className="ml-auto flex items-center gap-2 rounded-full border border-[#D4E2D6] bg-[#F5FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#174C38] shadow-[0_2px_8px_rgba(23,76,56,0.06)] hover:bg-[#EAF5EE] transition-colors cursor-pointer"
+                  className="ml-auto flex items-center gap-1.5 rounded-full border border-[#D4E2D6] bg-[#F5FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#174C38] shadow-[0_2px_8px_rgba(23,76,56,0.06)] hover:bg-[#EAF5EE] transition-colors cursor-pointer"
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#1D9A5C]" />
                   <span>Akses Cepat Demo</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
@@ -707,6 +747,7 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
                       value={selectedRegion}
                       onChange={(e) => {
                         setSelectedRegion(e.target.value);
+                        setRegionTouched(true);
                         if (fieldErrors.region) {
                           setFieldErrors((prev) => ({
                             ...prev,
@@ -737,6 +778,7 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
                         error={fieldErrors.region}
                         onChange={(e) => {
                           setCustomRegion(e.target.value);
+                          setRegionTouched(true);
                           if (fieldErrors.region) {
                             setFieldErrors((prev) => ({
                               ...prev,
@@ -918,17 +960,41 @@ export function FarmerAuthView({ mode }: { mode: AuthMode }) {
           )}
 
           {/* Switch mode */}
-          <div className="mt-4 lg:mt-5 space-y-1.5 text-center text-xs text-[#66766D]">
+          <div className="mt-4 lg:mt-5 space-y-3 text-center text-xs text-[#66766D]">
             {mode === 'login' && (
-              <p>
-                Belum punya akun?{' '}
-                <Link
-                  to="/register"
-                  className="font-semibold text-[#174C38] underline underline-offset-2 hover:text-[#123D2D]"
-                >
-                  Daftar Sekarang
-                </Link>
-              </p>
+              <>
+                <p>
+                  Belum punya akun?{' '}
+                  <Link
+                    to="/register"
+                    className="font-semibold text-[#174C38] underline underline-offset-2 hover:text-[#123D2D]"
+                  >
+                    Daftar Sekarang
+                  </Link>
+                </p>
+
+                <div className="border-t border-[#E6ECE5] pt-3">
+                  <p className="mb-2 text-[11px] font-medium text-[#7A8A81]">
+                    Masuk sebagai petugas atau pengelola sistem:
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Link
+                      to="/admin/login"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E2D6] bg-[#F5FAF6] px-3 py-1.5 text-[11.5px] font-semibold text-[#174C38] transition-colors hover:border-[#174C38]/40 hover:bg-[#EAF4EE]"
+                    >
+                      <Building2 className="h-3.5 w-3.5" />
+                      <span>Portal Dinas / PPL</span>
+                    </Link>
+                    <Link
+                      to="/super-admin/login"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E2D6] bg-[#F5FAF6] px-3 py-1.5 text-[11.5px] font-semibold text-[#174C38] transition-colors hover:border-[#174C38]/40 hover:bg-[#EAF4EE]"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>Super Admin</span>
+                    </Link>
+                  </div>
+                </div>
+              </>
             )}
             {mode === 'register' && (
               <>
