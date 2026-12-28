@@ -32,6 +32,7 @@ import {
 } from "@/lib/locationOnboarding";
 import {
   resolveGardenScene,
+  resolveTimezoneForLongitude,
   useRealtimeGardenPeriod,
   type GardenDemoMode,
 } from "@/components/dashboard/gardenTimePeriod";
@@ -123,13 +124,18 @@ export function DashboardPage() {
   const [dismissedBroadcastIds, setDismissedBroadcastIds] = useState<string[]>(
     [],
   );
-  const realtimeGardenPeriod = useRealtimeGardenPeriod();
+  const weatherTimeZone = useMemo(
+    () => (weather ? resolveTimezoneForLongitude(weather.longitude) : undefined),
+    [weather],
+  );
+  const realtimeGardenPeriod = useRealtimeGardenPeriod(weatherTimeZone);
   const [gardenDemoMode, setGardenDemoMode] = useState<GardenDemoMode>("auto");
   const gardenScene = resolveGardenScene(
     gardenDemoMode,
     realtimeGardenPeriod,
     weather?.current.conditionLabel,
     weather?.current.windSpeedKmh,
+    weather?.current.precipitationMm,
   );
 
   useEffect(() => {
@@ -179,8 +185,14 @@ export function DashboardPage() {
         if (active) setAccountReady(true);
       });
 
-    const handleProfileUpdate = () => {
-      getUserProfile(user.id)
+    const handleProfileUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<import("@/types/domain").UserProfile | null>).detail;
+      if (detail) {
+        setProfileLocation(resolveUserAccountLocation(detail, user));
+        setProfileFullName(detail.fullName ?? "");
+        return;
+      }
+      getUserProfile(user.id, { force: true })
         .then((profile) => {
           if (active) {
             setProfileLocation(resolveUserAccountLocation(profile, user));

@@ -763,7 +763,7 @@ export async function fetchBmkgWeatherForLocationName(
 ): Promise<WeatherSnapshot> {
   const cleaned = locationName?.trim() ?? '';
   if (!cleaned) {
-    return fetchBmkgWeather(DEFAULT_BMKG_ADM4, options);
+    return fetchBmkgWeatherForCurrentDeviceLocation(options);
   }
   const adm4 = resolveBmkgAdm4FromQuery(cleaned);
   if (adm4) {

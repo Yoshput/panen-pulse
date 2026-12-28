@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MapPin,
   Search,
@@ -31,6 +31,7 @@ import {
   getUserProfile,
   listWeatherRecords,
   resolveUserAccountLocation,
+  upsertUserProfile,
   USER_PROFILE_CHANGE_EVENT,
 } from '@/services/profileService';
 import {
@@ -54,6 +55,8 @@ export function WeatherPage() {
   const [accountLocation, setAccountLocation] = useState<string>(() =>
     resolveUserAccountLocation(null, user)
   );
+  const [profileFullName, setProfileFullName] = useState<string>('');
+  const lastFetchedLocationRef = useRef<string | null>(null);
   const [accountReady, setAccountReady] = useState(false);
   const [selectedFarmId, setSelectedFarmId] = useState<string>('');
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
@@ -94,17 +97,25 @@ export function WeatherPage() {
         if (!active) return;
         setFarms(list);
         setAccountLocation(resolveUserAccountLocation(profile, user));
+        setProfileFullName(profile?.fullName ?? '');
       })
       .catch(() => {})
       .finally(() => {
         if (active) setAccountReady(true);
       });
 
-    const handleProfileUpdate = () => {
-      getUserProfile(user.id)
+    const handleProfileUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<import('@/types/domain').UserProfile | null>).detail;
+      if (detail) {
+        setAccountLocation(resolveUserAccountLocation(detail, user));
+        setProfileFullName(detail.fullName ?? '');
+        return;
+      }
+      getUserProfile(user.id, { force: true })
         .then((profile) => {
           if (active) {
             setAccountLocation(resolveUserAccountLocation(profile, user));
+            setProfileFullName(profile?.fullName ?? '');
           }
         })
         .catch(() => {});
@@ -124,47 +135,83 @@ export function WeatherPage() {
     loadWeatherLogs();
   }, [loadWeatherLogs]);
 
-  const loadBmkg = useCallback(async (code: string, forceRefresh = false) => {
-    setIsLoading(true);
-    setError(null);
-    setAdm4Input(code);
-    try {
-      const res = await fetchBmkgWeather(code, { forceRefresh });
-      setWeather(res);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal memuat data resmi BMKG Open Data.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const loadByCurrentLocation = useCallback(async (forceRefresh = false) => {
-    setIsLoading(true);
-    setError(null);
-    if (forceRefresh) {
-      clearDeviceCoordsCache();
-    }
-    try {
-      const res = await fetchBmkgWeatherForCurrentDeviceLocation({
-        forceRefresh,
+  const persistSelectedLocation = useCallback(
+    (resolvedLocationName: string) => {
+      const cleaned = resolvedLocationName.trim();
+      if (!cleaned || !user || !isConfigured) return;
+      if (cleaned.toLowerCase() === accountLocation.trim().toLowerCase()) {
+        return;
+      }
+      lastFetchedLocationRef.current = cleaned.toLowerCase();
+      setAccountLocation(cleaned);
+      const fallbackName =
+        profileFullName.trim() ||
+        (user.user_metadata?.full_name as string | undefined) ||
+        (user.user_metadata?.name as string | undefined) ||
+        '';
+      void upsertUserProfile(user.id, {
+        fullName: fallbackName,
+        defaultLocation: cleaned,
+      }).catch(() => {
+        // Non-blocking: UI weather remains updated even if profile sync fails offline
       });
-      setWeather(res);
-      const matchedAdm4 = resolveBmkgAdm4FromQuery(res.locationName);
-      setAdm4Input(matchedAdm4 ?? '');
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal memuat cuaca lokasi Anda.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [user, isConfigured, accountLocation, profileFullName]
+  );
+
+  const loadBmkg = useCallback(
+    async (code: string, forceRefresh = false, persist = false) => {
+      setIsLoading(true);
+      setError(null);
+      setAdm4Input(code);
+      try {
+        const res = await fetchBmkgWeather(code, { forceRefresh });
+        setWeather(res);
+        if (persist) {
+          persistSelectedLocation(res.locationName);
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat data resmi BMKG Open Data.'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [persistSelectedLocation]
+  );
+
+  const loadByCurrentLocation = useCallback(
+    async (forceRefresh = false, persist = false) => {
+      setIsLoading(true);
+      setError(null);
+      if (forceRefresh) {
+        clearDeviceCoordsCache();
+      }
+      try {
+        const res = await fetchBmkgWeatherForCurrentDeviceLocation({
+          forceRefresh,
+        });
+        setWeather(res);
+        const matchedAdm4 = resolveBmkgAdm4FromQuery(res.locationName);
+        setAdm4Input(matchedAdm4 ?? '');
+        if (persist) {
+          persistSelectedLocation(res.locationName);
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat cuaca lokasi Anda.'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [persistSelectedLocation]
+  );
 
   const loadByLocationName = useCallback(
     async (locationLabel: string, forceRefresh = false) => {
@@ -196,10 +243,13 @@ export function WeatherPage() {
     if (authLoading || !accountReady) return;
     const targetLocation =
       accountLocation.trim() || farms[0]?.location?.trim() || '';
+    const key = targetLocation.toLowerCase();
+    if (lastFetchedLocationRef.current === key) return;
+    lastFetchedLocationRef.current = key;
     if (targetLocation) {
       void loadByLocationName(targetLocation, false);
     } else {
-      void loadByCurrentLocation(false);
+      void loadByCurrentLocation(false, false);
     }
   }, [
     authLoading,
@@ -217,7 +267,7 @@ export function WeatherPage() {
     }
     setSelectedFarmId('');
     setLocationQuery('');
-    void loadByCurrentLocation(true);
+    void loadByCurrentLocation(true, true);
   };
 
   const handleSelectFarm = (farmId: string) => {
@@ -247,6 +297,7 @@ export function WeatherPage() {
         setWeather(res);
         const matched = resolveBmkgAdm4FromQuery(q) ?? resolveBmkgAdm4FromQuery(res.locationName);
         setAdm4Input(matched ?? '');
+        persistSelectedLocation(res.locationName);
       })
       .catch((err) =>
         setError(
@@ -349,7 +400,7 @@ export function WeatherPage() {
                 if (!adm4) return;
                 setSelectedFarmId('');
                 setLocationQuery('');
-                void loadBmkg(adm4);
+                void loadBmkg(adm4, false, true);
               }}
               options={BMKG_PRESET_REGIONS.map((region) => ({
                 value: region.adm4,

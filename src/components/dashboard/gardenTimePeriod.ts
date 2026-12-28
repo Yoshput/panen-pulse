@@ -21,18 +21,59 @@ export interface ResolvedGardenScene {
   label: string;
 }
 
-export function resolveGardenTimePeriod(date = new Date()): GardenTimePeriod {
-  const hour = date.getHours() + date.getMinutes() / 60;
+export function resolveTimezoneForLongitude(
+  longitude?: number
+): string | undefined {
+  if (typeof longitude !== 'number' || !Number.isFinite(longitude)) {
+    return undefined;
+  }
+  if (longitude >= 125) return 'Asia/Jayapura';
+  if (longitude >= 115) return 'Asia/Makassar';
+  return 'Asia/Jakarta';
+}
+
+export function resolveGardenTimePeriod(
+  date = new Date(),
+  timeZone?: string
+): GardenTimePeriod {
+  let hour = date.getHours() + date.getMinutes() / 60;
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: false,
+        timeZone,
+      }).formatToParts(date);
+      const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+      const rawMin = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+      const normalizedHour = rawHour === 24 ? 0 : rawHour;
+      if (Number.isFinite(normalizedHour) && Number.isFinite(rawMin)) {
+        hour = normalizedHour + rawMin / 60;
+      }
+    } catch {
+      // Fall back to local browser time if timezone string is unsupported
+    }
+  }
   if (hour >= 5 && hour < 11) return 'pagi';
   if (hour >= 11 && hour < 15.5) return 'siang';
   if (hour >= 15.5 && hour < 18.25) return 'sore';
   return 'malam';
 }
 
-export function resolveGardenWeatherMood(conditionLabel = ''): GardenWeatherMood {
+export function resolveGardenWeatherMood(
+  conditionLabel = '',
+  precipitationMm = 0
+): GardenWeatherMood {
   const lower = conditionLabel.toLowerCase();
   if (lower.includes('petir') || lower.includes('badai')) return 'petir';
-  if (lower.includes('hujan') || lower.includes('gerimis')) return 'hujan';
+  if (
+    lower.includes('hujan') ||
+    lower.includes('gerimis') ||
+    precipitationMm > 0.2
+  ) {
+    return 'hujan';
+  }
   if (lower.includes('kabut') || lower.includes('asap')) return 'kabut';
   if (lower.includes('awan') || lower.includes('mendung')) return 'berawan';
   return 'cerah';
@@ -42,7 +83,8 @@ export function resolveGardenScene(
   demoMode: GardenDemoMode,
   realtimePeriod: GardenTimePeriod,
   liveConditionLabel = '',
-  liveWindSpeedKmh = 8
+  liveWindSpeedKmh = 8,
+  livePrecipitationMm = 0
 ): ResolvedGardenScene {
   if (demoMode === 'pagi') {
     return {
@@ -99,7 +141,10 @@ export function resolveGardenScene(
     };
   }
 
-  const weather = resolveGardenWeatherMood(liveConditionLabel);
+  const weather = resolveGardenWeatherMood(
+    liveConditionLabel,
+    livePrecipitationMm
+  );
   const isDarkScene =
     realtimePeriod === 'sore' ||
     realtimePeriod === 'malam' ||
@@ -115,16 +160,17 @@ export function resolveGardenScene(
   };
 }
 
-export function useRealtimeGardenPeriod(): GardenTimePeriod {
+export function useRealtimeGardenPeriod(timeZone?: string): GardenTimePeriod {
   const [period, setPeriod] = useState<GardenTimePeriod>(() =>
-    resolveGardenTimePeriod()
+    resolveGardenTimePeriod(new Date(), timeZone)
   );
 
   useEffect(() => {
-    const sync = () => setPeriod(resolveGardenTimePeriod());
+    const sync = () => setPeriod(resolveGardenTimePeriod(new Date(), timeZone));
+    sync();
     const id = window.setInterval(sync, 60_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [timeZone]);
 
   return period;
 }
