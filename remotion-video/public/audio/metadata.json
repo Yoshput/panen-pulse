@@ -1,0 +1,41 @@
+{
+  "voice": "id-ID-ArdiNeural",
+  "segments": {
+    "vo_1_intro": {
+      "file": "audio/vo_1_intro.mp3",
+      "durationSec": 9.504,
+      "frames30": 286,
+      "text": "Halo Sobat Tani! Masih sering nebak-nebak penyakit daun tomat di kebun? Kenalan dulu sama PanenPulse, asisten pintar kebun tomat langsung dari HP kamu."
+    },
+    "vo_2_dashboard": {
+      "file": "audio/vo_2_dashboard.mp3",
+      "durationSec": 12.048,
+      "frames30": 362,
+      "text": "Begitu buka Portal Petani, dashboard langsung menyesuaikan lokasi koordinat GPS kamu. Suasana langitnya ikut hidup dari pagi, siang, sore, malam, sampai hujan secara real-time."
+    },
+    "vo_3_scan": {
+      "file": "audio/vo_3_scan.mp3",
+      "durationSec": 10.536,
+      "frames30": 317,
+      "text": "Cukup arahkan kamera iPhone ke daun tomat. AI lokal MobileNetV3Small langsung memindai tanpa server mahal, lewat empat lapis anti-halusinasi, lalu memberi saran bahan aktif FRAC."
+    },
+    "vo_4_weather": {
+      "file": "audio/vo_4_weather.mp3",
+      "durationSec": 10.584,
+      "frames30": 318,
+      "text": "Di menu Cuaca, ganti kota atau aktifkan GPS, datanya langsung tersinkron ke dashboard. Dari suhu dan kelembapan BMKG, kamu langsung tahu tingkat risiko jamur hari ini."
+    },
+    "vo_5_garden3d": {
+      "file": "audio/vo_5_garden3d.mp3",
+      "durationSec": 11.16,
+      "frames30": 335,
+      "text": "Semua hasil scan terhubung ke Digital Twin Kebun 3D, lengkap dengan umur tanam dan enam kelas daun. Akurasi uji tercatat sembilan puluh delapan koma lima puluh dua persen dengan empat puluh dua unit test lulus."
+    },
+    "vo_6_outro": {
+      "file": "audio/vo_6_outro.mp3",
+      "durationSec": 9.024,
+      "frames30": 271,
+      "text": "Penasaran? Langsung coba demo satu klik di panen minpulse dot vercel dot app. PanenPulse, Grow Smarter, Harvest Better!"
+    }
+  }
+}
