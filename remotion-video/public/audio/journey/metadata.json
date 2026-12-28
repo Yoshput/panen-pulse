@@ -1,0 +1,57 @@
+{
+  "provider": "elevenlabs",
+  "voiceId": "cgSgspJ2msm6clMCkdW9",
+  "voiceName": "Jessica",
+  "model": "eleven_multilingual_v2",
+  "segments": {
+    "vo_j1_landing": {
+      "file": "audio/journey/vo_j1_landing.mp3",
+      "durationSec": 9.117,
+      "frames30": 274,
+      "bytes": 145910,
+      "text": "Hai! Yuk intip PanenPulse! Dari landing page, langsung disambut lorong kebun 3D, info penyakit, edukasi, sampai cuaca live!"
+    },
+    "vo_j2_login": {
+      "file": "audio/journey/vo_j2_login.mp3",
+      "durationSec": 5.904,
+      "frames30": 178,
+      "bytes": 94501,
+      "text": "Tinggal daftar, masuk pakai Google, atau klik demo satu detik! Langsung masuk ke Portal Petani!"
+    },
+    "vo_j3_dashboard": {
+      "file": "audio/journey/vo_j3_dashboard.mp3",
+      "durationSec": 6.191,
+      "frames30": 186,
+      "bytes": 99099,
+      "text": "Dashboard langsung ikut titik GPS kamu! Langitnya hidup dari pagi, sore sunset, malam, sampai hujan!"
+    },
+    "vo_j4_scan": {
+      "file": "audio/journey/vo_j4_scan.mp3",
+      "durationSec": 7.445,
+      "frames30": 224,
+      "bytes": 119161,
+      "text": "Nemu daun aneh? Jepret pakai kamera HP! AI lokal cek empat lapis anti-halusinasi, lalu kasih saran FRAC!"
+    },
+    "vo_j5_weather": {
+      "file": "audio/journey/vo_j5_weather.mp3",
+      "durationSec": 5.642,
+      "frames30": 170,
+      "bytes": 90322,
+      "text": "Ganti kota di menu Cuaca, dashboard otomatis ikut sinkron! Risiko jamur langsung kebaca real-time!"
+    },
+    "vo_j6_garden": {
+      "file": "audio/journey/vo_j6_garden.mp3",
+      "durationSec": 6.792,
+      "frames30": 204,
+      "bytes": 108712,
+      "text": "Lanjut ke Kebun 3D buat pantau umur tanam dan laporan PDF. Akurasi uji sembilan puluh delapan koma lima dua persen!"
+    },
+    "vo_j7_outro": {
+      "file": "audio/journey/vo_j7_outro.mp3",
+      "durationSec": 6.713,
+      "frames30": 202,
+      "bytes": 107458,
+      "text": "Gimana, simpel kan? Langsung cobain di panen minpulse dot vercel dot app! Grow Smarter, Harvest Better!"
+    }
+  }
+}
