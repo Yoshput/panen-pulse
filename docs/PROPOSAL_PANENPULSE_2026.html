@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>Proposal Web Development - PANENPULSE | IT Competition 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 11mm 14mm 12mm 14mm;
+  }
+  @page :first {
+    margin: 0;
+  }
+
+  :root {
+    --forest: #102C20;
+    --emerald: #174C38;
+    --green: #1D9A5C;
+    --lime: #B8E986;
+    --mint: #EDF6F0;
+    --ivory: #F7F8F5;
+    --ink: #18231D;
+    --muted: #58685F;
+    --line: #DCE5DA;
+    --warn: #D97706;
+    --danger: #DC2626;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--ink);
+    background: #FFFFFF;
+    font-size: 8.45pt;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h1, h2, h3, h4, .display {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    margin: 0;
+    color: var(--forest);
+  }
+  p { margin: 0 0 6pt 0; }
+  ul, ol { margin: 4pt 0 6pt 0; padding-left: 15pt; }
+  li { margin-bottom: 3.5pt; }
+
+  /* ---------- COVER PAGE ---------- */
+  .cover {
+    width: 210mm;
+    height: 297mm;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(160deg, #0D2419 0%, #174C38 52%, #0F2E21 100%);
+    color: #FFFFFF;
+    page-break-after: always;
+  }
+  .cover-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.24;
+  }
+  .cover-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 82% 18%, rgba(184, 233, 134, 0.24) 0%, transparent 45%),
+      linear-gradient(180deg, rgba(10, 26, 18, 0.72) 0%, rgba(16, 44, 32, 0.56) 45%, rgba(8, 22, 15, 0.94) 100%);
+  }
+  .cover-inner {
+    position: relative;
+    z-index: 2;
+    padding: 18mm 18mm 16mm 18mm;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .cover-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+    padding-bottom: 12pt;
+  }
+  .cover-brand {
+    display: flex;
+    align-items: center;
+    gap: 10pt;
+  }
+  .cover-brand img {
+    width: 34pt;
+    height: 34pt;
+    border-radius: 9pt;
+    background: #FFFFFF;
+    padding: 3pt;
+  }
+  .cover-brand-name {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 13pt;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+  }
+  .cover-brand-sub {
+    font-size: 7.5pt;
+    color: rgba(255,255,255,0.72);
+    letter-spacing: 0.03em;
+  }
+  .cover-badge {
+    border: 1px solid rgba(184, 233, 134, 0.45);
+    background: rgba(184, 233, 134, 0.14);
+    color: #DDF7BF;
+    font-size: 7.8pt;
+    font-weight: 600;
+    padding: 5pt 11pt;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cover-center {
+    margin: auto 0;
+    padding: 16pt 0;
+  }
+  .cover-eyebrow {
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 10pt;
+  }
+  .cover-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 27pt;
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    max-width: 162mm;
+  }
+  .cover-title span { color: var(--lime); }
+  .cover-tagline {
+    margin-top: 12pt;
+    font-size: 11.5pt;
+    font-weight: 500;
+    color: rgba(255,255,255,0.86);
+    max-width: 150mm;
+    line-height: 1.5;
+  }
+  .cover-metrics {
+    margin-top: 22pt;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8pt;
+  }
+  .cover-metric {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10pt;
+    padding: 9pt 10pt;
+    backdrop-filter: blur(8px);
+  }
+  .cover-metric .val {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15pt;
+    font-weight: 800;
+    color: var(--lime);
+    line-height: 1.1;
+  }
+  .cover-metric .lbl {
+    font-size: 7.4pt;
+    color: rgba(255,255,255,0.82);
+    margin-top: 3pt;
+  }
+  .cover-bottom {
+    border-top: 1px solid rgba(255,255,255,0.2);
+    padding-top: 14pt;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14pt;
+    align-items: end;
+  }
+  .cover-team-title {
+    font-size: 7.6pt;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--lime);
+    font-weight: 700;
+    margin-bottom: 5pt;
+  }
+  .cover-team-name {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 5pt;
+  }
+  .cover-member {
+    font-size: 8.5pt;
+    color: rgba(255,255,255,0.88);
+    margin-bottom: 2.5pt;
+  }
+  .cover-meta-right {
+    text-align: right;
+    font-size: 8.2pt;
+    color: rgba(255,255,255,0.82);
+    line-height: 1.6;
+  }
+  .cover-meta-right strong { color: #FFFFFF; }
+  .cover-link {
+    color: var(--lime);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .cover-footer-bar {
+    margin-top: 12pt;
+    padding-top: 10pt;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.8pt;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.72);
+  }
+
+  /* ---------- CONTENT PAGES ---------- */
+  .page {
+    page-break-after: always;
+    position: relative;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  .running-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 4.5pt;
+    margin-bottom: 8pt;
+    border-bottom: 1px solid var(--line);
+    font-size: 7pt;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .running-head strong { color: var(--emerald); }
+
+  .chapter-banner {
+    background: linear-gradient(125deg, #102C20 0%, #174C38 100%);
+    color: #FFFFFF;
+    border-radius: 9pt;
+    padding: 8.5pt 12pt;
+    margin-bottom: 8.5pt;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10pt;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  .chapter-kicker {
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 2pt;
+  }
+  .chapter-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14.5pt;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.01em;
+  }
+  .chapter-num {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22pt;
+    font-weight: 800;
+    color: rgba(184, 233, 134, 0.42);
+    line-height: 1;
+  }
+
+  h2.sec-title {
+    font-size: 10pt;
+    font-weight: 700;
+    color: var(--emerald);
+    margin: 8pt 0 4pt 0;
+    padding-left: 6pt;
+    border-left: 2.8pt solid var(--green);
+    break-after: avoid;
+  }
+  h3.sub-title {
+    font-size: 8.8pt;
+    font-weight: 700;
+    color: var(--forest);
+    margin: 6pt 0 2.5pt 0;
+    break-after: avoid;
+  }
+
+  /* ---------- KPI CARDS & GRIDS ---------- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7pt; }
+
+  .kpi-card {
+    background: var(--mint);
+    border: 1px solid #CBE3D4;
+    border-radius: 9pt;
+    padding: 9pt 10pt;
+    break-inside: avoid;
+  }
+  .kpi-card.dark {
+    background: linear-gradient(145deg, #133123 0%, #0D2218 100%);
+    border-color: #1F4E3A;
+    color: #FFFFFF;
+  }
+  .kpi-label {
+    font-size: 7.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--green);
+  }
+  .kpi-card.dark .kpi-label { color: var(--lime); }
+  .kpi-val {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 16pt;
+    font-weight: 800;
+    color: var(--forest);
+    margin: 2pt 0;
+    line-height: 1.1;
+  }
+  .kpi-card.dark .kpi-val { color: #FFFFFF; }
+  .kpi-desc { font-size: 7.5pt; color: var(--muted); line-height: 1.35; }
+  .kpi-card.dark .kpi-desc { color: rgba(255,255,255,0.78); }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 8pt;
+    padding: 7pt 9pt;
+    background: #FFFFFF;
+    break-inside: avoid;
+  }
+  .card.tint {
+    background: var(--ivory);
+  }
+  .card-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 8.6pt;
+    font-weight: 700;
+    color: var(--forest);
+    margin-bottom: 2.5pt;
+  }
+  .card p { font-size: 7.75pt; color: var(--muted); margin: 0; line-height: 1.36; }
+
+  .callout {
+    border-left: 3pt solid var(--emerald);
+    background: var(--mint);
+    border-radius: 0 7pt 7pt 0;
+    padding: 6.5pt 9.5pt;
+    margin: 6.5pt 0;
+    font-size: 7.85pt;
+    color: #21362B;
+    break-inside: avoid;
+  }
+  .callout.warn {
+    border-left-color: var(--warn);
+    background: #FEF8EC;
+    color: #5C3D0E;
+  }
+
+  /* ---------- TABLES ---------- */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 4.5pt 0 6.5pt 0;
+    font-size: 7.55pt;
+    border: 1px solid var(--line);
+    border-radius: 7pt;
+    overflow: hidden;
+  }
+  thead th {
+    background: var(--emerald);
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    font-size: 7.3pt;
+    text-align: left;
+    padding: 4.8pt 7pt;
+    letter-spacing: 0.02em;
+    border-bottom: 1.4pt solid var(--lime);
+  }
+  tbody td {
+    padding: 4pt 7pt;
+    vertical-align: top;
+    text-align: left;
+    border-bottom: 0.5pt solid #E6ECE4;
+    line-height: 1.32;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) td { background: #F8FAF7; }
+  tr { break-inside: avoid; }
+
+  .pill {
+    display: inline-block;
+    padding: 1.5pt 6.5pt;
+    border-radius: 999px;
+    font-size: 7.2pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill.ok { background: #E3F6EA; color: #157042; }
+  .pill.warn { background: #FEF1D6; color: #9A5B0C; }
+  .pill.crit { background: #FDE4E4; color: #B42318; }
+  .pill.info { background: #E2F1FA; color: #0B5F8A; }
+
+  /* ---------- TOC ---------- */
+  .toc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 2.9pt 0;
+    border-bottom: 0.6pt dotted #CFDAD0;
+    font-size: 8.2pt;
+  }
+  .toc-item.major {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    color: var(--forest);
+    border-bottom: 0.8pt solid #DCE5DA;
+    padding-top: 5pt;
+    font-size: 8.4pt;
+  }
+  .toc-item.sub {
+    padding-left: 13pt;
+    color: var(--muted);
+    font-size: 7.75pt;
+  }
+  .toc-pg {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    color: var(--emerald);
+    font-size: 8pt;
+    margin-left: 8pt;
+  }
+
+  /* ---------- FIGURES ---------- */
+  .figure-box {
+    border: 1px solid var(--line);
+    border-radius: 10pt;
+    padding: 9pt 10pt;
+    background: #FBFDFB;
+    margin: 8pt 0;
+    break-inside: avoid;
+  }
+  .figure-cap {
+    margin-top: 5pt;
+    font-size: 7.5pt;
+    color: var(--muted);
+    text-align: center;
+    font-weight: 500;
+  }
+  .figure-cap strong { color: var(--emerald); }
+
+  .photo-banner {
+    width: 100%;
+    height: 37mm;
+    object-fit: cover;
+    border-radius: 9pt;
+    border: 1px solid var(--line);
+    display: block;
+    margin: 5pt 0 7pt 0;
+  }
+
+  .page-foot {
+    margin-top: 8pt;
+    padding-top: 5pt;
+    border-top: 0.6pt solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.2pt;
+    color: #7A8980;
+  }
+
+  code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 7.6pt;
+    background: #EEF3EC;
+    color: var(--forest);
+    padding: 0.5pt 3.5pt;
+    border-radius: 3pt;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================================================================== -->
+<!-- PAGE 1: COVER                                                         -->
+<!-- ===================================================================== -->
+<section class="cover">
+  <img class="cover-bg" src="../public/images/tomato-greenhouse-hd.jpg" alt="" />
+  <div class="cover-overlay"></div>
+  <div class="cover-inner">
+    <div class="cover-top">
+      <div class="cover-brand">
+        <img src="../public/images/logos/logo-p-daun-minimalis.png" alt="Logo PANENPULSE" />
+        <div>
+          <div class="cover-brand-name">PANENPULSE</div>
+          <div class="cover-brand-sub">Grow Smarter. Harvest Better.</div>
+        </div>
+      </div>
+      <div class="cover-badge">IT Competition 2026</div>
+    </div>
+
+    <div class="cover-center">
+      <div class="cover-eyebrow">Proposal Web Development &middot; Pertanian &amp; Ketahanan Pangan</div>
+      <h1 class="cover-title">
+        PANENPULSE <span>2.0</span><br/>
+        Platform Kecerdasan Tanaman Tomat Berbasis AI On-Device, Digital Twin 3D &amp; Monitoring Wilayah
+      </h1>
+      <p class="cover-tagline">
+        Ekosistem tiga portal terpadu (Petani, Dinas Pertanian &amp; PPL, Super Admin) yang
+        menyatukan skrining daun ONNX langsung di perangkat, pemantauan mikroklimat BMKG,
+        Peta Satelit 3D, serta CCTV Satgas AI tanpa biaya server GPU berbayar.
+      </p>
+
+      <div class="cover-metrics">
+        <div class="cover-metric">
+          <div class="val">98,52%</div>
+          <div class="lbl">Test Accuracy (540 citra uji &middot; 6 kelas)</div>
+        </div>
+        <div class="cover-metric">
+          <div class="val">5,82 MB</div>
+          <div class="lbl">Model ONNX On-Device (WebGPU/WASM)</div>
+        </div>
+        <div class="cover-metric">
+          <div class="val">3 Portal</div>
+          <div class="lbl">Petani, Dinas/PPL &amp; Super Admin</div>
+        </div>
+        <div class="cover-metric">
+          <div class="val">10 Tabel</div>
+          <div class="lbl">PostgreSQL + RLS &amp; 33/33 Unit Test</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cover-bottom">
+        <div>
+          <div class="cover-team-title">Disusun Oleh Tim</div>
+          <div class="cover-team-name">Ijin Kompe &mdash; Telkom University Purwokerto</div>
+          <div class="cover-member">1. Faiz Az-Zahra Winanto Putra &middot; NIM 103112430001</div>
+          <div class="cover-member">2. Yossika Putra Erlangga &middot; NIM 103112430026</div>
+          <div class="cover-member">3. [Isi Nama Lengkap Anggota 3] &middot; NIM [Isi NIM]</div>
+        </div>
+        <div class="cover-meta-right">
+          <div>Tema: <strong>&ldquo;Empowering Innovation Through Technology&rdquo;</strong></div>
+          <div>Repositori: <a class="cover-link" href="https://github.com/Xoltvez/panen-pulse">github.com/Xoltvez/panen-pulse</a></div>
+          <div>Live Demo: <a class="cover-link" href="https://panen-pulse.vercel.app">panen-pulse.vercel.app</a></div>
+        </div>
+      </div>
+      <div class="cover-footer-bar">
+        <span>Himpunan Mahasiswa Teknik Informatika (HIMATIF)</span>
+        <span>Politeknik Negeri Indramayu &middot; 2026</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 2: RINGKASAN EKSEKUTIF & DAFTAR ISI                              -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>Ringkasan Eksekutif &amp; Daftar Isi</span>
+  </div>
+
+  <div class="chapter-banner">
+    <div>
+      <div class="chapter-kicker">Executive Summary</div>
+      <div class="chapter-title">Ringkasan Eksekutif</div>
+    </div>
+    <div class="chapter-num">00</div>
+  </div>
+
+  <p>
+    Serangan penyakit daun seperti Hawar Daun (<em>Late Blight</em>) dan Bercak Kering (<em>Early Blight</em>)
+    sering menurunkan produktivitas panen tomat akibat keterlambatan deteksi visual, salah identifikasi gejala
+    yang mirip, serta minimnya pemantauan mikroklimat di lahan. <strong>PANENPULSE 2.0</strong> menjawab
+    tantangan tersebut melalui platform <em>Progressive Web App</em> (PWA) terpadu yang menghubungkan
+    <strong>Petani</strong>, <strong>Dinas Pertanian &amp; Penyuluh Pertanian Lapangan (PPL)</strong>, serta
+    <strong>Super Admin</strong> dalam satu ekosistem ringan berbasis arsitektur <em>free-tier first</em>.
+  </p>
+  <p>
+    Inti kecerdasan platform terletak pada model <strong>MobileNetV3Small ONNX (5,82 MB)</strong> yang
+    dievaluasi pada dataset terstratifikasi <strong>3.600 citra (540 citra uji &middot; 6 kelas)</strong>
+    dengan <em>Test Accuracy</em> <strong>98,52%</strong> dan <em>Macro-F1</em> <strong>98,51%</strong>.
+    Seluruh inferensi berjalan 100% di sisi perangkat pengguna melalui <code>onnxruntime-web</code>
+    (WebGPU/WASM) dengan sistem anti-halusinasi 4 lapis, dipadukan <strong>Lorong Inspeksi Daun 3D</strong>,
+    <strong>Digital Twin Kebun 3D</strong>, <strong>Peta Satelit 3D (Esri + AWS Terrarium DEM)</strong>,
+    <strong>CCTV Monitoring &amp; Sistem Satgas AI</strong>, serta integrasi cuaca <strong>BMKG Open Data</strong>
+    dan Open-Meteo.
+  </p>
+
+  <div class="grid-4" style="margin: 10pt 0 12pt 0;">
+    <div class="kpi-card dark">
+      <div class="kpi-label">Akurasi Model</div>
+      <div class="kpi-val">98,52%</div>
+      <div class="kpi-desc">Macro-F1 98,51% pada 540 citra uji (6 kelas daun tomat).</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Efisiensi Edge AI</div>
+      <div class="kpi-val">5,82 MB</div>
+      <div class="kpi-desc">ONNX On-Device (WebGPU/WASM) + cache PWA 30 hari.</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ekosistem Spasial</div>
+      <div class="kpi-val">3 Portal</div>
+      <div class="kpi-desc">Petani, Dinas/PPL (Peta 3D &amp; CCTV AI), Super Admin.</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Keamanan &amp; QA</div>
+      <div class="kpi-val">10 Tabel</div>
+      <div class="kpi-desc">PostgreSQL RLS, Google OAuth &amp; 33/33 unit test lulus.</div>
+    </div>
+  </div>
+
+  <h2 class="sec-title">Daftar Isi</h2>
+  <div style="margin-top: 4pt;">
+    <div class="toc-item major"><span>Ringkasan Eksekutif &amp; Daftar Isi</span><span class="toc-pg">2</span></div>
+    <div class="toc-item major"><span>BAB 1 &mdash; Pendahuluan</span><span class="toc-pg">3</span></div>
+    <div class="toc-item sub"><span>1.1 Latar Belakang</span><span class="toc-pg">3</span></div>
+    <div class="toc-item sub"><span>1.2 Identifikasi Masalah</span><span class="toc-pg">3</span></div>
+    <div class="toc-item sub"><span>1.3 Spektrum 6 Kondisi Daun Tomat</span><span class="toc-pg">3</span></div>
+    <div class="toc-item major"><span>BAB 2 &mdash; Solusi dan Nilai Inovasi</span><span class="toc-pg">4</span></div>
+    <div class="toc-item sub"><span>2.1 Konsep Solusi &amp; Ekosistem 3 Portal</span><span class="toc-pg">4</span></div>
+    <div class="toc-item sub"><span>2.2 Tujuh Nilai Inovasi Utama</span><span class="toc-pg">4</span></div>
+    <div class="toc-item sub"><span>2.3 Perbandingan terhadap Aplikasi Konvensional</span><span class="toc-pg">5</span></div>
+    <div class="toc-item major"><span>BAB 3 &mdash; Target Pengguna dan Fitur Utama</span><span class="toc-pg">5</span></div>
+    <div class="toc-item sub"><span>3.1 Segmentasi Target Pengguna</span><span class="toc-pg">5</span></div>
+    <div class="toc-item sub"><span>3.2 Rincian Fitur Utama Seluruh Portal (38+ Rute)</span><span class="toc-pg">6</span></div>
+    <div class="toc-item major"><span>BAB 4 &mdash; Arsitektur Sistem dan Spesifikasi Teknologi</span><span class="toc-pg">7</span></div>
+    <div class="toc-item sub"><span>4.1 Arsitektur Sistem End-to-End</span><span class="toc-pg">7</span></div>
+    <div class="toc-item sub"><span>4.2 Pipeline Inferensi AI 4-Lapis &amp; Metrik Terverifikasi</span><span class="toc-pg">7</span></div>
+    <div class="toc-item sub"><span>4.3 Spesifikasi Teknologi Terpasang</span><span class="toc-pg">8</span></div>
+    <div class="toc-item sub"><span>4.4 Skema Basis Data PostgreSQL &amp; Keamanan RLS (10 Tabel)</span><span class="toc-pg">8</span></div>
+    <div class="toc-item major"><span>BAB 5 &mdash; Petunjuk Penggunaan, Verifikasi &amp; Kepatuhan</span><span class="toc-pg">9</span></div>
+    <div class="toc-item sub"><span>5.1 Panduan Uji Coba Cepat (1-Klik Demo 3 Portal)</span><span class="toc-pg">9</span></div>
+    <div class="toc-item sub"><span>5.2 Hasil Implementasi, Unit Test &amp; Audit Responsivitas</span><span class="toc-pg">9</span></div>
+    <div class="toc-item sub"><span>5.3 Legalitas, Privasi UU PDP &amp; Etika AI Agronomi</span><span class="toc-pg">10</span></div>
+    <div class="toc-item major"><span>BAB 6 &mdash; Potensi Pengembangan dan Kesimpulan</span><span class="toc-pg">10</span></div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 3: BAB 1 PENDAHULUAN                                             -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 1 &middot; Pendahuluan</span>
+  </div>
+
+  <div class="chapter-banner">
+    <div>
+      <div class="chapter-kicker">Chapter One</div>
+      <div class="chapter-title">Pendahuluan</div>
+    </div>
+    <div class="chapter-num">01</div>
+  </div>
+
+  <h2 class="sec-title">1.1 Latar Belakang</h2>
+  <p>
+    Tomat (<em>Solanum lycopersicum</em>) merupakan komoditas hortikultura strategis di Indonesia yang
+    dibudidayakan luas dari dataran rendah hingga dataran tinggi dan greenhouse modern. Pada iklim tropis
+    dengan kelembapan tinggi dan fluktuasi cuaca cepat, tanaman tomat sangat rentan terhadap infeksi
+    patogen daun (jamur, oomycete, dan bakteri) seperti <em>Early Blight</em>, <em>Late Blight</em>,
+    <em>Bacterial Spot</em>, <em>Leaf Mold</em>, dan <em>Target Spot</em>.
+  </p>
+  <p>
+    Keterbatasan rasio Penyuluh Pertanian Lapangan (PPL) terhadap jumlah kebun, pencatatan lapangan yang
+    masih manual, serta terpisahnya informasi cuaca lokal dan usia tanaman (Hari Setelah Tanam / HST)
+    membuat gejala awal kerap terlewat hingga infeksi meluas ke seluruh bedengan. Oleh karena itu,
+    dibutuhkan platform digital yang tidak hanya membantu petani melakukan skrining cepat dari ponsel,
+    tetapi juga memberi visibilitas spasial dan peringatan dini bagi Dinas Pertanian setempat.
+  </p>
+
+  <h2 class="sec-title">1.2 Identifikasi Masalah</h2>
+  <div class="grid-2" style="margin-top: 5pt;">
+    <div class="card tint">
+      <div class="card-title">1. Kemiripan Gejala &amp; Keterlambatan Deteksi</div>
+      <p>Cincin konsentris <em>Early Blight</em> kerap tertukar dengan <em>Target Spot</em>, atau lesi basah <em>Late Blight</em> dengan <em>Bacterial Spot</em>, sehingga memicu salah aplikasi pestisida.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">2. Ketergantungan Server GPU &amp; Biaya Tinggi</div>
+      <p>Mayoritas solusi AI pertanian mengandalkan API cloud GPU berbayar yang mahal untuk diskalakan gratis bagi petani kecil serta lambat saat sinyal kebun terbatas.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">3. Risiko Halusinasi pada Foto Non-Daun</div>
+      <p>Klasifikasi konvensional tetap memaksakan label penyakit meski foto berupa tangan, langit, atau gambar buram, sehingga menurunkan kepercayaan pengguna.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">4. Data Lahan, Cuaca &amp; Instansi Terpisah</div>
+      <p>Catatan kebun petani, usia tanam HST, cuaca lokal BMKG, dan laporan wilayah Dinas/PPL tidak terhubung dalam satu alur koordinasi digital terpadu.</p>
+    </div>
+  </div>
+
+  <h2 class="sec-title">1.3 Spektrum 6 Kondisi Daun Tomat yang Ditangani PANENPULSE</h2>
+  <p>
+    Seluruh klasifikasi AI, panduan gejala, serta katalog bahan aktif dengan kode rotasi FRAC mencakup
+    enam kondisi utama daun tomat yang paling relevan pada budidaya tropis Indonesia:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Kelas Target Model</th>
+        <th style="width: 22%;">Patogen / Penyebab</th>
+        <th style="width: 42%;">Ciri Gejala Visual Utama</th>
+        <th style="width: 12%;">Risiko</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Healthy</strong><br/><span style="color:#58685F;">(Daun Sehat)</span></td>
+        <td><em>Solanum lycopersicum</em></td>
+        <td>Helai daun hijau merata, tanpa bercak nekrotik, klorosis tepi, maupun lapisan spora.</td>
+        <td><span class="pill ok">Normal</span></td>
+      </tr>
+      <tr>
+        <td><strong>Early Blight</strong><br/><span style="color:#58685F;">(Bercak Kering)</span></td>
+        <td><em>Alternaria solani</em><br/>(Jamur)</td>
+        <td>Bercak cokelat tua berbentuk cincin konsentris (<em>bullseye</em>) dikelilingi lingkaran kuning, dimulai dari daun bawah.</td>
+        <td><span class="pill warn">Waspada</span></td>
+      </tr>
+      <tr>
+        <td><strong>Late Blight</strong><br/><span style="color:#58685F;">(Hawar Daun)</span></td>
+        <td><em>Phytophthora infestans</em><br/>(Oomycete)</td>
+        <td>Lesi basah hijau keabuan hingga cokelat keunguan yang meluas cepat pada cuaca sejuk dan lembap; dapat merusak buah.</td>
+        <td><span class="pill crit">Kritis</span></td>
+      </tr>
+      <tr>
+        <td><strong>Bacterial Spot</strong><br/><span style="color:#58685F;">(Bercak Bakteri)</span></td>
+        <td><em>Xanthomonas spp.</em><br/>(Bakteri)</td>
+        <td>Bercak kecil 1-3 mm berair gelap tidak beraturan yang menyebar cepat lewat percikan hujan atau alat pangkas.</td>
+        <td><span class="pill warn">Waspada</span></td>
+      </tr>
+      <tr>
+        <td><strong>Leaf Mold</strong><br/><span style="color:#58685F;">(Jamur Daun)</span></td>
+        <td><em>Passalora fulva</em><br/>(Jamur)</td>
+        <td>Bercak kuning pucat di sisi atas daun disertai lapisan spora beludru zaitun di sisi bawah saat kelembapan tinggi.</td>
+        <td><span class="pill warn">Waspada</span></td>
+      </tr>
+      <tr>
+        <td><strong>Target Spot</strong><br/><span style="color:#58685F;">(Bercak Target)</span></td>
+        <td><em>Corynespora cassiicola</em><br/>(Jamur)</td>
+        <td>Bercak cokelat bulat dengan tepi lebih gelap dan lingkaran konsentris halus pada kanopi tengah hingga bawah.</td>
+        <td><span class="pill warn">Waspada</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>Transparansi Referensi Agronomi:</strong> Seluruh panduan pencegahan dan rekomendasi golongan
+    bahan aktif (termasuk kode rotasi FRAC) merujuk pada Balitsa Kementan RI, UC IPM, Cornell Extension,
+    UMN Extension, dan UF/IFAS serta disertai disclaimer wajib bahwa hasil AI merupakan skrining visual awal.
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 4: BAB 2 SOLUSI & NILAI INOVASI                                  -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 2 &middot; Solusi &amp; Nilai Inovasi</span>
+  </div>
+
+  <div class="chapter-banner">
+    <div>
+      <div class="chapter-kicker">Chapter Two</div>
+      <div class="chapter-title">Solusi dan Nilai Inovasi</div>
+    </div>
+    <div class="chapter-num">02</div>
+  </div>
+
+  <h2 class="sec-title">2.1 Konsep Solusi: Ekosistem Tiga Portal Terpadu</h2>
+  <p>
+    PANENPULSE hadir sebagai platform kecerdasan pertanian berbasis PWA yang menghubungkan satu helai daun
+    yang dipindai petani hingga menjadi intelijen risiko wilayah bagi Dinas Pertanian dalam tiga lapis peran
+    yang terisolasi aman secara kriptografis (<em>Row Level Security</em>):
+  </p>
+
+  <img class="photo-banner" src="../public/images/admin-hero-crops.jpg" alt="Lahan tanaman tomat dataran tinggi PANENPULSE" />
+
+  <div class="grid-3" style="margin-bottom: 8pt;">
+    <div class="card">
+      <div class="pill ok" style="margin-bottom:5pt;">Portal 1 &middot; Petani</div>
+      <div class="card-title">Skrining &amp; Kebun 3D</div>
+      <p>AI Diagnosis on-device, Digital Twin Kebun 3D + fenologi HST, cuaca BMKG per kebun, riwayat, dan analitik panen.</p>
+    </div>
+    <div class="card">
+      <div class="pill info" style="margin-bottom:5pt;">Portal 2 &middot; Dinas / PPL</div>
+      <div class="card-title">Monitoring Wilayah</div>
+      <p>Peta Satelit 3D terrain, CCTV Monitoring &amp; Satgas AI (ONNX), kurasi hasil scan, peringatan dini, dan laporan PDF A4.</p>
+    </div>
+    <div class="card">
+      <div class="pill warn" style="margin-bottom:5pt;">Portal 3 &middot; Super Admin</div>
+      <div class="card-title">Tata Kelola Platform</div>
+      <p>Manajemen pengguna &amp; peran lintas instansi, penetapan wilayah kerja PPL, registri model ONNX, dan jejak audit sistem.</p>
+    </div>
+  </div>
+
+  <h2 class="sec-title">2.2 Tujuh Nilai Inovasi Utama (Keunggulan Pembeda)</h2>
+  <div class="grid-2">
+    <div class="card tint">
+      <div class="card-title">1. Zero-Cost Edge AI (ONNX WebGPU/WASM)</div>
+      <p>Model MobileNetV3Small (5,82 MB) dieksekusi 100% di browser pengguna dengan fallback WASM dan cache PWA 30 hari: nol biaya GPU server dan privasi citra terjaga.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">2. Anti-Halusinasi AI 4 Lapis</div>
+      <p>Validasi berkas, Stage-1 Botanical Leaf Gatekeeper (tolak foto non-daun/grafik/langit), Uncertainty &amp; Entropy Guard (&lt; 60% / entropi &gt; 0,86), serta status jujur <em>&ldquo;AI Model Not Available&rdquo;</em>.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">3. Lorong Inspeksi Daun 3D Interaktif</div>
+      <p>Pengalaman beranda WebGL Three.js dengan 6 titik inspeksi penyakit, 4 mode cuaca dinamis (Cerah, Senja, Hujan, Petir), fauna 3D realistis, dan audio alam prosedural otomatis.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">4. Digital Twin Kebun 3D &amp; Fenologi HST</div>
+      <p>Memetakan 1-6 bedengan &times; 2-8 baris untuk 4 varietas tomat Indonesia (Servo F1, Tymoti F1, Apel/Gondol, Cherry Sweet) dengan pelacakan HST otomatis dan estimasi panen (kg).</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">5. Peta Satelit 3D &amp; CCTV Satgas AI</div>
+      <p>Peta wilayah MapLibre GL (Esri World Imagery + AWS Terrarium DEM) serta pemantauan CCTV greenhouse dengan overlay AR 6 blok, PTZ gimbal, dan audit AI ONNX langsung.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">6. Cuaca BMKG Lokal &amp; Rotasi FRAC</div>
+      <p>Memisahkan observasi aktual vs prakiraan per jam dari BMKG Open Data &amp; Open-Meteo, dikonversi menjadi indeks risiko jamur serta saran bahan aktif berlabel kode FRAC.</p>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:8pt;">
+    <strong>7. Instant Onboarding 1-Klik &amp; Kepatuhan Hukum:</strong> Tersedia <strong>3 Akun Demo Terisolasi</strong>
+    (Petani, Dinas/PPL, Super Admin) tanpa registrasi, Login Google OAuth, kebijakan keamanan RLS di 10 tabel
+    PostgreSQL, serta halaman publik Kebijakan Privasi (UU PDP No. 27/2022) dan Syarat &amp; Ketentuan.
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 5: 2.3 PERBANDINGAN + BAB 3.1 SEGMENTASI                         -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 2.3 &amp; BAB 3 &middot; Target Pengguna</span>
+  </div>
+
+  <h2 class="sec-title" style="margin-top:0;">2.3 Perbandingan terhadap Aplikasi Pemindai Daun Konvensional</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Aspek Evaluasi</th>
+        <th style="width: 36%;">Aplikasi Pemindai Daun Konvensional</th>
+        <th style="width: 42%;">Keunggulan PANENPULSE 2.0</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Lokasi Eksekusi AI</strong></td>
+        <td>Server cloud GPU berbayar; gagal saat kuota API habis atau koneksi kebun lambat.</td>
+        <td>100% On-Device (ONNX WebGPU/WASM) + cache PWA 30 hari tanpa biaya server inferensi.</td>
+      </tr>
+      <tr>
+        <td><strong>Foto Non-Daun</strong></td>
+        <td>Sering memaksakan output label penyakit (halusinasi) pada gambar sembarang.</td>
+        <td>4-lapis anti-halusinasi: Botanical Leaf Gatekeeper, Entropy/Confidence Guard &amp; validasi biner.</td>
+      </tr>
+      <tr>
+        <td><strong>Spasial &amp; Fenologi</strong></td>
+        <td>Hanya menampilkan hasil per foto tanpa konteks lokasi petak atau usia tanaman.</td>
+        <td>Digital Twin Kebun 3D per bedengan/baris + perhitungan HST real-time &amp; estimasi panen (kg).</td>
+      </tr>
+      <tr>
+        <td><strong>Koordinasi Instansi</strong></td>
+        <td>Tidak terhubung ke penyuluh (PPL) atau Dinas Pertanian daerah.</td>
+        <td>Portal Dinas/PPL terpadu: Peta Satelit 3D, CCTV Satgas AI, kurasi scan &amp; peringatan dini.</td>
+      </tr>
+      <tr>
+        <td><strong>Cuaca &amp; Penanganan</strong></td>
+        <td>Saran generik tanpa data cuaca lokal maupun kode rotasi bahan aktif.</td>
+        <td>Integrasi BMKG Open Data &amp; Open-Meteo + rekomendasi bahan aktif berlabel FRAC terverifikasi.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-banner" style="margin-top: 14pt;">
+    <div>
+      <div class="chapter-kicker">Chapter Three</div>
+      <div class="chapter-title">Target Pengguna dan Fitur Utama</div>
+    </div>
+    <div class="chapter-num">03</div>
+  </div>
+
+  <h2 class="sec-title">3.1 Segmentasi Target Pengguna</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Segmen Pengguna</th>
+        <th style="width: 36%;">Kebutuhan Utama di Lapangan</th>
+        <th style="width: 40%;">Manfaat Langsung PANENPULSE</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Petani Tomat Skala Kecil-Menengah</strong></td>
+        <td>Skrining cepat gejala daun dari kamera ponsel tanpa aplikasi berat atau biaya langganan.</td>
+        <td>Deteksi AI instan di browser/PWA, panduan bahan aktif berlabel FRAC, dan pantauan cuaca BMKG lokal.</td>
+      </tr>
+      <tr>
+        <td><strong>Pengelola Greenhouse &amp; Kebun Komersial</strong></td>
+        <td>Pemetaan kondisi tanaman per bedengan, usia HST lintas varietas, dan jadwal panen.</td>
+        <td>Digital Twin Kebun 3D, sinkronisasi 2-arah Data Tanaman, analitik kesehatan, serta ekspor PDF A4/CSV.</td>
+      </tr>
+      <tr>
+        <td><strong>Dinas Pertanian &amp; Penyuluh (PPL)</strong></td>
+        <td>Monitoring sebaran penyakit lintas kebun, verifikasi hasil AI, dan edukasi kelompok tani.</td>
+        <td>Peta Satelit 3D wilayah, CCTV Satgas AI, kurasi scan petani, peringatan dini, dan laporan resmi PDF A4.</td>
+      </tr>
+      <tr>
+        <td><strong>Administrator Sistem (Super Admin)</strong></td>
+        <td>Kontrol akses peran instansi, penetapan wilayah tugas PPL, dan audit keamanan sistem.</td>
+        <td>Portal Super Admin terisolasi, registri versi model ONNX, manajemen akun, dan log audit terstruktur.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">3.2 Alur Nilai dari Satu Daun ke Satu Wilayah</h2>
+  <div class="figure-box">
+    <svg viewBox="0 0 680 112" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alur nilai dari satu daun ke satu wilayah">
+      <defs>
+        <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D9A5C" />
+        </marker>
+      </defs>
+      <rect x="6" y="14" width="150" height="84" rx="12" fill="#102C20" />
+      <text x="81" y="39" text-anchor="middle" fill="#B8E986" font-family="Plus Jakarta Sans,sans-serif" font-size="9" font-weight="700">1. TINGKAT DAUN</text>
+      <text x="81" y="57" text-anchor="middle" fill="#FFFFFF" font-family="Inter,sans-serif" font-size="10.5" font-weight="700">Scan AI On-Device</text>
+      <text x="81" y="74" text-anchor="middle" fill="#D5E8DC" font-family="Inter,sans-serif" font-size="8">Foto daun di HP, klasifikasi</text>
+      <text x="81" y="86" text-anchor="middle" fill="#D5E8DC" font-family="Inter,sans-serif" font-size="8">6 kelas &amp; saran FRAC</text>
+
+      <line x1="158" y1="56" x2="177" y2="56" stroke="#1D9A5C" stroke-width="2" marker-end="url(#arrG)" />
+
+      <rect x="180" y="14" width="150" height="84" rx="12" fill="#EDF6F0" stroke="#A7D4BA" />
+      <text x="255" y="39" text-anchor="middle" fill="#1D9A5C" font-family="Plus Jakarta Sans,sans-serif" font-size="9" font-weight="700">2. TINGKAT KEBUN</text>
+      <text x="255" y="57" text-anchor="middle" fill="#102C20" font-family="Inter,sans-serif" font-size="10.5" font-weight="700">Digital Twin 3D</text>
+      <text x="255" y="74" text-anchor="middle" fill="#4C6156" font-family="Inter,sans-serif" font-size="8">Simpan ke slot petak 3D,</text>
+      <text x="255" y="86" text-anchor="middle" fill="#4C6156" font-family="Inter,sans-serif" font-size="8">pantau HST &amp; cuaca BMKG</text>
+
+      <line x1="332" y1="56" x2="351" y2="56" stroke="#1D9A5C" stroke-width="2" marker-end="url(#arrG)" />
+
+      <rect x="354" y="14" width="150" height="84" rx="12" fill="#EDF6F0" stroke="#A7D4BA" />
+      <text x="429" y="39" text-anchor="middle" fill="#1D9A5C" font-family="Plus Jakarta Sans,sans-serif" font-size="9" font-weight="700">3. TINGKAT WILAYAH</text>
+      <text x="429" y="57" text-anchor="middle" fill="#102C20" font-family="Inter,sans-serif" font-size="10.5" font-weight="700">Peta 3D &amp; CCTV AI</text>
+      <text x="429" y="74" text-anchor="middle" fill="#4C6156" font-family="Inter,sans-serif" font-size="8">Dinas/PPL kurasi temuan</text>
+      <text x="429" y="86" text-anchor="middle" fill="#4C6156" font-family="Inter,sans-serif" font-size="8">&amp; pantau sebaran risiko</text>
+
+      <line x1="506" y1="56" x2="525" y2="56" stroke="#1D9A5C" stroke-width="2" marker-end="url(#arrG)" />
+
+      <rect x="528" y="14" width="146" height="84" rx="12" fill="#174C38" />
+      <text x="601" y="39" text-anchor="middle" fill="#B8E986" font-family="Plus Jakarta Sans,sans-serif" font-size="9" font-weight="700">4. AKSI DINI</text>
+      <text x="601" y="57" text-anchor="middle" fill="#FFFFFF" font-family="Inter,sans-serif" font-size="10.5" font-weight="700">Peringatan &amp; Laporan</text>
+      <text x="601" y="74" text-anchor="middle" fill="#D5E8DC" font-family="Inter,sans-serif" font-size="8">Broadcast ke petani</text>
+      <text x="601" y="86" text-anchor="middle" fill="#D5E8DC" font-family="Inter,sans-serif" font-size="8">&amp; ekspor PDF A4 resmi</text>
+    </svg>
+    <div class="figure-cap"><strong>Gambar 3.1</strong> &mdash; Alur transformasi data dari satu pemeriksaan daun petani menjadi kecerdasan risiko wilayah bagi Dinas Pertanian.</div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 6: 3.3 RINCIAN FITUR LENGKAP 3 PORTAL                            -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 3.3 &middot; Rincian Modul &amp; Rute</span>
+  </div>
+
+  <h2 class="sec-title" style="margin-top:0;">3.3 Rincian Fitur Utama Seluruh Portal yang Telah Terbangun</h2>
+  <p>Seluruh modul berikut telah terimplementasi fungsional dan lolos verifikasi build produksi (<code>tsc -b &amp;&amp; vite build</code>):</p>
+
+  <h3 class="sub-title">A. Situs Publik, Edukasi &amp; Kepatuhan Legal</h3>
+  <table>
+    <thead>
+      <tr><th style="width:27%;">Modul &amp; Rute</th><th style="width:73%;">Deskripsi Fungsional</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Lorong Inspeksi Daun 3D</strong><br/><code>/</code></td><td>Beranda WebGL Three.js dengan 6 titik inspeksi penyakit, 4 mode cuaca dinamis (Cerah, Senja, Hujan, Petir), burung 2-sendi, kupu-kupu, lebah penyerbuk, audio alam &amp; scan HP otomatis, kuis daun makro HD, serta FAQ auto-slide (3,5 detik).</td></tr>
+      <tr><td><strong>Halaman Informasi Publik</strong><br/><code>/solusi</code>, <code>/cara-kerja</code>, <code>/info-penyakit</code>, <code>/edukasi</code>, <code>/cuaca</code></td><td>Visualisasi dua pilar solusi (AI Scanner &amp; Mikroklimat BMKG), alur 3 langkah, katalog ringkas 6 penyakit, simulasi visual 3D interaktif, dan penjelasan observasi vs prakiraan cuaca.</td></tr>
+      <tr><td><strong>Trust, Legal &amp; Bantuan</strong><br/><code>/tentang</code>, <code>/bantuan</code>, <code>/kebijakan-privasi</code>, <code>/syarat-ketentuan</code>, <code>*</code></td><td>Transparansi arsitektur &amp; sumber data, pusat bantuan, Kebijakan Privasi selaras UU PDP No. 27/2022 &amp; Google OAuth, S&amp;K + Disclaimer Agronomi, halaman 404, serta SEO Open Graph, <code>robots.txt</code>, &amp; <code>sitemap.xml</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="sub-title">B. Portal Petani (10 Modul Terproteksi RLS)</h3>
+  <table>
+    <thead>
+      <tr><th style="width:27%;">Modul &amp; Rute</th><th style="width:73%;">Deskripsi Fungsional</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Dashboard &amp; Onboarding</strong><br/><code>/dashboard</code></td><td>Ringkasan KPI real-time, kartu cuaca BMKG live per lokasi akun/GPS, suasana waktu dinamis, pintasan pemindaian AI, dan tur interaktif pengguna baru.</td></tr>
+      <tr><td><strong>AI Diagnosis &amp; Picker 3D</strong><br/><code>/diagnosis</code></td><td>Unggah foto atau kamera live, inferensi ONNX 6 kelas + distribusi probabilitas, durasi inferensi, saran bahan aktif FRAC, dan penautan hasil ke slot pohon 3D.</td></tr>
+      <tr><td><strong>Digital Twin &amp; Tanaman</strong><br/><code>/farms</code>, <code>/plants</code></td><td>CRUD kebun di Supabase, visualisator 3D (bedengan/baris, varietas, usia HST otomatis), sinkronisasi 2-arah ke tabel Data Tanaman, serta estimasi panen (kg).</td></tr>
+      <tr><td><strong>Cuaca, Riwayat &amp; Analitik</strong><br/><code>/weather</code>, <code>/history</code>, <code>/insights</code></td><td>Cuaca BMKG Open Data &amp; Open-Meteo (observasi vs prakiraan), arsip diagnosis dengan signed URL &amp; ekspor PDF A4/CSV, serta pipeline fase tumbuh kebun.</td></tr>
+      <tr><td><strong>Referensi &amp; Pengaturan</strong><br/><code>/diseases</code>, <code>/education</code>, <code>/settings</code></td><td>Ensiklopedia 6 penyakit lengkap foto referensi produk/bahan aktif, Laboratorium Edukasi 3D, preferensi tema <em>Forest Obsidian</em>, dan kontrol akun/privasi.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="sub-title">C. Portal Dinas Pertanian / PPL (9 Rute) &amp; Portal Super Admin (5 Rute)</h3>
+  <table>
+    <thead>
+      <tr><th style="width:27%;">Modul &amp; Rute</th><th style="width:73%;">Deskripsi Fungsional</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Overview Command Center</strong><br/><code>/admin</code></td><td>Hero banner lingkungan dengan 3 telemetri kaca BMKG live, kartu Analitik Daun AI, kurva prakiraan Mikroklimat BMKG, preview Kamera CCTV, Peta Satelit 3D, serta panel aksi cepat Peringatan Dini.</td></tr>
+      <tr><td><strong>Peta Satelit 3D Wilayah</strong><br/><code>/admin/map</code></td><td>MapLibre GL 3D dengan citra satelit Esri World Imagery + topografi AWS Terrarium DEM, marker status kebun, toggle 2D/3D, pencarian wilayah, dan panel detail kebun.</td></tr>
+      <tr><td><strong>CCTV &amp; Sistem Satgas AI</strong><br/><code>/admin/cctv</code></td><td>Pemantauan multi-kamera greenhouse (simulasi &amp; live webcam) dengan overlay AR 6 blok, kontrol PTZ gimbal &amp; Auto-Patrol, audit AI ONNX nyata per blok/6 blok, dan siaran peringatan 1-klik.</td></tr>
+      <tr><td><strong>Operasional Dinas / PPL</strong><br/><code>/admin/farms</code>, <code>/curation</code>, <code>/alerts</code>, <code>/diseases</code>, <code>/reports</code>, <code>/settings</code></td><td>Direktori kebun split master-detail, ruang kurasi hasil scan petani, manajemen peringatan dini wilayah, katalog penyakit ilmiah, laporan resmi PDF A4, dan pengaturan profil.</td></tr>
+      <tr><td><strong>Portal Super Admin</strong><br/><code>/super-admin/*</code></td><td>Dashboard agregat nasional (<code>/super-admin</code>), manajemen pengguna &amp; peran (<code>/users</code>), registri model AI (<code>/models</code>), log audit keamanan (<code>/audit</code>), dan konfigurasi sistem (<code>/settings</code>).</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 7: BAB 4 ARSITEKTUR & PIPELINE AI                                -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 4 &middot; Arsitektur &amp; Pipeline AI</span>
+  </div>
+
+  <div class="chapter-banner">
+    <div>
+      <div class="chapter-kicker">Chapter Four</div>
+      <div class="chapter-title">Arsitektur Sistem dan Spesifikasi Teknologi</div>
+    </div>
+    <div class="chapter-num">04</div>
+  </div>
+
+  <h2 class="sec-title">4.1 Arsitektur Sistem End-to-End</h2>
+  <p>
+    PANENPULSE menerapkan pola <em>Client-First Static Web (PWA) + Serverless BaaS</em>. Seluruh komputasi
+    visualisasi 3D (Three.js), peta elevasi satelit (MapLibre GL), dan inferensi <em>deep learning</em> (ONNX)
+    berjalan lokal di browser pengguna, sementara autentikasi (Email + Google OAuth), basis data relasional
+    ber-RLS, serta penyimpanan citra privat dikelola melalui Supabase.
+  </p>
+
+  <div class="figure-box">
+    <svg viewBox="0 0 680 185" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram arsitektur sistem PANENPULSE">
+      <rect x="8" y="8" width="415" height="169" rx="11" fill="#F2F7F3" stroke="#9AC4AC" stroke-width="1.3" />
+      <text x="20" y="25" fill="#174C38" font-family="Plus Jakarta Sans,sans-serif" font-size="8.2" font-weight="800">LAPISAN KLIEN &middot; BROWSER / PWA (React 19 + TypeScript + Vite 7 + Workbox)</text>
+
+      <rect x="20" y="34" width="391" height="32" rx="7" fill="#102C20" />
+      <text x="215" y="48" text-anchor="middle" fill="#B8E986" font-family="Plus Jakarta Sans,sans-serif" font-size="8.5" font-weight="700">3 Portal Terisolasi: Petani &middot; Dinas Pertanian &amp; PPL &middot; Super Admin</text>
+      <text x="215" y="60" text-anchor="middle" fill="#DCECE1" font-family="Inter,sans-serif" font-size="7.3">Tailwind CSS v4 &middot; GSAP ScrollTrigger &middot; Framer Motion &middot; Recharts &middot; Tema Forest Obsidian</text>
+
+      <rect x="20" y="74" width="190" height="58" rx="7" fill="#FFFFFF" stroke="#B7D6C4" />
+      <text x="115" y="89" text-anchor="middle" fill="#174C38" font-family="Plus Jakarta Sans,sans-serif" font-size="8" font-weight="700">Client-Side AI Engine (ONNX)</text>
+      <text x="30" y="102" fill="#46594E" font-family="Inter,sans-serif" font-size="7.2">&bull; Stage-1 Botanical Leaf Gatekeeper</text>
+      <text x="30" y="113" fill="#46594E" font-family="Inter,sans-serif" font-size="7.2">&bull; MobileNetV3Small v1.0.0 (5,82 MB)</text>
+      <text x="30" y="124" fill="#46594E" font-family="Inter,sans-serif" font-size="7.2">&bull; WebGPU + WASM &amp; Entropy Guard</text>
+
+      <rect x="220" y="74" width="191" height="58" rx="7" fill="#FFFFFF" stroke="#B7D6C4" />
+      <text x="315" y="89" text-anchor="middle" fill="#174C38" font-family="Plus Jakarta Sans,sans-serif" font-size="8" font-weight="700">Spasial 3D, CCTV &amp; Agronomi</text>
+      <text x="230" y="102" fill="#46594E" font-family="Inter,sans-serif" font-size="7.2">&bull; Three.js Lorong &amp; Digital Twin 3D</text>
+      <text x="230" y="113" fill="#46594E" font-family="Inter,sans-serif" font-size="7.2">&bull; MapLibre GL + AWS Terrarium DEM</text>
+      <text x="230" y="124" fill="#46594E" font-family="Inter,sans-serif" font-size="7.2">&bull; CCTV AR 6 Blok + Katalog FRAC</text>
+
+      <rect x="20" y="140" width="391" height="27" rx="6" fill="#E3F2E8" stroke="#9AC4AC" />
+      <text x="215" y="157" text-anchor="middle" fill="#102C20" font-family="Inter,sans-serif" font-size="7.4" font-weight="600">Cache Memori (TTL 10 mnt) &middot; Workbox PWA (30 hari) &middot; 3 Sandbox Demo &middot; Ekspor PDF A4 &amp; CSV</text>
+
+      <!-- Right Column -->
+      <rect x="442" y="8" width="230" height="72" rx="11" fill="#FEF9EC" stroke="#E8CC8C" stroke-width="1.2" />
+      <text x="454" y="25" fill="#9A5B0C" font-family="Plus Jakarta Sans,sans-serif" font-size="8" font-weight="800">API LINGKUNGAN &amp; PETA EKSTERNAL</text>
+      <text x="454" y="40" fill="#4E3B16" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">BMKG Open Data (ADM4)</tspan> - Cuaca lokal RI</text>
+      <text x="454" y="53" fill="#4E3B16" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">Open-Meteo API</tspan> - Prakiraan per jam</text>
+      <text x="454" y="66" fill="#4E3B16" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">Esri Imagery &amp; AWS DEM</tspan> - Satelit 3D</text>
+
+      <rect x="442" y="90" width="230" height="87" rx="11" fill="#EDF4FB" stroke="#9EC0E2" stroke-width="1.2" />
+      <text x="454" y="107" fill="#0F4C81" font-family="Plus Jakarta Sans,sans-serif" font-size="8" font-weight="800">BACKEND CLOUD (SUPABASE)</text>
+      <text x="454" y="122" fill="#213E58" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">Auth:</tspan> Email/Password &amp; Google OAuth</text>
+      <text x="454" y="136" fill="#213E58" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">PostgreSQL:</tspan> 10 Tabel + RLS (auth.uid())</text>
+      <text x="454" y="150" fill="#213E58" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">Storage:</tspan> Bucket privat leaf-images</text>
+      <text x="454" y="164" fill="#213E58" font-family="Inter,sans-serif" font-size="7.4">&bull; <tspan font-weight="700">Audit:</tspan> Kurasi PPL &amp; log aktivitas admin</text>
+
+      <line x1="423" y1="48" x2="442" y2="48" stroke="#1D9A5C" stroke-width="1.8" stroke-dasharray="3 2" />
+      <line x1="423" y1="138" x2="442" y2="138" stroke="#174C38" stroke-width="1.8" stroke-dasharray="3 2" />
+    </svg>
+    <div class="figure-cap"><strong>Gambar 4.1</strong> &mdash; Arsitektur Client-First PWA PANENPULSE 2.0: ONNX On-Device, Geospasial 3D, API BMKG/Esri, dan Supabase RLS.</div>
+  </div>
+
+  <h2 class="sec-title">4.2 Pipeline Inferensi AI 4-Lapis &amp; Metrik Model Terverifikasi</h2>
+  <p>
+    Setiap pemindaian daun (di Portal Petani maupun modul CCTV Satgas AI Dinas) melewati 4 lapis
+    pengamanan untuk mencegah prediksi keliru dari foto non-daun atau kegagalan muat berkas model:
+  </p>
+
+  <div class="figure-box">
+    <svg viewBox="0 0 680 78" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline Inferensi AI 4-Lapis">
+      <defs>
+        <marker id="arrD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#174C38" />
+        </marker>
+      </defs>
+      <g font-family="Inter,sans-serif">
+        <rect x="4" y="6" width="126" height="64" rx="8" fill="#102C20" />
+        <text x="67" y="23" text-anchor="middle" fill="#B8E986" font-size="7.2" font-weight="700">1. INPUT &amp; CROP</text>
+        <text x="67" y="38" text-anchor="middle" fill="#FFFFFF" font-size="7.5">JPEG/PNG/WebP &le;10MB</text>
+        <text x="67" y="50" text-anchor="middle" fill="#CBE1D3" font-size="7">Center-crop 224&times;224</text>
+        <text x="67" y="62" text-anchor="middle" fill="#CBE1D3" font-size="7">Normalisasi ImageNet</text>
+
+        <line x1="131" y1="38" x2="141" y2="38" stroke="#174C38" stroke-width="1.6" marker-end="url(#arrD)" />
+
+        <rect x="143" y="6" width="126" height="64" rx="8" fill="#174C38" />
+        <text x="206" y="23" text-anchor="middle" fill="#B8E986" font-size="7.2" font-weight="700">2. LEAF GATEKEEPER</text>
+        <text x="206" y="38" text-anchor="middle" fill="#FFFFFF" font-size="7.5">Filter Botani Stage-1</text>
+        <text x="206" y="50" text-anchor="middle" fill="#CBE1D3" font-size="7">Excess Green &amp; Klorosis</text>
+        <text x="206" y="62" text-anchor="middle" fill="#CBE1D3" font-size="7">Tolak objek non-daun</text>
+
+        <line x1="270" y1="38" x2="280" y2="38" stroke="#174C38" stroke-width="1.6" marker-end="url(#arrD)" />
+
+        <rect x="282" y="6" width="126" height="64" rx="8" fill="#1D6B48" />
+        <text x="345" y="23" text-anchor="middle" fill="#DDF7BF" font-size="7.2" font-weight="700">3. ONNX INFERENCE</text>
+        <text x="345" y="38" text-anchor="middle" fill="#FFFFFF" font-size="7.5">MobileNetV3Small</text>
+        <text x="345" y="50" text-anchor="middle" fill="#E3F2E8" font-size="7">v1.0.0 (5,82 MB)</text>
+        <text x="345" y="62" text-anchor="middle" fill="#E3F2E8" font-size="7">WebGPU &rarr; fallback WASM</text>
+
+        <line x1="409" y1="38" x2="419" y2="38" stroke="#174C38" stroke-width="1.6" marker-end="url(#arrD)" />
+
+        <rect x="421" y="6" width="126" height="64" rx="8" fill="#229B69" />
+        <text x="484" y="23" text-anchor="middle" fill="#F0FDE9" font-size="7.2" font-weight="700">4. ENTROPY GUARD</text>
+        <text x="484" y="38" text-anchor="middle" fill="#FFFFFF" font-size="7.5">Softmax 6 Kelas</text>
+        <text x="484" y="50" text-anchor="middle" fill="#ECFDF5" font-size="7">Confidence &ge; 60%</text>
+        <text x="484" y="62" text-anchor="middle" fill="#ECFDF5" font-size="7">Flag ragu bila entropi &gt;0,86</text>
+
+        <line x1="548" y1="38" x2="558" y2="38" stroke="#174C38" stroke-width="1.6" marker-end="url(#arrD)" />
+
+        <rect x="560" y="6" width="116" height="64" rx="8" fill="#EDF6F0" stroke="#1D9A5C" stroke-width="1.2" />
+        <text x="618" y="23" text-anchor="middle" fill="#174C38" font-size="7.2" font-weight="700">5. AKSI AGRONOMI</text>
+        <text x="618" y="38" text-anchor="middle" fill="#102C20" font-size="7.5" font-weight="600">Hasil + Kode FRAC</text>
+        <text x="618" y="50" text-anchor="middle" fill="#4C6156" font-size="7">Tautkan Petak 3D / CCTV</text>
+        <text x="618" y="62" text-anchor="middle" fill="#4C6156" font-size="7">Disclaimer wajib PPL</text>
+      </g>
+    </svg>
+    <div class="figure-cap"><strong>Gambar 4.2</strong> &mdash; Pipeline inferensi AI 4-lapis anti-halusinasi pada sisi klien sebelum rekomendasi agronomi ditampilkan.</div>
+  </div>
+
+  <div class="grid-4" style="margin-top:6pt;">
+    <div class="kpi-card">
+      <div class="kpi-label">Test Accuracy</div>
+      <div class="kpi-val" style="font-size:13.5pt;">98,52%</div>
+      <div class="kpi-desc">0.9852 pada 540 citra uji</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Macro-F1 Score</div>
+      <div class="kpi-val" style="font-size:13.5pt;">98,51%</div>
+      <div class="kpi-desc">0.9851 merata di 6 kelas</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Dataset Stratified</div>
+      <div class="kpi-val" style="font-size:13.5pt;">3.600</div>
+      <div class="kpi-desc">600/kelas (70/15/15)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Artefak ONNX</div>
+      <div class="kpi-val" style="font-size:13.5pt;">5,82 MB</div>
+      <div class="kpi-desc">Input 224&times;224 NCHW f32</div>
+    </div>
+  </div>
+  <p style="margin-top:6pt; font-size:8.2pt; color:#4C5E53;">
+    <strong>Jaminan Integritas Model:</strong> Modul <code>onnxService.ts</code> memvalidasi status HTTP, tipe konten,
+    dan byte awal berkas biner model agar halaman HTML SPA tidak pernah terbaca sebagai bobot neural network.
+    Jika berkas model tidak tersedia atau rusak, sistem secara jujur menampilkan status <code>&ldquo;AI Model Not Available&rdquo;</code>.
+  </p>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 8: 4.3 SPESIFIKASI TEKNOLOGI & 4.4 SKEMA 10 TABEL RLS            -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 4.3 &amp; 4.4 &middot; Teknologi &amp; Basis Data</span>
+  </div>
+
+  <h2 class="sec-title" style="margin-top:0;">4.3 Spesifikasi Teknologi Terpasang</h2>
+  <p>Seluruh pustaka dan versi berikut terverifikasi langsung pada berkas <code>package.json</code> repositori:</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Lapisan Teknologi</th>
+        <th style="width: 34%;">Komponen &amp; Versi Terpasang</th>
+        <th style="width: 42%;">Fungsi Utama dalam Sistem</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Frontend &amp; Routing</strong></td>
+        <td>React <code>19.0.0</code>, TypeScript <code>~5.8.2</code>, Vite <code>7</code>, React Router <code>7.5.0</code></td>
+        <td>SPA modular dengan lazy code-splitting per halaman, 3 portal terisolasi, dan Route Error Boundary.</td>
+      </tr>
+      <tr>
+        <td><strong>UI, Animasi &amp; Ikon</strong></td>
+        <td>Tailwind CSS <code>4.1.3</code>, GSAP <code>3.15.1</code>, Framer Motion <code>14.14.0</code>, Lucide React <code>0.487.0</code></td>
+        <td>Antarmuka botani responsif desktop-mobile, mode gelap <em>Forest Obsidian</em>, dan animasi ScrollTrigger halus.</td>
+      </tr>
+      <tr>
+        <td><strong>3D, Peta &amp; Grafik</strong></td>
+        <td>Three.js <code>0.187.0</code>, MapLibre GL <code>6.23.1</code>, Recharts <code>2.15.2</code>, qrcode.react <code>4.2.0</code></td>
+        <td>Lorong &amp; Digital Twin 3D WebGL, Peta Satelit 3D terrain, grafik analitik, dan QR referensi.</td>
+      </tr>
+      <tr>
+        <td><strong>AI Runtime &amp; PWA</strong></td>
+        <td>ONNX Runtime Web <code>1.21.0</code>, vite-plugin-pwa <code>2.0.0</code> (Workbox)</td>
+        <td>Inferensi model MobileNetV3Small lokal (WebGPU/WASM) serta cache model <em>CacheFirst</em> 30 hari.</td>
+      </tr>
+      <tr>
+        <td><strong>Backend &amp; Keamanan</strong></td>
+        <td>Supabase JS <code>2.49.4</code> (PostgreSQL, Auth, Storage)</td>
+        <td>Autentikasi Email &amp; Google OAuth, basis data relasional RLS, serta bucket citra privat.</td>
+      </tr>
+      <tr>
+        <td><strong>Data &amp; Pengujian QA</strong></td>
+        <td>BMKG Open Data, Open-Meteo API, Vitest <code>5.1.2</code>, JSDOM <code>31.0.1</code></td>
+        <td>Cuaca aktual &amp; prakiraan wilayah ADM4 serta pengujian unit otomatis <strong>6 suite / 33 skenario</strong>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">4.4 Skema Basis Data PostgreSQL &amp; Keamanan RLS (10 Tabel + 1 Bucket)</h2>
+  <p>Seluruh data terisolasi di tingkat basis data melalui kebijakan <em>Row Level Security</em> (<code>supabase/schema.sql</code>):</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Tabel / Storage</th>
+        <th style="width: 44%;">Peran Fungsional Utama</th>
+        <th style="width: 32%;">Kebijakan Akses (RLS)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>farmer_profiles</code></td><td>Profil pengguna, peran (<em>farmer/admin/super_admin</em>), dan wilayah default (1-ke-1 ke <code>auth.users</code>).</td><td>Akses pemilik (<code>auth.uid() = id</code>) &amp; admin terotorisasi.</td></tr>
+      <tr><td><code>farms</code></td><td>Daftar kebun tomat pengguna (nama, lokasi, koordinat, catatan) terindeks per <code>user_id</code>.</td><td>CRUD penuh pemilik; baca lintas wilayah untuk Dinas/PPL.</td></tr>
+      <tr><td><code>model_versions</code></td><td>Registri versi model AI (v1.0.0, arsitektur, akurasi, Macro-F1, ukuran MB).</td><td>Baca publik; kelola khusus <em>super_admin</em>.</td></tr>
+      <tr><td><code>diagnoses</code></td><td>Arsip skrining AI (kelas, confidence, probabilitas JSON, durasi, backend, versi model).</td><td>Pemilik + validasi <code>farm_id</code>; tinjauan oleh Dinas/PPL.</td></tr>
+      <tr><td><code>diagnosis_images</code></td><td>Metadata citra daun (<code>storage_path</code>, MIME jpeg/png/webp, ukuran &le;10 MB).</td><td>Pemilik + validasi relasi <code>diagnosis_id</code>.</td></tr>
+      <tr><td><code>weather_records</code></td><td>Log cuaca aktual per kebun (suhu, kelembapan, hujan, angin, sumber BMKG/Open-Meteo).</td><td>Select/Insert/Delete khusus pemilik (<code>auth.uid()</code>).</td></tr>
+      <tr><td><code>recommendations</code></td><td>Basis pengetahuan agronomi 6 kelas daun (gejala, pencegahan, bahan aktif FRAC).</td><td>Baca-saja publik (anon &amp; authenticated).</td></tr>
+      <tr><td><code>diagnosis_reviews</code></td><td>Hasil kurasi/verifikasi petugas PPL atas scan petani (setuju, koreksi, catatan).</td><td>Tulis khusus Dinas/PPL; baca pemilik scan.</td></tr>
+      <tr><td><code>admin_broadcasts</code></td><td>Peringatan dini penyakit wilayah dari Dinas Pertanian / CCTV Satgas AI ke petani.</td><td>Kirim oleh Dinas/PPL; baca petani sesuai wilayah.</td></tr>
+      <tr><td><code>admin_audit_logs</code></td><td>Jejak audit keamanan atas perubahan peran, kurasi, dan siaran peringatan sistem.</td><td>Tulis oleh sistem; baca khusus <em>super_admin</em>.</td></tr>
+      <tr><td><strong>Bucket <code>leaf-images</code></strong></td><td>Storage privat khusus foto daun (<code>public = false</code>, batas 10 MB, folder <code>&lt;user_id&gt;/</code>).</td><td>Akses via <em>signed URL</em> terotorisasi sesuai pemilik.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 9: BAB 5 PETUNJUK PENGGUNAAN & VERIFIKASI TEKNIS                 -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 5 &middot; Penggunaan &amp; Verifikasi</span>
+  </div>
+
+  <div class="chapter-banner">
+    <div>
+      <div class="chapter-kicker">Chapter Five</div>
+      <div class="chapter-title">Petunjuk Penggunaan dan Hasil Implementasi</div>
+    </div>
+    <div class="chapter-num">05</div>
+  </div>
+
+  <h2 class="sec-title">5.1 Panduan Uji Coba Cepat bagi Juri (1-Klik Demo 3 Portal)</h2>
+  <p>
+    Aplikasi dapat langsung diuji di browser modern (Chrome, Edge, Safari) maupun dipasang sebagai PWA di ponsel
+    tanpa registrasi menggunakan dropdown <strong>Akses Cepat Demo</strong> pada halaman <code>/login</code>:
+  </p>
+  <div class="grid-3" style="margin-bottom:8pt;">
+    <div class="card tint">
+      <div class="card-title">1. Demo Petani &rarr; <code>/dashboard</code></div>
+      <p>Jelajahi cuaca BMKG live, AI Diagnosis ONNX (<code>/diagnosis</code>), Digital Twin Kebun 3D (<code>/farms</code>), dan ekspor laporan PDF A4 (<code>/history</code>).</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">2. Demo Dinas/PPL &rarr; <code>/admin</code></div>
+      <p>Uji Hero Banner BMKG, Peta Satelit 3D (<code>/admin/map</code>), <strong>CCTV Monitoring &amp; Satgas AI</strong> (<code>/admin/cctv</code>), kurasi scan, dan siaran peringatan.</p>
+    </div>
+    <div class="card tint">
+      <div class="card-title">3. Demo Super Admin &rarr; <code>/super-admin</code></div>
+      <p>Tinjau ringkasan sistem, manajemen pengguna &amp; peran lintas wilayah, registri versi model AI ONNX, serta log audit aktivitas.</p>
+    </div>
+  </div>
+
+  <h2 class="sec-title">5.2 Hasil Implementasi &amp; Verifikasi Teknis Aktual</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Komponen Pengujian</th>
+        <th style="width: 58%;">Hasil Implementasi Aktual (Terverifikasi di Repositori)</th>
+        <th style="width: 18%;">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Cakupan 3 Portal &amp; Rute</strong></td>
+        <td>38+ rute fungsional (Publik &amp; Legal 10 rute, Auth 5 rute, Petani 10 rute, Dinas/PPL 9 rute, Super Admin 5 rute, plus halaman 404) dengan PWA Workbox siap deploy Vercel.</td>
+        <td><span class="pill ok">Terverifikasi</span></td>
+      </tr>
+      <tr>
+        <td><strong>Model AI On-Device</strong></td>
+        <td><code>panenpulse_mobilenetv3_small.onnx</code> (5,82 MB) berjalan lokal (WebGPU/WASM), Test Accuracy 98,52%, Macro-F1 98,51%, Gatekeeper 4 lapis &amp; validasi biner anti-HTML.</td>
+        <td><span class="pill ok">Terverifikasi</span></td>
+      </tr>
+      <tr>
+        <td><strong>Unit Test Otomatis</strong></td>
+        <td><strong>6 test suites / 33 unit tests lulus 100%</strong> (Vitest): <code>regions</code> (5), <code>weatherService</code> (8), <code>preprocessing</code> (2), <code>onnxService</code> (4), <code>leafGatekeeper</code> (5), <code>farmRounds</code> (9).</td>
+        <td><span class="pill ok">33 / 33 Lulus</span></td>
+      </tr>
+      <tr>
+        <td><strong>Basis Data &amp; RLS</strong></td>
+        <td>Skema <strong>10 tabel PostgreSQL</strong> + kebijakan Row Level Security + bucket privat <code>leaf-images</code> (maks. 10 MB) dan proteksi kredensial (nol file <code>.env</code> ter-commit).</td>
+        <td><span class="pill ok">Terverifikasi</span></td>
+      </tr>
+      <tr>
+        <td><strong>Audit Responsivitas</strong></td>
+        <td>Diuji langsung di browser pada <strong>Desktop (1440&times;800)</strong>, <strong>iPad (768&times;1024)</strong>, dan <strong>Android (360&times;800)</strong>: 0 <em>horizontal overflow</em>, 0 tabrakan kontrol, dan 0 error konsol.</td>
+        <td><span class="pill ok">Terverifikasi</span></td>
+      </tr>
+      <tr>
+        <td><strong>Typecheck, Lint &amp; Build</strong></td>
+        <td><code>tsc --noEmit</code> (0 error), <code>eslint .</code> (0 error), dan <code>vite build</code> sukses menghasilkan bundel PWA teroptimasi dengan chunk terpisah.</td>
+        <td><span class="pill ok">Lulus Bersih</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>Etika &amp; Integritas Agronomi:</strong> Setiap hasil skrining AI dilengkapi <em>disclaimer</em> eksplisit
+    bahwa keluaran model adalah skrining visual awal dan bukan pengganti diagnosis laboratorium maupun arahan
+    langsung Penyuluh Pertanian Lapangan (PPL) atau ahli fitopatologi sebelum aplikasi pestisida.
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- PAGE 10: BAB 6 PENGEMBANGAN, LEGALITAS & KESIMPULAN                   -->
+<!-- ===================================================================== -->
+<section class="page">
+  <div class="running-head">
+    <span><strong>PANENPULSE</strong> &middot; Proposal Web Development 2026</span>
+    <span>BAB 6 &middot; Pengembangan &amp; Kesimpulan</span>
+  </div>
+
+  <div class="chapter-banner">
+    <div>
+      <div class="chapter-kicker">Chapter Six</div>
+      <div class="chapter-title">Potensi Pengembangan dan Kesimpulan</div>
+    </div>
+    <div class="chapter-num">06</div>
+  </div>
+
+  <h2 class="sec-title">6.1 Peta Jalan Evolusi Precision Agriculture</h2>
+  <p>Arsitektur modular PANENPULSE dirancang siap berkembang bertahap dari platform skrining &amp; monitoring wilayah menjadi ekosistem pertanian presisi nasional:</p>
+
+  <div class="figure-box">
+    <svg viewBox="0 0 680 96" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Peta jalan pengembangan PANENPULSE">
+      <g font-family="Inter,sans-serif">
+        <rect x="6" y="8" width="156" height="78" rx="9" fill="#102C20" />
+        <text x="84" y="25" text-anchor="middle" fill="#B8E986" font-size="7.3" font-weight="700">SAAT INI (v2.0)</text>
+        <text x="18" y="41" fill="#FFFFFF" font-size="7.3">&bull; 3 Portal Terpadu &amp; RLS</text>
+        <text x="18" y="53" fill="#FFFFFF" font-size="7.3">&bull; ONNX 6 Kelas + CCTV AI</text>
+        <text x="18" y="65" fill="#FFFFFF" font-size="7.3">&bull; Peta Satelit 3D + BMKG</text>
+        <text x="18" y="77" fill="#FFFFFF" font-size="7.3">&bull; UU PDP, OAuth &amp; PDF A4</text>
+
+        <rect x="176" y="8" width="156" height="78" rx="9" fill="#EDF6F0" stroke="#9AC4AC" />
+        <text x="254" y="25" text-anchor="middle" fill="#174C38" font-size="7.3" font-weight="700">FASE 1 &middot; JANGKA PENDEK</text>
+        <text x="188" y="41" fill="#2A3E33" font-size="7.3">&bull; Sinkronisasi Kebun 3D Cloud</text>
+        <text x="188" y="53" fill="#2A3E33" font-size="7.3">&bull; Log Semprot &amp; Rotasi FRAC</text>
+        <text x="188" y="65" fill="#2A3E33" font-size="7.3">&bull; Harvest Log Aktual vs Est.</text>
+        <text x="188" y="77" fill="#2A3E33" font-size="7.3">&bull; Notifikasi Peringatan Dini</text>
+
+        <rect x="346" y="8" width="156" height="78" rx="9" fill="#EDF6F0" stroke="#9AC4AC" />
+        <text x="424" y="25" text-anchor="middle" fill="#174C38" font-size="7.3" font-weight="700">FASE 2 &middot; JANGKA MENENGAH</text>
+        <text x="358" y="41" fill="#2A3E33" font-size="7.3">&bull; Active AI Retraining (Opt-in)</text>
+        <text x="358" y="53" fill="#2A3E33" font-size="7.3">&bull; Antrean Offline IndexedDB</text>
+        <text x="358" y="65" fill="#2A3E33" font-size="7.3">&bull; WhatsApp Bot Peringatan</text>
+        <text x="358" y="77" fill="#2A3E33" font-size="7.3">&bull; Rilis Otomatis Model v1.1</text>
+
+        <rect x="516" y="8" width="158" height="78" rx="9" fill="#174C38" />
+        <text x="595" y="25" text-anchor="middle" fill="#B8E986" font-size="7.3" font-weight="700">FASE 3 &middot; JANGKA PANJANG</text>
+        <text x="528" y="41" fill="#FFFFFF" font-size="7.3">&bull; Lesion Severity Overlay (XAI)</text>
+        <text x="528" y="53" fill="#FFFFFF" font-size="7.3">&bull; Simulasi Wabah 3D Time-Lapse</text>
+        <text x="528" y="65" fill="#FFFFFF" font-size="7.3">&bull; Paspor Panen Sehat (QR)</text>
+        <text x="528" y="77" fill="#FFFFFF" font-size="7.3">&bull; Sensor IoT ESP32 &amp; Multi-Komoditas</text>
+      </g>
+    </svg>
+    <div class="figure-cap"><strong>Gambar 6.1</strong> &mdash; Peta jalan evolusi PANENPULSE menuju ekosistem pertanian presisi nasional.</div>
+  </div>
+
+  <div class="grid-3" style="margin-top:6pt;">
+    <div class="card">
+      <div class="card-title">Traceability &amp; Pasar Modern</div>
+      <p>Penerbitan QR <em>&ldquo;Paspor Panen Sehat&rdquo;</em> berisi riwayat kesehatan tanaman, varietas, dan kepatuhan jeda aman residu panen (PHI) untuk meningkatkan kepercayaan offtaker.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Aksesibilitas &amp; Multi-Bahasa</div>
+      <p>Mode suara <em>hands-free</em> berbahasa Indonesia melalui Web Speech API bagi petani yang sedang bekerja di lahan, plus dukungan bahasa Inggris dan bahasa daerah.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">IoT &amp; Multi-Komoditas</div>
+      <p>Webhook ringan untuk sensor suhu/kelembapan tanah ESP32 pada greenhouse serta perluasan model ONNX ke cabai, kentang, dan bawang merah.</p>
+    </div>
+  </div>
+
+  <h2 class="sec-title">6.2 Kesimpulan &amp; Dampak yang Diharapkan</h2>
+  <p>
+    Dengan menggabungkan <strong>AI on-device yang akurat dan jujur</strong> (98,52% akurasi uji pada ukuran 5,82 MB),
+    <strong>Lorong Inspeksi &amp; Digital Twin Kebun 3D</strong>, <strong>Peta Satelit 3D &amp; CCTV Satgas AI</strong>,
+    serta pemantauan cuaca nyata <strong>BMKG Open Data &amp; Open-Meteo</strong> pada arsitektur <em>free-tier first</em>,
+    <strong>PANENPULSE 2.0</strong> menghadirkan solusi pertanian presisi yang nyata, aman, inklusif, dan siap
+    diadopsi bersama oleh petani tomat maupun Dinas Pertanian di Indonesia untuk mewujudkan visi:
+  </p>
+
+  <div style="margin: 12pt 0; background: linear-gradient(125deg, #102C20 0%, #174C38 100%); border-radius: 11pt; padding: 14pt 18pt; color: #FFFFFF; text-align: center;">
+    <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16pt; font-weight: 800; color: #B8E986; letter-spacing: -0.01em;">
+      Grow Smarter. Harvest Better.
+    </div>
+    <div style="margin-top: 5pt; font-size: 8.5pt; color: rgba(255,255,255,0.88);">
+      Tim <strong>Ijin Kompe</strong> &middot; Telkom University Purwokerto &middot; IT Competition 2026 HIMATIF Politeknik Negeri Indramayu
+    </div>
+    <div style="margin-top: 4pt; font-size: 8pt; color: #DDF7BF;">
+      Live Demo: https://panen-pulse.vercel.app &nbsp;|&nbsp; Repositori: https://github.com/Xoltvez/panen-pulse
+    </div>
+  </div>
+
+  <div class="page-foot">
+    <span>PANENPULSE 2.0 &middot; Proposal Web Development IT Competition 2026</span>
+    <span>Disusun oleh Tim Ijin Kompe</span>
+  </div>
+</section>
+
+</body>
+</html>
